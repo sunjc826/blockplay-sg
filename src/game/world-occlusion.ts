@@ -11,6 +11,7 @@ import { createWaterSurfacePass } from './water-surface-pass';
 import { createGlassBackdrop } from './vehicle-glass';
 import { dropNonFinite, patchSmaaBlend } from './smaa-blend';
 import { createWaterWaves } from './water-waves';
+import { createWaterFocus } from './water-focus';
 import { getEnvironmentSettings } from './environment-settings';
 import { createRainReflections, type WetGround } from './rain-reflections';
 import { createGradeUniforms, GRADE_GLSL, type ColorGrade, type SkyDome } from './district-look';
@@ -55,9 +56,11 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
   let depthOfFieldEnabled = false;
   let bloom: UnrealBloomPass | null = null, bloomEnabled = false;
   let rain: ReturnType<typeof createRainReflections> | null = null, rainReflectionsEnabled = false;
-  const water = createWaterReflections(renderer,scene,camera);
-  const waterSurface = createWaterSurfacePass(renderer,scene,camera);
-  const waterWaves = createWaterWaves(renderer,scene,camera);
+  // The three water passes serve the same water: the one the player is at.
+  const waterFocus = createWaterFocus(scene,camera);
+  const water = createWaterReflections(renderer,scene,camera,waterFocus);
+  const waterSurface = createWaterSurfacePass(renderer,scene,camera,waterFocus);
+  const waterWaves = createWaterWaves(renderer,scene,camera,waterFocus);
   const glass = createGlassBackdrop(renderer);
   let waterReflectionsEnabled = false;
   let sunRays: ReturnType<typeof createSunRays> | null = null, godRaysEnabled = false;
@@ -141,6 +144,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     /** Whether the last frame went out with the scene's colour grade. */
     get gradeApplied() { return gradeApplied; },
     get waterReflectionsEnabled() { return waterReflectionsEnabled; },
+    get waterFocus() { return waterFocus.current; },
     get waterWaves() { return waterWaves; },
     get waterCaustics() { return waterSurface.caustics; },
     get waterRefractionEnabled() { return waterSurface.enabled; },
@@ -166,6 +170,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       if (!smaaEnabled && smaa) { glass.forget(); smaa.dispose(); smaaTarget!.dispose(); smaa = null; smaaTarget = null; }
       camera.updateMatrixWorld();
       const ultraWater = supported && wantWaterSurface && getGraphicsSettings().waterDetail === 'ultra' && !getEnvironmentSettings().reducedEffects;
+      if (ultraWater || supported && wantWaterReflections) waterFocus.update();
       const waterSurfaceEnabled = waterSurface.prepare(ultraWater);
       waterWaves.update(ultraWater, waterSurface.visible);
       const sun = scene.userData.sunRays as SunRayLight | undefined;

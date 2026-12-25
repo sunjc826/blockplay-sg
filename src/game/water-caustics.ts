@@ -8,6 +8,8 @@ import { WATER_WAVES } from './water-wave-state';
  * two neighbouring planes approximates focus at the actual receiver height. */
 export const CAUSTIC_HEIGHTS = [-.25, -1, -2.5, .35, 1.25, 3] as const;
 const TILE = 512;
+/** What the projected light reads of the water it comes from. */
+const FROM_WATER = ['uWaveMap','uWaveReady','uWaveHeight','uWaveOrigin','uWaveBounds','uWaterDepthMap','uWaterDepthReady','uWaterDepthBounds','uTime','uChop','uRain','uUltra','uSun','uCausticResponse'];
 
 const projectVertex = /* glsl */ `
   ${waterWaveField}
@@ -57,7 +59,9 @@ const receiverVertex = /* glsl */ `
   void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}
 `;
 const receiverFragment = /* glsl */ `
-  uniform sampler2D sceneColor, sceneDepth, caustics;
+  uniform sampler2D sceneColor, sceneDepth, caustics, waterDepth;
+  uniform vec4 waterDepthBounds;
+  uniform float waterDepthReady;
   uniform mat4 inverseViewProjection, viewProjection, view;
   uniform vec3 eye, uSun, uGlintColor;
   uniform vec2 origin, cameraRange;
@@ -121,14 +125,24 @@ const receiverFragment = /* glsl */ `
     vec3 source=vec3(origin.x+field.g/field.r*span,surface+field.a/field.r,origin.y+field.b/field.r*span);
     fade*=visiblePath(source,world)*light*(1.0-rain*.85);
     float concentration=clamp(field.r-1.0,above?0.0:-.3,5.0);
+    // Where the water ends, the light that comes off it ends too, and the last half-filled texels read as a shadow
+    // drawn along the bank. Only water with more water round it may darken what lies under it.
+    if(concentration<0.0) {
+      vec2 at=(source.xz-waterDepthBounds.xy)/(waterDepthBounds.zw-waterDepthBounds.xy);
+      if(waterDepthReady>.5 && all(greaterThan(at,vec2(0))) && all(lessThan(at,vec2(1)))) concentration*=smoothstep(.1,.7,texture2D(waterDepth,at).r*4.0);
+    }
     vec3 addition=above?(base.rgb*.7+vec3(.06))*concentration*1.5:base.rgb*concentration*1.3;
     gl_FragColor=vec4(max(vec3(0),base.rgb+addition*uGlintColor*facing*fade),base.a);
   }
 `;
 
+/** What the lit scenery reads of it. */
+const receives=(u:WaterMaterial['uniforms'])=>({rain:u.uRain,uSun:u.uSun,uGlintColor:u.uGlintColor,waterDepth:u.uWaterDepthMap,waterDepthReady:u.uWaterDepthReady,waterDepthBounds:u.uWaterDepthBounds});
+
 /** Surface-derived light capture and receiver lighting, before transparent
  * water/spray. No cellular texture or independently animated caustic pattern. */
-export function createWaterCaustics(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, water?: WaterMaterial) {
+export function createWaterCaustics(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, first?: WaterMaterial) {
+  let water = first;
   let atlas: THREE.WebGLRenderTarget | undefined, grid: THREE.Mesh | undefined;
   let projector: THREE.ShaderMaterial | undefined, receiver: THREE.ShaderMaterial | undefined, quad: FullScreenQuad | undefined;
   const projectionScene=new THREE.Scene(), projectionCamera=new THREE.Camera();
@@ -142,23 +156,30 @@ export function createWaterCaustics(renderer: THREE.WebGLRenderer, camera: THREE
     const u=water!.uniforms;
     atlas=new THREE.WebGLRenderTarget(TILE*2,TILE*3,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
     const uniforms:Record<string,THREE.IUniform>={receiverHeight:{value:0}};
-    for(const key of ['uWaveMap','uWaveReady','uWaveHeight','uWaveOrigin','uWaveBounds','uWaterDepthMap','uWaterDepthReady','uWaterDepthBounds','uTime','uChop','uRain','uUltra','uSun','uCausticResponse'])uniforms[key]=u[key];
+    for(const key of FROM_WATER)uniforms[key]=u[key];
     projector=new THREE.ShaderMaterial({vertexShader:projectVertex,fragmentShader:projectFragment,uniforms,depthTest:false,depthWrite:false,side:THREE.DoubleSide,transparent:true,
       blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor});
     grid=new THREE.Mesh(new THREE.PlaneGeometry(2,2,256,256),projector);grid.frustumCulled=false;projectionScene.add(grid);
     receiver=new THREE.ShaderMaterial({vertexShader:receiverVertex,fragmentShader:receiverFragment,depthTest:false,depthWrite:false,uniforms:{
       sceneColor:{value:null},sceneDepth:{value:null},caustics:{value:atlas.texture},inverseViewProjection:{value:new THREE.Matrix4()},viewProjection:{value:new THREE.Matrix4()},view:{value:new THREE.Matrix4()},
-      eye:{value:new THREE.Vector3()},origin:{value:new THREE.Vector2()},cameraRange:{value:new THREE.Vector2()},surface:{value:0},light:{value:0},rain:u.uRain,uSun:u.uSun,uGlintColor:u.uGlintColor,
+      eye:{value:new THREE.Vector3()},origin:{value:new THREE.Vector2()},cameraRange:{value:new THREE.Vector2()},surface:{value:0},light:{value:0},...receives(u),
     }});quad=new FullScreenQuad(receiver);
   }
   return {
     get enabled(){return enabled;},
     get target(){return atlas;},
     release,
+    /** The water the light comes off, from this frame on. The passes keep their programs and buffers and read the new water. */
+    follow(next?: WaterMaterial) {
+      if(!next || next===water)return;
+      water=next;const u=next.uniforms;
+      if(projector)for(const key of FROM_WATER)projector.uniforms[key]=u[key];
+      if(receiver)Object.assign(receiver.uniforms,receives(u));
+    },
     render(snapshot:THREE.WebGLRenderTarget,target:THREE.WebGLRenderTarget) {
       enabled=false;
       const u=water?.uniforms;
-      if(!u || u.uWaveReady.value<.5 || u.uCausticLight.value<.001 || u.uShallowDetail.value<.5)return false;
+      if(!u || !water!.transparent || u.uWaveReady.value<.5 || u.uCausticLight.value<.001 || u.uShallowDetail.value<.5)return false;
       if(!atlas)build();
       const previous=renderer.getRenderTarget(),autoClear=renderer.autoClear,alpha=renderer.getClearAlpha(),scissor=renderer.getScissorTest(),xr=renderer.xr.enabled;
       renderer.getClearColor(clear);

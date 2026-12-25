@@ -180,7 +180,7 @@ function ActivityMenu({ screen, profile }: { screen: ActivityScreen; profile: Re
       <header><span className="starting-eyebrow">{nextGen ? 'SINGAPORE / OPERATIONS' : 'PLAY'}</span><h1>{title}</h1>{screen === 'multiplayer-menu' && <p>Join a room, or choose what to host.</p>}{about && <p>{about}</p>}{nextGen && screen === 'play' && <p>Your city. Your rules. Choose your next move.</p>}</header>
       <nav ref={strip} className={`activity-grid${nextGen ? ' next-gen-panels' : ''}${modeMotion ? ' mode-selector' : ''}`} aria-label={title} onKeyDown={nextGen ? panelKeys : undefined}
         onPointerDown={modeMotion ? pressMode : undefined} onPointerUp={() => setPressed(undefined)} onPointerCancel={() => setPressed(undefined)}>
-        {activities.map(({ route, title, detail, icon: Icon, ...info }, index) => <a data-ai-action={['single-player','training-menu','war-games','not-a-drill','world','team-deathmatch','hardpoint','free-for-all','not-a-drill-team-deathmatch','not-a-drill-hardpoint','training'].includes(route) ? route : undefined} data-ai-kind="navigate" aria-label={title} key={route}
+        {activities.map(({ route, title, detail, icon: Icon, ...info }, index) => <a data-ai-action={['single-player','training-menu','war-games','not-a-drill','world','team-deathmatch','hardpoint','stock-take','free-for-all','not-a-drill-team-deathmatch','not-a-drill-hardpoint','training'].includes(route) ? route : undefined} data-ai-kind="navigate" aria-label={title} key={route}
           data-mode-art={modeMotion ? MODE_ARTWORK[route] : undefined} data-preview={preview === ROUTE_PATHS[route] || undefined} data-pressed={pressed === ROUTE_PATHS[route] || undefined}
           className={`activity-card${nextGen ? ' next-gen-panel' : ''}`} data-scene={panelScene(route)} {...link(route)}>
           {nextGen && <PanelArtwork route={route} index={index} modeMotion={modeMotion} />}
@@ -211,7 +211,7 @@ function panelScene(route: Route) {
   if (route.includes('training') || route === 'tutorial') return 'training';
   if (['inventory', 'store', 'settings'].includes(route)) return route;
   if (route === 'account') return 'settings';
-  return route.includes('hardpoint') ? 'objective' : route.includes('free-for-all') ? 'solo' : 'squad';
+  return route.includes('hardpoint') || route.includes('stock-take') ? 'objective' : route.includes('free-for-all') ? 'solo' : 'squad';
 }
 
 function PanelArtwork({ route, index, shared = false, modeMotion = false }: { route: Route; index: number; shared?: boolean; modeMotion?: boolean }) {
@@ -237,15 +237,15 @@ function MatchDistrictPicker({ online, mode, story }: { online: boolean; mode:Ar
     onDeploy={(id, chosen) => {
       const area = areas.find(area => chosen ? area.id === chosen : area.region === id);
       if (!area) return;
-      const match = inStory<ArenaMatch>(mode === 'hardpoint' ? {mode,area:area.id as import('../game/arena-match').HardpointAreaId} : mode === 'free-for-all' ? {mode,area:area.id} : {mode,area:area.id},story);
+      const match = inStory<ArenaMatch>(mode === 'hardpoint' ? {mode,area:area.id as import('../game/arena-match').HardpointAreaId} : mode === 'free-for-all' ? {mode,area:area.id} : mode === 'stock-take' ? {mode,area:area.id} : {mode,area:area.id},story);
       if (!sandbox) saveMatchPreference(match);
       navigate(matchRoute({...match,area:area.id}, online));
     }} />;
 }
 
-const TEAM_MATCHES: Exclude<ArenaMatch, { mode: 'free-for-all' }>[] = [...TDM_AREAS.map(area => ({ mode: 'team-deathmatch' as const, area: area.id })), ...HARDPOINT_ARENAS.map(({ area }) => ({ mode: 'hardpoint' as const, area: area.id }))];
+const TEAM_MATCHES: Exclude<ArenaMatch, { mode: 'free-for-all' | 'stock-take' }>[] = [...TDM_AREAS.map(area => ({ mode: 'team-deathmatch' as const, area: area.id })), ...HARDPOINT_ARENAS.map(({ area }) => ({ mode: 'hardpoint' as const, area: area.id }))];
 const SOLO_MATCH_BY_SCREEN: Partial<Record<Screen, ArenaMatch>> = Object.fromEntries(
-  [...TEAM_MATCHES, ...TEAM_MATCHES.map(match => inStory(match, 'not-a-drill')), ...FFA_AREAS.map(area => ({ mode: 'free-for-all' as const, area: area.id }))].map(match => [matchRoute(match), match]),
+  [...TEAM_MATCHES, ...TEAM_MATCHES.map(match => inStory(match, 'not-a-drill')), ...TDM_AREAS.map(area => ({ mode: 'stock-take' as const, area: area.id })), ...FFA_AREAS.map(area => ({ mode: 'free-for-all' as const, area: area.id }))].map(match => [matchRoute(match), match]),
 );
 /** The screens a match's arena is chosen on. */
 const PICKERS: Partial<Record<Screen, { mode: ArenaMatch['mode']; story: MatchStory; online: boolean }>> = Object.fromEntries(

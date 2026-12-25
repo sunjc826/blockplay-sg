@@ -86,7 +86,7 @@ async function modeArtworkFits() {
     '/training':'training', '/tutorial':'tutorial',
     '/play/war-games':'team-deathmatch', '/play/multiplayer/war-games':'team-deathmatch', '/play/not-a-drill':'open-world', '/play/multiplayer/not-a-drill':'hardpoint',
     '/play/not-a-drill/team-deathmatch':'team-deathmatch', '/play/not-a-drill/hardpoint':'hardpoint', '/play/multiplayer/not-a-drill/team-deathmatch':'team-deathmatch', '/play/multiplayer/not-a-drill/hardpoint':'hardpoint',
-    ...Object.fromEntries(['team-deathmatch','hardpoint','free-for-all'].flatMap(mode=>[
+    ...Object.fromEntries(['team-deathmatch','hardpoint','stock-take','free-for-all'].flatMap(mode=>[
       [`/play/${mode}`,mode],[`/play/multiplayer/${mode}`,mode],
     ])),
   };

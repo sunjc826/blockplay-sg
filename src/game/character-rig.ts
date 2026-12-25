@@ -36,7 +36,7 @@ const CARRY: Record<CharacterCarry, { at: [number, number, number]; turn: [numbe
   sling: { at: [.17, -.12, -.08], turn: [-1.25, .2, .15] },
   shoulder: { at: [.17, .15, -.07], turn: [1.95, .12, -.1] },
 };
-export type CharacterGesture = 'idle' | 'clasp' | 'behind' | 'wipe' | 'wave' | 'talk' | 'point' | 'offer' | 'hip' | 'thumbs' | 'salute';
+export type CharacterGesture = 'idle' | 'clasp' | 'behind' | 'wipe' | 'wave' | 'talk' | 'point' | 'offer' | 'hip' | 'thumbs' | 'salute' | 'carry';
 
 export interface CharacterLook {
   skin: string; hair: string; top: string; bottom: string; shoes: string;
@@ -1282,6 +1282,8 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       case 'thumbs': pose.copy(side > 0 ? tmpD.set(.21, hipY + .5 + Math.max(0, .06 - t * .12), -.4) : rest); break;
       // Fingertips to the brim by the temple, the elbow out.
       case 'salute': pose.copy(side > 0 ? tmpD.set(.27, hipY + .76, -.11) : rest); break;
+      // Something heavy held against the belly, a hand under either end.
+      case 'carry': pose.set(side * .29, hipY + .14, -.34); break;
       case 'offer': pose.copy(side > 0 ? tmpD.set(.1, hipY + .3, -.48) : tmpD.set(-.04, hipY + .28, -.42)); break;
       default: pose.copy(rest);
     }

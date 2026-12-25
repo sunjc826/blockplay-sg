@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SCENE_SAMPLES } from './scene-target';
-import { isWaterObject, primaryWaterSurface, waterSurfaceLevel, waterSurfaceMaterials } from './water';
+import { isWaterObject, waterSurfaceMaterials } from './water';
+import { createWaterFocus, type WaterFocus } from './water-focus';
 
-/** One bounded planar capture for the district's primary water surface, shown by
- * every water material whose surface lies at that height.
+/** One bounded planar capture at the height of the water the player is at (water-focus),
+ * shown by every water material whose surface lies at that height.
  * A mirrored camera can include scenery outside the main view, unlike pavement SSR. */
 /** Metres. Nothing thinner than this is drawn into the water's picture: at the size the picture is taken, and under
  * the ripples, a railing, a lamp post, a parked car's wheel or a racked rifle is not there to see, and each one is a
@@ -33,28 +34,25 @@ export function reflectedSize(object: THREE.Object3D) {
   return size;
 }
 
-export function createWaterReflections(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-  const bay = primaryWaterSurface(scene);
-  const material = bay?.material;
+export function createWaterReflections(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, shared?: WaterFocus) {
+  const focus = shared ?? createWaterFocus(scene, camera);
   const materials = [...waterSurfaceMaterials(scene)].filter(m => m.uniforms.uReflectionReady);
-  let reflector: Reflector | undefined, level = 0;
-  const size = new THREE.Vector2(), hidden: THREE.Object3D[] = [], eye = new THREE.Vector3();
-  const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  let reflector: Reflector | undefined;
+  const size = new THREE.Vector2(), hidden: THREE.Object3D[] = [], matrix = new THREE.Matrix4();
   return {
     render(enabled: boolean, ultra = false) {
-      if (!bay || !material?.uniforms.uReflectionReady) return false;
       for (const m of materials) m.uniforms.uReflectionReady.value = 0;
-      material.uniforms.uReflectionReady.value = 0;
-      camera.getWorldPosition(eye); bay.updateWorldMatrix(true,false);
-      if (enabled) level = waterSurfaceLevel(bay).height;
-      frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-      if (!enabled || eye.y <= level + .05 || !frustum.intersectsObject(bay)) return false;
+      if (enabled && !shared) focus.update();
+      const water = focus.current;
+      if (!enabled || !water) return false;
+      const level = water.height, material = water.material;
       if (!reflector) {
         // The same sample count as the main scene target (world-occlusion), so the mirrored scenery reuses its
         // pipelines; see docs/PIPELINE-BUDGET.md.
         reflector = new Reflector(new THREE.PlaneGeometry(1,1), { textureWidth: 512, textureHeight: 512, multisample: SCENE_SAMPLES, clipBias: .003 });
-        reflector.rotation.x = -Math.PI/2; reflector.position.y = level; reflector.updateMatrixWorld(true);
+        reflector.rotation.x = -Math.PI/2;
       }
+      if (reflector.position.y !== level || !reflector.matrixWorld.elements[13]) { reflector.position.y = level; reflector.updateMatrixWorld(true); }
       renderer.getDrawingBufferSize(size);
       const scale=Math.min(.5,(ultra ? 1024 : 768)/Math.max(size.x,size.y)), target=reflector.getRenderTarget();
       // Reflector's HDR target generates the filtered levels after its scene draw.
@@ -87,6 +85,6 @@ export function createWaterReflections(renderer: THREE.WebGLRenderer, scene: THR
       } finally { hidden.forEach(o=>{o.visible=true;}); renderer.shadowMap.needsUpdate = shadowsPending; }
       return true;
     },
-    dispose() { for(const m of materials)m.uniforms.uReflectionReady.value=0;if(material?.uniforms.uReflectionReady)material.uniforms.uReflectionReady.value=0;reflector?.geometry.dispose();reflector?.dispose(); },
+    dispose() { for(const m of materials)m.uniforms.uReflectionReady.value=0;reflector?.geometry.dispose();reflector?.dispose(); },
   };
 }

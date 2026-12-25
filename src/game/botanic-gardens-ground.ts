@@ -191,7 +191,7 @@ export interface GroundRibbon { points: readonly { x: number; z: number }[]; wid
  * paths, the ring road and the floors stop behind their footways. */
 export function buildBotanicGround(ribbons: readonly GroundRibbon[], streets?: KerbedStreets) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-  const lawn = new THREE.Color('#7f9c5c'), high = new THREE.Color('#6c8a50'), forest = new THREE.Color('#5d7446'), bed = new THREE.Color('#6f7f5a'), silt = new THREE.Color('#565c49');
+  const lawn = new THREE.Color('#7f9c5c'), high = new THREE.Color('#6c8a50'), forest = new THREE.Color('#5d7446'), bed = new THREE.Color('#75775a'), silt = new THREE.Color('#3d4b43');
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) {
     const x = BOTANIC_EXTENT.minX + i * stepX, z = BOTANIC_EXTENT.minZ + j * stepZ, y = heights[j * COLUMNS + i];
     // The leaf litter under the forest gives way to lawn along a ragged line.

@@ -238,9 +238,10 @@ and is where the comedy lives. **Not a Drill** is the Armed Forces against Black
 (docs/MATCHES-MENUS.md, "War games and Not a Drill"). "Not a Drill" is a working name; Open Mobilisation and
 Stand To were the others.
 
-Next, in War games only: **Stock take**. Each side's stores hold two or three things from a list that changes every
-round (a signal set, a generator, the cookhouse's rice cooker, a crate of durians), and several can be out at once.
-A light one can be run with; a heavy one has to be walked home, under cover.
+**Stock take** is in, in War games only (docs/MATCHES-MENUS.md, "Stock take"). Each side's stores hold two or three things
+(a signal set, a generator, the cookhouse's rice cooker, a crate of durians), and several can be out at once. A light one
+can be run with; a heavy one has to be walked home, under cover. The owner's changes: no rounds, a thing taken is made up
+by a different one; and the heavy ones are worth twice the light ones.
 
 ## Weapons worth crossing the map for
 

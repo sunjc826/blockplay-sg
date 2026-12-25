@@ -35,6 +35,11 @@ import { buildHardpointWorld } from './hardpoint-world';
 import { hardpointArena } from './hardpoint';
 import { buildFreeForAllWorld } from './free-for-all-world';
 import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
+import { buildStockTakeWorld } from './stock-take-world';
+import { isHeavy, stockRooms, STOCK_RULES } from './stock-take';
+import { spreadSigns, stockSigns, type StockSign } from './stock-signs';
+import { advanceCarry, createCarryHold, createCarryViewmodel } from './carry-viewmodel';
+import { arenaMatchIn } from './match-sides';
 import { ffaArea, matchStory, tdmArea, type ArenaMatch } from './arena-match';
 import { rangeDamageDps, createRangeDamageMeter, type RangeArmorTier, type RangeDamageMeter } from './range-damage';
 import { createRangeDamageLabel } from './range-damage-label';
@@ -441,6 +446,8 @@ export interface FpsHud {
   /** The district map is open full-size (M) instead of the corner minimap. */
   mapExpanded: boolean;
   objectiveHints: boolean; objectiveMarkers: ObjectiveHint[];
+  /** Stock take: where the stores are, and what is on its way somewhere. */
+  stockSigns: (ObjectiveHint & Pick<StockSign, 'note' | 'tone'>)[];
   /** The worn night-vision or thermal device, if any, and what it is doing. */
   vision: { name: string; kind: VisionKind; generation: number; iff: boolean; iffOnly: boolean; on: boolean; palette: ThermalPalette | ''; palettes: number; warm: number; calibrating: boolean; overload: boolean; tripped: boolean } | null;
   /** Selected variable-scope power; fixed optics have no adjustment controls. */
@@ -448,7 +455,7 @@ export interface FpsHud {
   /** The weapon in hand's laser (B) and light (L), and its offset dot (X cants onto it). */
   rail: { kind: RailDevice; on: boolean; laserOn?: boolean; lightOn?: boolean } | null; offsetDot: boolean; canted: boolean;
 }
-export const initialFpsHud: FpsHud = { ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
+export const initialFpsHud: FpsHud = { stockSigns: [], ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
 
 function disposeAssets(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
@@ -512,18 +519,21 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let checkpoint = expedition?.checkpoint ?? rangeTravel?.checkpoint;
   const tdm = !expedition && options.arena?.match?.mode === 'team-deathmatch' ? options.arena.match : undefined;
   const hardpoint = !expedition && options.arena?.match?.mode==='hardpoint' ? hardpointArena(options.arena.match.area) : undefined;
-  const teamMatch=!!tdm || !!hardpoint;
+  const stockTake = !expedition && options.arena?.match?.mode === 'stock-take' ? options.arena.match : undefined;
+  const teamMatch=!!tdm || !!hardpoint || !!stockTake;
+  /** The arena of a match between two sides. */
+  const teamArea = tdmArea(hardpoint?.area.id ?? tdm?.area ?? stockTake?.area ?? '');
   const ffa = !expedition && options.arena?.match?.mode==='free-for-all' && options.arena.match.area ? ffaArea(options.arena.match.area) : undefined;
   const boundedMatch=teamMatch || !!ffa;
   const freeForAll = !expedition && (!!options.arena || sparring) && !teamMatch;
-  const region = expedition?.zone ?? (hardpoint?hardpoint.area.region:tdm ? tdmArea(tdm.area)!.region : ffa?.region ?? options.region) ?? 'marina-bay';
+  const region = expedition?.zone ?? (teamArea?.region ?? ffa?.region ?? options.region) ?? 'marina-bay';
   const district = options.tutorial ? TUTORIAL_DISTRICT : getFpsDistrict(region), spawn = rangeTravel?.spawn ?? district.spawn, laneTargets = district.targets;
   /** The lane at the firing point, then, on a practice range, the field targets out in the district. */
   let targetPositions: readonly ZonePosition[] = laneTargets;
   const practiceRange = !expedition && !options.arena && !options.tutorial && !sparring;
   /** Alone on the match host with dummies to shoot at: a practice range, or the recruit course. */
   const onRange = practiceRange || !!options.tutorial;
-  const startMeter = () => meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : practiceRange || sparring ? 'training' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
+  const startMeter = () => meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : practiceRange || sparring ? 'training' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : stockTake ? 'stock-take' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
   let usage = engaged ? startMeter() : undefined;
   let drillMode: RangeDrillId = practiceRange && validRangeDrill(options.rangeDrill) ? options.rangeDrill : 'classic';
   /** What the match host was told to stand up (range-host.ts), once the place is built. It says how the dummies are. */
@@ -545,19 +555,19 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   // Sun shadows follow the camera (fps-sun-shadows) and stay off on software renderers.
   if (engaged) { renderer.shadowMap.enabled = false; renderer.autoClear = false; }
   const canvas = renderer.domElement; canvas.tabIndex = 0;
-  const label = `${expedition ? getWorldZone(expedition.zone).name + ' expedition' : district.label + (hardpoint?' Hardpoint':tdm ? ' Team Deathmatch' : freeForAll ? ' Free for All' : ' range')}. WASD to move, mouse to look, click to fire.`;
+  const label = `${expedition ? getWorldZone(expedition.zone).name + ' expedition' : district.label + (hardpoint?' Hardpoint':tdm ? ' Team Deathmatch' : stockTake ? ' Stock take' : freeForAll ? ' Free for All' : ' range')}. WASD to move, mouse to look, click to fire.`;
   if (engaged) canvas.setAttribute('aria-label', label);
   // Settings › Advanced › Background simulation: the worker starts building its own copy of the map here, before
   // the engine builds the drawn one, so the two builds run side by side and loading waits for neither twice.
   const simWorld: import('./sim-worker').SimWorldSpec | undefined = expedition ? { kind: 'expedition', zone: expedition.zone, spawn: expedition.spawn } : !options.arena ? undefined
-    : hardpoint ? { kind: 'hardpoint', area: hardpoint.area.id } : tdm ? { kind: 'team-deathmatch', area: tdm.area } : ffa ? { kind: 'free-for-all', area: ffa.id }
+    : hardpoint ? { kind: 'hardpoint', area: hardpoint.area.id } : tdm ? { kind: 'team-deathmatch', area: tdm.area } : stockTake ? { kind: 'stock-take', area: stockTake.area } : ffa ? { kind: 'free-for-all', area: ffa.id }
     // The whole-district free-for-all (the LAN and public default), when nothing but the district itself shapes its rules.
     : freeForAll && !options.tutorial && !options.arena.environment ? { kind: 'district', zone: region } : undefined;
   // An expedition is given its solo session below.
   performance.mark('blockplay-load:start');
   const simStarting = simWorld && options.arena?.session.role !== 'guest' && simThreadForMatch() === 'worker' ? prepareWorkerSimulation(simWorld, !!standby) : undefined;
   running.push(() => simStarting?.dispose());
-  const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area)
+  const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area) : stockTake ? buildStockTakeWorld(stockTake.area)
     : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring, ...(standby ? { farShore: 'wait' } : {}) });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
   if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,story:matchStory(options.arena.match!),lobby:{roll:Math.random(),...getBotLobbySettings(),...soreLobby(options.arena.session.id),...options.arena.lobby}}}};
@@ -570,7 +580,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   performance.mark('blockplay-load:world');
   yield 'engine 1';
-  const world = zoneWorld; world.stamps.forEach(o => o.visible = false);
+  const world = zoneWorld, stores = 'stores' in zoneWorld ? (zoneWorld as ReturnType<typeof buildStockTakeWorld>).stores : undefined; world.stamps.forEach(o => o.visible = false);
   // A third of the scene is hidden at any time (pooled effects, figures' spare parts); the renderer's
   // every-frame matrix pass skips it. Explicit forced updates still reach everything.
   skipHiddenMatrixUpdates(world.scene);
@@ -775,7 +785,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     for(const transport of hud.arena?.transports??[])if(transport.visible)end=Math.min(end,transportRayDistance(transport,origin,direction));
     return end;
   });
-  const grenadeHands = createGrenadeViewmodel(viewScene), knifeHands = createKnifeViewmodel(viewScene), gestureHand = createGestureViewmodel(viewScene);
+  const grenadeHands = createGrenadeViewmodel(viewScene), knifeHands = createKnifeViewmodel(viewScene), gestureHand = createGestureViewmodel(viewScene), carryHands = stores && createCarryViewmodel(viewScene, stores.models);
   let supplyUse: (SupplyUse & { name: string; id: string; fromBelt: boolean; apply: () => boolean }) | null = null;
   let supplyGate = armReloadGate(false, false);
   const loader = new GLTFLoader(), templates: THREE.Group[] = [], weapons: THREE.Group[] = [];
@@ -1100,6 +1110,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let grenadeAfter: { id: string; elapsed: number; thrown: boolean; under: number } | null = null;
   const knife = createKnifeHold();
   /** The gesture under way here, and whether it is still wanted. `sat` is where the player sat down. */
+  /** A heavy item from the other side's stores, in both arms; and how long the host has been asked to have it put down. */
+  const carried = createCarryHold(); let lettingGo = 0;
   const gesture = createGestureHold(); let gestureGoing = false, sat: { x: number; z: number } | null = null;
   /** Whether it stays out, when the key that may keep it out went down, and in seconds until: the blade landing, the next jab, the gun. */
   let knifeOut = false, knifeKeyAt: number | null = null, knifeLands: number | null = null, knifeWait = 0, knifeGun = 0;
@@ -1168,7 +1180,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** Made while loading and held suspended; `initAudio` takes it over on the gesture that enters play. */
   let preparedAudio: AudioContext | null = null;
   const ray = new THREE.Raycaster(); ray.far = 250;
-  const center = new THREE.Vector2(), muzzlePoint = new THREE.Vector3();
+  const center = new THREE.Vector2(), hudSize = new THREE.Vector2(), muzzlePoint = new THREE.Vector3();
   let prone = false;
   /** Metres of flood water round the player's legs (Levolution); it decides what the body can do, as well as how fast. */
   let wadeDepth = 0;
@@ -1334,6 +1346,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.deathRecap = deathScene ? { ...deathScene.recap, windowLeft: expedition ? Math.max(0, DEATH_WINDOW_SECONDS - deathScene.age) : null } : null;
     if (hud.respawn) hud.respawn = { ...hud.respawn, markers: respawnOverviewActive() ? deploymentMarkers(respawnPoints(), camera) : [], zoom: overviewZoom };
     hud.objectiveMarkers = expedition && hud.objectiveHints && hud.phase === 'playing' && hud.arenaSelf?.alive !== false ? captureObjectives(hud.arena?.facilities?.sites ?? [], position).map(site => objectiveHint(site, camera, position)) : [];
+    hud.stockSigns = stockTake && hud.arena?.stockTake && hud.arenaSelf?.alive && hud.phase === 'playing' ? spreadSigns(stockSigns(hud.arena.stockTake, stockRooms(stockTake.area)!, hud.arenaSelf, id => hud.arena?.actors.find(a => a.id === id)?.name)
+      .map(sign => ({ ...objectiveHint(sign, camera, position, 2.3), note: sign.note, tone: sign.tone })), renderer.getSize(hudSize).x, hudSize.y) : [];
     const initialPoints = initialOverviewActive() ? arenaRuntime?.getDeployments() ?? deploymentPoints.map(p => ({ ...p, available: false })) : hud.deployment?.points ?? [];
     hud.deployment = deploymentPoints.length ? { points: initialPoints, choice: deploymentChoice, resolved: resolvedDeployment, canChoose: hud.phase === 'ready' && !deploymentResolved && !hud.arenaStarted, markers: initialOverviewActive() ? deploymentMarkers(initialPoints, camera) : [], zoom: overviewZoom } : null;
     const nearby = !vehicles.active && hud.arenaSelf?.alive ? hud.arena?.facilities?.sites.filter(s => Math.abs(s.y - vertical) < 2 && Math.hypot(s.x - position.x, s.z - position.z) <= 18).sort((a, b) => Math.hypot(a.x - position.x, a.z - position.z) - Math.hypot(b.x - position.x, b.z - position.z))[0] : null;
@@ -1379,6 +1393,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         ...(hud.arena?.hardpoint ? (hardpoint?.sites ?? []).map((site,i):MinimapMarker=>({id:`control-${site.id}`,x:site.x,z:site.z,kind:'control',number:i+1,
           active:hud.arena!.hardpoint!.active===site.id,inactive:hud.arena!.hardpoint!.active!==site.id,
           label:`${i+1}. ${site.name} · ${hud.arena!.hardpoint!.active===site.id?(hud.arena!.hardpoint!.contested?'Contested':'Active'):hud.arena!.hardpoint!.next===site.id?'Next':'Inactive'}`})):[]),
+        ...(stockTake && hud.arena?.stockTake ? [...(['alpha', 'bravo'] as const).map((team): MinimapMarker => ({ id: `stock-${team}`, ...stockRooms(stockTake.area)![team], kind: 'control', active: true, side: team === hud.arenaSelf?.team ? 'ally' : 'enemy', label: team === hud.arenaSelf?.team ? 'Our stores' : 'Their stores' })),
+          ...hud.arena.stockTake.items.filter(i => i.at === 'down' || i.at === 'carried' && i.side === hud.arenaSelf?.team).map((i): MinimapMarker => ({ id: i.id, x: i.x, z: i.z, kind: 'checkpoint', active: true, side: i.side === hud.arenaSelf?.team ? 'enemy' : 'ally', label: i.side === hud.arenaSelf?.team ? 'Ours, on its way out' : 'Theirs, for the taking' }))] : []),
         ...(rangeTravel ? WORLD_GATEWAYS.filter(g => g.from === region && g.border).map(g => ({ id: g.id, ...g.position, kind: 'checkpoint' as const, label: g.name })) : []),
         ...(targets.length ? targetPositions : []).flatMap((point, index): MinimapMarker[] => targets[index]?.alive ? [{ ...point, id: `target-${index}-${targets[index].activation}`, kind: 'target', label: `Target ${index + 1}` }] : []),
         ...(rangeArmory ? [{ id: 'range-armory', x: rangeArmory.plot.x, z: rangeArmory.plot.z, kind: 'loot' as const, lootType: 'weapon' as const, label: 'Gallery wall · try issued, captured and bought weapons' }] : []),
@@ -1651,7 +1667,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function radioCall(event: EncikEvent) {
     if (disposed || conditions.deafened || !['playing', 'complete', 'defeated'].includes(hud.phase)) return;
     const mode = event === 'start' && options.arena ? matchMode(hud.arena) : null;
-    if (mode) { matchCall(matchStartEvent(mode)); return; }
+    const opening = mode && matchStartEvent(mode);
+    if (opening) { matchCall(opening); return; }
     const line = encik.emit(event, performance.now() / 1000); if (!line) return;
     hud.encikCallout = line;
     comms.add('radio', pilotEnabled ? 'Encik · AI' : 'Encik', line.text);
@@ -1782,7 +1799,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if(galloping() || merlionOperating() || weaponSwitch)return;
     if (grenadeHeld || recoveryPicker || grenadePicker || arenaConditionModifiers(conditions).frozen) return;
     if (knifeBusy()) { putKnifeAway(); return; }
-    stopInspect();
+    letGo(); stopInspect();
     if (hud.phase === 'playing') canvas.focus({ preventScroll: true });
     if (hud.phase === 'playing' && supplyUse) endSupply();
     // Existing ammo pouches are automatic reserves, never a wheel item or a second use key.
@@ -1813,7 +1830,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (fromPickup) weaponSwitch = null;
     if (weaponSwitch) return;
     if (grenadeHeld?.pinned) return;
-    putKnifeAway();
+    letGo(); putKnifeAway();
     if (grenadeHeld) { grenadeHeld = null; publish(); }
     if (hud.phase === 'deploying' || deploymentIntro.active || hud.phase === 'loading' || hud.phase === 'error' || index === hud.weapon || !validWeaponIndex(index) || !equipment.carriedFamilies.includes(index)) return;
     stopInspect(); stopReload(); endSupply();
@@ -1912,6 +1929,19 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const knifeAllowed = () => !!arenaRuntime && hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false && !vehicles.active && !swimming() && !mountedHorse() && !merlionOperating() && !arenaConditionModifiers(conditions).frozen && !mantle.active;
   const knifeBusy = () => knifeOut || !!knife.stroke || knifeLands !== null || knifeGun > 0;
   const gestureBusy = () => gesture.up > .25;
+  /** Both arms round something heavy. Anything that needs a hand lets go of it first. */
+  const armsFull = () => lettingGo <= 0 && hud.arenaSelf?.alive === true && isHeavy(hud.arenaSelf.carrying);
+  const carryBusy = () => carried.up > .25;
+  function letGo() { if (armsFull()) lettingGo = 1.5; }
+  function stepCarrying(dt: number) {
+    lettingGo = isHeavy(hud.arenaSelf?.carrying) ? Math.max(0, lettingGo - dt) : 0;
+    if (armsFull()) {
+      if (carried.up === 0) { pickupHands.cancel(); stopInspect(); stopReload(); endSupply(); putKnifeAway(); endGesture(); trigger = false; burstLeft = 0; pullBuffer = 0; handsSound('world-cloth-up', 0); }
+      ads = touchAim = false;
+      if (trigger || pullBuffer > 0) { letGo(); handsSound('world-cloth-up', 0); pullBuffer = TRIGGER_BUFFER + .3; }
+    }
+    advanceCarry(carried, armsFull() ? hud.arenaSelf!.carrying : undefined, dt);
+  }
   const roomToStand = () => footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision());
   function endGesture() {
     if (!gestureGoing) return; gestureGoing = false;
@@ -1920,7 +1950,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   /** Lets go of the gun and does it. False where it cannot be done. */
   function beginGesture(id: GestureId) {
-    if (!knifeAllowed() || knifeBusy() || supplyUse || grenadeHeld || grenadeAfter || weaponSwitch || slide.active || !grounded()) return false;
+    if (!knifeAllowed() || armsFull() || knifeBusy() || supplyUse || grenadeHeld || grenadeAfter || weaponSwitch || slide.active || !grounded()) return false;
     pickupHands.cancel(); stopInspect(); stopReload(); cancelCarrierTransfer(); ads = touchAim = false; trigger = false; burstLeft = 0; pullBuffer = 0;
     if (prone) { if (!roomToStand()) return false; prone = false; }
     sat = null;
@@ -1950,7 +1980,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** One jab. A gun being loaded stops, and is up again a moment after the blade lands. */
   function jab() {
     if (!knifeAllowed() || knifeWait > 0 || supplyUse || grenadeHeld || grenadeAfter || weaponSwitch || hud.mapExpanded || hud.proxyMenu || wheel || recoveryPicker || grenadePicker || slide.active) return false;
-    pickupHands.cancel(); stopInspect(); stopReload(); cancelCarrierTransfer(); ads = touchAim = false; trigger = false; burstLeft = 0; pullBuffer = 0;
+    letGo(); pickupHands.cancel(); stopInspect(); stopReload(); cancelCarrierTransfer(); ads = touchAim = false; trigger = false; burstLeft = 0; pullBuffer = 0;
     const back = atTheirBack(); startKnifeStroke(knife, back); knifeWait = KNIFE.interval; knifeLands = KNIFE_STROKE[back ? 'back' : 'front'].hit;
     handsSound('hands-grenade-throw', .2, .8); feel('fire', .25); publish(); return true;
   }
@@ -2338,6 +2368,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (key === 'k') { if (held) inspectWeapon(); return; }
     if (key === 'v') { if (vehicles.active) { if (held) switchVehicleSeat(); } else pressKnife(held); return; }
     if (key === 'z') { if (held && !vehicles.active && !mantle.active && grounded()) {
+      letGo();
       sprintStands = false;
       // Going prone out of a sprint is a dive: the run carries on through the air and lands flat.
       // Like the slide, it takes a real run: a sprint held against a wall just lies down.
@@ -3237,7 +3268,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Once they fall or leave, hold on the last place they were seen.
     if (killer?.alive) scene.killerAt = { x: killer.x, y: killer.y, z: killer.z };
     const shot = scene.cam.shot(scene.age, scene.killerAt);
-    actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; gestureHand.root.visible = false; swimHands.update(null);
+    actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; gestureHand.root.visible = false; if (carryHands) carryHands.root.visible = false; swimHands.update(null);
     arenaRuntime?.showOwnCorpse(!!motionPreference?.matches || scene.age >= DEATH_CAM_LEAVES_BODY);
     camera.position.set(shot.x, shot.y, shot.z);
     if (shot.clear) {
@@ -3358,7 +3389,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const view = overviewView();
       camera.position.set(view.x, view.y, view.z); camera.rotation.set(view.pitch, view.yaw, 0, 'YXZ'); camera.fov = view.fov; camera.near = view.near; camera.far = view.far;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
-      actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; gestureHand.root.visible = false; swimHands.update(null);
+      actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; gestureHand.root.visible = false; if (carryHands) carryHands.root.visible = false; swimHands.update(null);
       canvas.dataset.weaponVisible = 'false'; canvas.dataset.deploymentIntro = ''; canvas.dataset.readyAction = '';
       canvas.dataset.deploymentOverview = 'true';
       canvas.dataset.deploymentCamera = JSON.stringify({ x: view.x, y: view.y, z: view.z, pitch: view.pitch, yaw: view.yaw, fov: view.fov, near: camera.near, far: camera.far, ready: null, speed: 0, blur: 0 });
@@ -3626,6 +3657,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (grenadeHeld && (grenadeMotion?.weaponDown ?? 1) >= 1) rig.visible = false;
     advanceKnife(knife, { out: knifeOut, behind: knifeOut && atTheirBack() }, dt);
     const gestureDown = gestureHand.update(gesture, viewCamera.aspect); if (gestureDown >= 1) rig.visible = false;
+    const carryDown = carryHands?.update(carried, gait, gaitWeight, viewCamera.aspect) ?? 0; if (carryDown >= 1) rig.visible = false;
+    carryHands?.root.position.set(sway + lookLagX, Math.abs(sway) + bodyFollow + lookLagY, 0);
     gestureHand.root.position.set(sway + lookLagX + run.x * .4, Math.abs(sway) + bodyFollow + lookLagY + run.y * .4, run.z * .4);
     const knifeMotion = knifeHands.update(knife, hud.elapsed, viewCamera.aspect);
     if ((knifeMotion?.weaponDown ?? 0) >= 1) rig.visible = false;
@@ -3659,7 +3692,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       rig.position.x += high * .05 + cover * .02; rig.position.y += high * (.1 - beat * .035) + cover * (beat * .02 - .02) + held * (1 - swim.stroke) * stroke.bob * motionScale * .5;
       rig.position.z += high * .1; rig.rotation.x += high * (.75 - beat * .12) + cover * .05; rig.rotation.y += cover * .1; rig.rotation.z -= high * .25 - cover * beat * .08;
     }
-    const weaponDown = Math.max(supply?.weaponDown ?? 0, grenadeMotion?.weaponDown ?? 0, knifeMotion?.weaponDown ?? 0, gestureDown);
+    const weaponDown = Math.max(supply?.weaponDown ?? 0, grenadeMotion?.weaponDown ?? 0, knifeMotion?.weaponDown ?? 0, gestureDown, carryDown);
     if (weaponDown > 0) { rig.position.x += weaponDown * .12; rig.position.y -= weaponDown * .62; rig.rotation.x -= weaponDown * .9; rig.rotation.z -= weaponDown * .35; }
     if (switching) {
       const mount = playerBody.weaponMount(heldFamily);
@@ -3853,7 +3886,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** Raises a supply: the weapon goes down and `apply` runs at the commit point, unless the use is stopped first. */
   function beginSupply(name: string, id: string, profile: SupplyProfile, apply: () => boolean, fromBelt = false) {
     if (galloping() || weaponSwitch || swimming() || grenadeHeld || arenaConditionModifiers(conditions).frozen || supplyUse || hud.phase !== 'playing' || vehicles.active || hud.health <= 0 || hud.arenaSelf?.alive === false) return false;
-    stopInspect(); stopReload(); ads = false; touchAim = false; actualAim = false;
+    letGo(); stopInspect(); stopReload(); ads = false; touchAim = false; actualAim = false;
     supplyUse = { ...startSupplyUse(profile), name, id, fromBelt, apply };
     supplyGate = armReloadGate(trigger, sprintIntent); pullBuffer = 0;
     canvas.focus({ preventScroll: true }); publish();
@@ -3879,7 +3912,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const item = grenadeChoice && supplies[grenadeChoice] > 0 ? itemById(grenadeChoice) : undefined;
     if (!item?.grenade) { hud.message = 'No throwable selected. Hold G to choose one.'; publish(); return; }
     if (!charges(item.id) || pendingUtility.has(item.id)) { hud.message = `${item.name} recharging. Hold G for another.`; publish(); return; }
-    stopInspect(); stopReload(); endSupply(); trigger = false; burstLeft = 0; pullBuffer = 0; ads = touchAim = false; beltSelected = 'grenade';
+    letGo(); stopInspect(); stopReload(); endSupply(); trigger = false; burstLeft = 0; pullBuffer = 0; ads = touchAim = false; beltSelected = 'grenade';
     grenadeHeld = { id: item.id, ready: 0, cooked: 0, pinned: false, swingAt: null, under: null }; grenadeAfter = null; handsSound('hands-grenade-draw', .2); canvas.focus({ preventScroll: true }); publish();
   }
   /** Letting go of fire starts the swing; the grenade leaves the hand at the end of it, still on the fuse clock. */
@@ -4447,7 +4480,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       ...(actualAim && swimming() ? { aiming: true } : {}),
       ...(vehicles.active ? { vehicleControls: sharedVehicleControls() } : {}),
       prone, weapon: hud.weapon, playing: hud.phase === 'playing', reloading: loadout[hud.weapon].reloadRemaining > 0,
-      ...(supplyUse ? { supply: supplyProgress(supplyUse) } : {}), ...(knifeOut ? { knife: true } : {}),
+      ...(supplyUse ? { supply: supplyProgress(supplyUse) } : {}), ...(knifeOut ? { knife: true } : {}), ...(lettingGo > 0 ? { letGo: true as const } : {}),
     });
     const previousSelf = hud.arenaSelf;
     if(frame.self?.alive && frame.snapshot)for(const l of getBuildingLifts(world.scene)){
@@ -4508,6 +4541,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (frame.vehicleNotice) vehicles.setNotice(frame.vehicleNotice);
     facilityVisuals?.update(frame.snapshot?.facilities);
     if('controlStations' in world)(world as ReturnType<typeof buildHardpointWorld>).controlStations.update(frame.snapshot?.hardpoint);
+    stores?.update(frame.snapshot?.stockTake);
     proxyVisuals.update(frame.snapshot?.proxies);
     if (matchDrops) {
       const drops = frame.snapshot?.weaponDrops ?? [], armor = frame.snapshot?.armorDrops ?? [], ids = new Set([...drops, ...armor].map(d => d.id));
@@ -4698,12 +4732,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Read every snapshot so the announcer's picture stays current; it speaks only while playing.
     const matchEvents = matchAnnouncer.update(frame.snapshot, options.arena!.session.id);
     // Bounded matches only: the open world's bots have no names of their own.
-    const tally = frame.snapshot && (frame.snapshot.teamDeathmatch || frame.snapshot.hardpoint || frame.snapshot.freeForAll) ? botRecorder.observe(frame.snapshot) : undefined;
+    const tally = frame.snapshot && arenaMatchIn(frame.snapshot) ? botRecorder.observe(frame.snapshot) : undefined;
     // Everybody keeps their own count; only whoever ran the match adds it to the shared one, so it is counted once.
     if (frame.snapshot) observeBotHabits(frame.snapshot, options.arena!.session.id);
     if (tally) { saveBotMatch(tally.local); saveMatchMemory(frame.snapshot!, options.arena!.session.id); if (options.arena!.session.role !== 'guest') reportBotMatch(tally.shared); }
     // The same matches move the player's own rating, once each, by who they were against.
-    if (frame.snapshot && (frame.snapshot.teamDeathmatch || frame.snapshot.hardpoint || frame.snapshot.freeForAll)) {
+    if (frame.snapshot && arenaMatchIn(frame.snapshot)) {
       if (!frame.snapshot.finished) hud.ratingChange = null;
       const change = ratingRecorder.observe(frame.snapshot, getPlayerRating());
       if (change) { savePlayerRating(applyRatingChange(getPlayerRating(), change)); hud.ratingChange = change; }
@@ -4888,7 +4922,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const enemyBlackout = () => !!hud.arena?.streaks?.effects.some(e => e.kind === 'blackout' && !streakFriendly(hud.arena?.actors.find(a => a.id === e.owner), hud.arenaSelf));
   function guardianPreview(target: THREE.Vector3 | null) {
     const self = hud.arenaSelf!;
-    const area = tdmArea(hardpoint ? hardpoint.area.id : tdm?.area ?? '');
+    const area = teamArea;
     const result = guardianPlacement(camera.position, target, {
       movement: footMovement, wallDistance: facilityCover.distance,
       enemySpawns: ffa?.spawns ?? (area && self.team ? area.spawns[self.team === 'alpha' ? 'bravo' : 'alpha'] : []),
@@ -4900,7 +4934,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   function strikePreview(target: THREE.Vector3 | null, kind: 'strike' | 'barrage' = 'strike') {
     const self = hud.arenaSelf!;
-    const area = tdmArea(hardpoint ? hardpoint.area.id : tdm?.area ?? '');
+    const area = teamArea;
     const result = precisionStrikePlacement(camera.position, target, {
       movement: footMovement, wallDistance: facilityCover.distance,
       spawns: ffa?.spawns ?? (area ? Object.values(area.spawns).flat() : []),
@@ -5381,7 +5415,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         if (!mountedHorse() && wasSprinting && crouchRequested() && !prone && onGround && !swimming() && wadeDepth < WADE.noSprint) startSlide(slide, bodyMotion.x, bodyMotion.z, INFANTRY_SPEED.sprint * footScale * burden.movement, INFANTRY_SPEED.crouch * footScale * burden.movement);
         if (slide.active && (prone || swimming() || wadeDepth >= WADE.noSprint)) endSlide(slide);
         const poseStance = stance();
-        const wantsSprint = !swimming() && wadeDepth < WADE.noSprint && move.sprint && forward > .5 && poseStance === 'stand', pulled = trigger || burstLeft > 0 || pullBuffer > 0;
+        const wantsSprint = !swimming() && wadeDepth < WADE.noSprint && move.sprint && forward > .5 && poseStance === 'stand' && !armsFull(), pulled = trigger || burstLeft > 0 || pullBuffer > 0;
         sprintIntent = wantsSprint && keys.has('shift');
         // Fire beats sprint: a held trigger drops the run to a jog, and it picks back up on its own.
         // Aim beats it too, and the sights wait out the same raise. A toggled aim gives way to a fresh sprint key.
@@ -5406,20 +5440,20 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         gait = mountGait?.name ?? 'Walk';
         const crawl = mobilityBenefits(equipment.mobilityAid).crawl;
         const crawlBonus = crawl && poseStance === 'prone' && onGround && onHardGround() ? crawl : 0;
-        const speed = swimming()?SWIMMING.speed : (poseStance === 'prone' ? INFANTRY_SPEED.prone * (1 + crawlBonus) : poseStance === 'crouch' ? INFANTRY_SPEED.crouch : sprinting ? INFANTRY_SPEED.sprint : (ads || touchAim) ? Math.min(INFANTRY_SPEED.walk, INFANTRY_SPEED.aim * burden.aimMove) : INFANTRY_SPEED.walk) * (supplyUse ? SUPPLY_MOVE_SCALE : 1) * footScale;
+        const speed = swimming()?SWIMMING.speed : (poseStance === 'prone' ? INFANTRY_SPEED.prone * (1 + crawlBonus) : poseStance === 'crouch' ? INFANTRY_SPEED.crouch : sprinting ? INFANTRY_SPEED.sprint : (ads || touchAim) ? Math.min(INFANTRY_SPEED.walk, INFANTRY_SPEED.aim * burden.aimMove) : INFANTRY_SPEED.walk) * (armsFull() ? STOCK_RULES.heavyPace : 1) * (supplyUse ? SUPPLY_MOVE_SCALE : 1) * footScale;
         // A dive is committed: the stick does nothing until it lands.
         const target = diving(dive) ? { x: 0, z: 0 } : movementInput(forward, mountGait ? side * .35 : side, yaw, mountGait ? mountGait.speed * (arenaConditionModifiers(conditions).frozen ? 0 : 1) : speed * burden.movement, 1);
         const canStandUp = () => footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision());
         if (!riding && consumeJump(bodyMotion, onGround, poseStance === 'stand' && bodyMotion.eye > 1.6 || slide.active && canStandUp(), dt)) {
           // Pressed into cover too tall to hop, the jump climbs it or goes over instead.
-          const plan = forward > .3 && !swimming() ? planMantle(footMovement, { x: position.x, y: vertical, z: position.z }, facing.x, facing.z,
+          const plan = forward > .3 && !swimming() && !armsFull() ? planMantle(footMovement, { x: position.x, y: vertical, z: position.z }, facing.x, facing.z,
             { minLift: MANTLE_GROUND_MIN, reach: MANTLE_REACH, vault: true, extra: dynamicCover() }) : null;
           if (plan) { beginMantle(plan); continue; }
           // Waist-deep, there is no jumping: only the climb out, above.
           velocityY = wadeDepth >= WADE.noCrouch ? 0 : INFANTRY_JUMP_SPEED * burden.jumpVelocity;
           // Jumping out of a slide stands up and keeps what the slide was carrying.
           if (slide.active) { endSlide(slide); keyboardCrouch.clear(); keys.delete('c'); }
-        } else if (!riding && !onGround && !swimming() && !prone && !slide.active && velocityY < 1 && forward > .5) {
+        } else if (!riding && !onGround && !swimming() && !prone && !slide.active && velocityY < 1 && forward > .5 && !armsFull()) {
           // A jump that falls short of a ledge catches it. The reach is measured from where
           // the jump left the ground, so a hop never climbs higher than a standing mantle.
           const plan = planMantle(footMovement, { x: position.x, y: vertical, z: position.z }, facing.x, facing.z,
@@ -5493,8 +5527,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       stepSupply(realDt);
       stepFood();
       wasSprinting = sprinting;
-      stepGesture(realDt); stepKnife(realDt); hud.knife = knifeAllowed() ? knifeOut : null;
-      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !gestureBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (!vehicles.active || vehicles.canUseFirearm) shoot(); }
+      stepCarrying(realDt); stepGesture(realDt); stepKnife(realDt); hud.knife = knifeAllowed() ? knifeOut : null;
+      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !gestureBusy() && !carryBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (!vehicles.active || vehicles.canUseFirearm) shoot(); }
       pullBuffer = Math.max(0, pullBuffer - realDt);
     } else { endSlide(slide); advanceRecoil(kick, realDt); applyAimPush(); carry.set(0, 0, 0); updateCameras(dt, false, false); }
     updateAmbientSky(realDt);
@@ -6140,7 +6174,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       reportSimulationThread(remote ? remote.stats : options.arena.session.role === 'guest' ? undefined : 'main');
       // Development probe: the drawn scene's answer to cover rays, to compare with the worker's (`blockplaySimCover`).
       if (import.meta.env.DEV) (globalThis as { blockplayMainCover?: unknown }).blockplayMainCover = (rays: Parameters<typeof facilityCover.probe>[0]) => ({ elapsed: hud.elapsed, ...facilityCover.probe(rays) });
-      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, figuresPerFrame: standby ? 2 : undefined, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles });
+      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, figuresPerFrame: standby ? 2 : undefined, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles, stock: stores?.models });
       if (expedition) arenaRuntime.setFieldSupplies(supplies);
       if (onRange) { arenaRuntime.wearRange(equipment, supplies); if (checkpoint) arenaRuntime.setVitals(checkpoint); }
       canvas.dataset.navigationGraph = JSON.stringify(arenaRuntime.navigationGraphStatus());
@@ -6332,7 +6366,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       targets.forEach(target => target.label?.dispose());
       effects.dispose(); yield 'put away';
       rangeStation?.dispose(); rangeArmory?.dispose(); rangeMotorPools?.dispose(); yield 'put away';
-      scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); knifeHands.dispose(); gestureHand.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
+      scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); knifeHands.dispose(); gestureHand.dispose(); carryHands?.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
       swimHands.dispose();
       renderer.setRenderTarget(null); renderer.renderLists.dispose();
       if (!options.surface) fpsSurface.dispose();

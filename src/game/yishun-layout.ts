@@ -141,6 +141,9 @@ export const YISHUN_KERBED: KerbedStreets = heartlandStreets(YISHUN_STREETS, FIN
   ['avenue-1', 132, 28], ['central-street', -47, -18],
 ], { line: street => stepped(planPath(street)) });
 
-/** The land the streets are cut out of: the ground with the pond and the bay left out, so nothing of the streets'
- * bed lies under the water. */
-export const YISHUN_STREET_LAND: readonly PlanPoint[] = withoutWater(YISHUN_LAND, [YISHUN_POND, YISHUN_BAY]);
+/** The stadium's swimming pool, a hole in the ground as the pond is. */
+export const YISHUN_POOL = { minX: -218, maxX: -178, minZ: 180, maxZ: 198 };
+export const YISHUN_POOL_OUTLINE: readonly PlanPoint[] = [[YISHUN_POOL.minX, YISHUN_POOL.minZ], [YISHUN_POOL.maxX, YISHUN_POOL.minZ], [YISHUN_POOL.maxX, YISHUN_POOL.maxZ], [YISHUN_POOL.minX, YISHUN_POOL.maxZ]];
+/** The land the streets are cut out of: the ground with the pond, the bay and the pool left out, so nothing of the
+ * streets' bed lies under the water. */
+export const YISHUN_STREET_LAND: readonly PlanPoint[] = withoutWater(YISHUN_LAND, [YISHUN_POND, YISHUN_BAY, YISHUN_POOL_OUTLINE]);

@@ -54,3 +54,10 @@ Asset: `public/images/menu/mode-find-room.jpg`
 
 > Use case: stylized-concept. Asset type: original individual game-mode menu card illustration for blockplaySG, a stylized Singapore tactical sandbox game. Style: premium faceted low-poly 3D art, angular believable operators and architecture, matte graphite and muted olive materials, cinematic amber highlights against cool charcoal/teal shadows, atmospheric depth, restrained crisp detail. Portrait 1024x1536 composition. Make the mode's focal subject unmistakable within the central 60% width and upper 55% height, so it survives narrow vertical card crops and short mobile cards. Lower 40% should be quieter dark foreground for live UI labels added later, not drawn text. One cohesive scene only, no panels or collage. No lettering, numbers, logos, watermark, UI, borders, gore, photorealism or recognizable franchise characters. Scene: three anonymous helmeted teammates assembling around a waist-high tactical planning table in a sheltered Singapore rooftop staging area at dusk. A fourth empty ready position, spare headset and compact radio suggest room for another player. Warm practical lamp illuminates equipment and a simple unlabeled abstract map, calm preparation and connection rather than combat. Singapore skyline glimpsed beyond, upper-center group clearly readable, graphite and muted olive forms, restrained teal radio glow. No screens with text, no UI.
 
+
+### stock-take
+
+Asset: `public/images/menu/mode-stock-take.jpg`
+
+Not generated: it is the game's own figures and stores, posed on Smith Street at dusk (2026-12-25), with two warm lights and
+a cool one added and the lower part darkened for the text.

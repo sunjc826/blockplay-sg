@@ -206,8 +206,8 @@ A setting typed alone prints its value and what it accepts. The settings are
 the same saved ones the Settings page edits, so a change in either shows in the
 other.
 
-`play` starts a game. The modes are `world`, `training`, `tdm`, `hardpoint` and
-`ffa`. Open World and Training load a whole district (`play world bishan`); a
+`play` starts a game. The modes are `world`, `training`, `tdm`, `hardpoint`,
+`stock-take`, `ffa`, `drill-tdm` and `drill-hardpoint`. Open World and Training load a whole district (`play world bishan`); a
 match is played in a zone, a fought-over part of a district, and takes the
 district's first unless one is named (`play tdm bishan`,
 `play tdm bishan/shelter-court`). `host` opens the online room for a match the
@@ -240,7 +240,7 @@ by the route the named command takes, cheat gate included.
 | `/game` | The game on screen; empty at the menus. `mode`, `phase`, `district` (writing a district loads it), `player/`, `sky/`, and where the mode has them `actors/`, `events/`, `levolution/` |
 | `/home` (`~`) | Your own files, kept in this browser (64 KB). Starts with `readme.txt` and `autoexec.cfg` |
 | `/maps/<district>` | `cat` describes it; typing its path loads it in the current mode |
-| `/modes/<mode>` | Where each mode is played. `world` and `training` hold a file per district; `tdm`, `hardpoint` and `ffa` hold `rules` (read-only: limits and timings) and a directory per district with a file per zone. Typing a path starts it: `/modes/tdm/bishan/shelter-court` |
+| `/modes/<mode>` | Where each mode is played. `world` and `training` hold a file per district; the matches hold `rules` (read-only: limits and timings) and a directory per district with a file per zone. Typing a path starts it: `/modes/tdm/bishan/shelter-court` |
 | `/proc` | `fps`, `frametime`, `renderer` (these three need `showfps` on and a game being drawn), `meminfo`, `uptime` |
 | `/var/log/killfeed` | The match's feed, gathered each time the file is read |
 
@@ -557,20 +557,23 @@ and two foam rings. Droplets are integrated in fixed 1/60 s substeps so a slow
 renderer doesn't lose them in one long step. Every body of water uses one shader surface
 (`createWaterMaterial`): travelling-wave normals, Schlick Fresnel against a
 two-colour sky, a sun glint, and up to twelve shot ripples written straight into
-its uniforms. The bay has quay walls and a bed 1.56 m below its mean surface.
+its uniforms. The bay is the standard: district water keeps its own hue but takes the bay's
+brightness, sky colours, clarity and ripple strength (`BAY_WATER` in `water.ts`). The bay has quay walls and a bed 1.56 m below its mean surface.
 Ultra water adds two moving scales of procedural wind normals, depth-dependent
-absorption and refraction on those primary water surfaces. `water-surface-pass.ts` draws opaque
+absorption and refraction on every water with a bed under it. `water-surface-pass.ts` draws opaque
 materials, copies their resolved HDR colour/depth, then draws transparent
 materials into the original target, so geometry is not rendered twice for
 refraction. Depth rejection keeps foreground quays and hulls out of the
 distortion. The snapshot is active only during that camera's water draw; scopes
 use the ordinary surface rather than sampling the main view's buffers.
-With water reflections enabled, the bay uses a mirrored scene capture at half
+There is one mirror, one wave simulation and one set of caustics. `water-focus.ts` gives them each frame
+to the water in view that fills most of the picture, so they follow the player from a strait to a pond;
+water of 12 m² or more qualifies, and a pool under 400 m² drops out six times its own width away.
+The mirror is a scene capture at half
 resolution, capped at 1024 pixels on Ultra (768 otherwise). Ultra filters its
 mip levels and stretches highlights slightly, with more softening in rain.
-Refraction requires hardware WebGL2, visible above-water primary surface geometry and
-unreduced Ultra detail; lowering detail releases the snapshot. A district can select one surface via `scene.userData.primaryWater`; Marina remains the default name, and
-elsewhere it is the largest body of water the district authored.
+Refraction requires hardware WebGL2, water in view from above and
+unreduced Ultra detail; lowering detail releases the snapshot.
 
 District water is authored as solid slabs with nothing beneath. `water-beds.ts`
 (`withWaterBeds`, the last ground step of every district build in `regions.ts`)
@@ -582,8 +585,10 @@ with a kerb behind the slab's rim; a raised pool gets a 35 cm tiled basin. It is
 one vertex-coloured mesh, fine on the slopes and coarse on the flat (about
 1,000–34,000 triangles), drawn but never struck by a ray. Bedded today: Raffles
 Place, Jurong Lake, Changi, Upper Thomson, Punggol, HarbourFront, Geylang,
-Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun, Pulau Ubin and
-Sentosa's north strait. Pulau Ubin's terrain runs on under its bay, creek,
+Woodlands, Tampines, Toa Payoh, Bukit Timah, Bishan, Yishun and Pulau Ubin.
+Water whose scene models its own bed sets `userData.modelledBed` on the material (HarbourFront's harbour,
+Sentosa's strait and lagoon). A pond needs a hole in the street land as well as in the lawn
+(`withoutWater`), or the streets' plate hides its bed. Pulau Ubin's terrain runs on under its bay, creek,
 ponds and quarries as their bed, and a floor laid level with it carries the open sea beyond the map, so
 nothing is generated there. The Botanic Gardens'
 lakes lie over terrain, so the terrain itself is cut (`LAKE_BASIN` in
@@ -592,9 +597,9 @@ to 1.5 m); water-beds finds that floor within 4 m, adds no bed and only makes
 the water translucent. `botanicGroundHeight` reports a lake bed as level ground.
 Left solid: falls and water stairs, flood sheets, and water drawn straight onto
 modelled ground with under 30 cm beneath it (the Botanic Gardens' plunge pool).
-Those keep reflections, Ultra wave detail and, when primary, the wave
-simulation. Only the primary surface refracts; other bedded water is
-alpha-blended over its bed, as Marina's museum pond is. Ultra softens the last 12 cm of water contact and
+Those keep reflections, Ultra wave detail and the wave
+simulation, falls excepted. Below Ultra, bedded water is
+alpha-blended over its bed. Ultra softens the last 12 cm of water contact and
 reduces refraction over thin water and stair-height discontinuities, keeping
 foreground geometry out of the distorted sample.
 

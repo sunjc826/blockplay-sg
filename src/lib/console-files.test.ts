@@ -180,11 +180,12 @@ describe('running files', () => {
     expect(takeDistrictRequest('world')).toBe('marina-bay');
   });
   it('lays the modes out with where each is played', async () => {
-    expect(await run('ls /modes')).toBe('world/   training/   tdm/   hardpoint/   ffa/   drill-tdm/   drill-hardpoint/');
+    expect(await run('ls /modes')).toBe('world/   training/   tdm/   hardpoint/   stock-take/   ffa/   drill-tdm/   drill-hardpoint/');
     expect(await run('ls /modes/tdm/bishan')).toBe('shelter-court*   junction-8*   river-park*');
-    expect(await run('ls /modes/*/bishan')).toBe('/modes/training/bishan*   /modes/world/bishan*\n\n/modes/drill-hardpoint/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/drill-tdm/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/ffa/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/hardpoint/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/tdm/bishan:\nshelter-court*   junction-8*   river-park*');
+    expect(await run('ls /modes/*/bishan')).toBe('/modes/training/bishan*   /modes/world/bishan*\n\n/modes/drill-hardpoint/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/drill-tdm/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/ffa/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/hardpoint/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/stock-take/bishan:\nshelter-court*   junction-8*   river-park*\n\n/modes/tdm/bishan:\nshelter-court*   junction-8*   river-park*');
     expect(await run('cat /modes/tdm/rules')).toContain('score_limit  30 kills');
     expect(await run('cat /modes/hardpoint/rules')).toContain('rotation     60 s');
+    expect(await run('cat /modes/stock-take/rules')).toContain('10 points');
     expect(await run('echo 50 > /modes/tdm/rules')).toBe('/modes/tdm/rules: Permission denied');
     expect(await run('/modes/training/bishan')).toBe('Loading Bishan · Training');
     expect(takeDistrictRequest('training')).toBe('bishan');

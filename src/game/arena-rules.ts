@@ -12,7 +12,8 @@ import { BARRAGE, GUNSHIP, barrageDamage, barragePoints, createMatchStreaks, isS
 import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
-import { ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type MatchStory, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { BOT_STOCK, STOCK_ITEMS, STOCK_RULES, createStockTake, isHeavy, stockErrands, stockRules, type StockErrand, type StockKind, type StockRooms, type StockSnapshot } from './stock-take';
+import { TEAM_NAMES, ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type MatchStory, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { createRangeHost, RANGE_FIRE, rangeHitId, type RangeSetup, type RangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
 import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
@@ -166,6 +167,8 @@ export interface ArenaActor {
   away?: true;
   /** The gesture they are making (gestures.ts). */
   gesture?: ActorGesture;
+  /** Stock take: what it has of the other side's, on its back or in both hands. */
+  carrying?: StockKind;
   /** What a named bot has just been caught doing (bot-manners). */
   habit?: BotHabit;
   /** A named bot that is full of itself, and how much, 0 to 1 (bot-moods). */
@@ -239,6 +242,7 @@ export interface ArenaSnapshot {
   weaponDrops?: MatchWeaponDrop[];
   armorDrops?: MatchArmorDrop[];
   hardpoint?: HardpointSnapshot;
+  stockTake?: StockSnapshot;
   freeForAll?: { area: string };
   teamDeathmatch?: { area: string; scores: Record<ArenaTeam, number> };
   merlion?: MerlionState;
@@ -274,6 +278,8 @@ export interface ArenaInput {
   knife?: boolean;
   /** Sights up. Only a still swimmer's sidearm reads it, for the steadier aimed shot. */
   aiming?: boolean;
+  /** Wants both hands: whatever heavy thing is in them is put down. */
+  letGo?: true;
   /** How far through using a supply the player is (0..1), so everyone else sees them patching up or eating. */
   supply?: number;
   waterFire?: boolean;
@@ -297,6 +303,7 @@ export interface ArenaEnvironment {
   /** Where the match's dice start. Left out, every match of an arena rolls the same, which tests want and play does not: the game gives each match its own. */
   seed?: number;
   hardpoint?: {area:TeamDeathmatchArea;sites:readonly ControlSite[]};
+  stockTake?: { area: TeamDeathmatchArea; rooms: StockRooms };
   /** Map-changing events bound to this arena's stage parts (docs/LEVOLUTION.md). */
   levolution?: { events: readonly ResolvedLevolution[] };
   teamDeathmatch?: TeamDeathmatchArea;
@@ -592,6 +599,8 @@ interface InternalActor {
   /** Personal-weapon passenger burst timing, independent of the mounted gun. */
   airNext?: number; airBurst?: number;
   /** The gesture under way: shots fired when it began, where, and how high the eye was once sat down. */
+  /** Its shots when last looked at, to tell a hand has gone to the trigger. */
+  carryShots?: number;
   posing?: { shots: number; x: number; z: number; low?: number };
   /** Bots: a gesture to make in answer, and the life in which a gentleman last waved to an enemy. */
   gestureDue?: { id: GestureId; at: number }; greeted?: number;
@@ -708,7 +717,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   let claimStart: { x: number; y: number; z: number; shots: number; started: number; grenade?: number } | undefined;
   const contenders = new Set<string>();
   let dropSerial = 0, pickupSerial = 0;
-  const teamArea = environment?.teamDeathmatch ?? environment?.hardpoint?.area;
+  const teamArea = environment?.teamDeathmatch ?? environment?.hardpoint?.area ?? environment?.stockTake?.area;
   const story = environment?.story, exercise = teamArea && story === 'war-games' ? true as const : undefined;
   /** On the side of whoever hosts this: their own bots play the same whatever difficulty they set for the others. In an exercise both sides are the Armed Forces, and in a Free for All of them nobody is on it. */
   const onHostSide = (actor: ArenaActor) => actor.faction === PLAYER_FACTION && (story !== 'war-games' || !!teamArea && actor.team === 'alpha');
@@ -716,8 +725,14 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const issuedWeapon = (faction?: string) => faction === PLAYER_FACTION && !(environment?.freeForAll && story);
   const hardpoint = environment?.hardpoint ? createHardpoint(environment.hardpoint.sites,environment.hardpoint.area.id as HardpointAreaId) : undefined;
   const teamScores: Record<ArenaTeam, number> = {alpha:0,bravo:0};
+  let stockSeed = ((environment?.seed ?? 92371) ^ 0x57a4c1) >>> 0;
+  const stockRandom = () => { stockSeed = (Math.imul(stockSeed, 1664525) + 1013904223) >>> 0; return stockSeed / 4294967296; };
+  const stockTake = environment?.stockTake, stockLimits = stockRules(stockTake?.area), stock = stockTake ? createStockTake(stockTake.area.id, stockTake.rooms, stockLimits, stockRandom) : undefined;
+  /** The team score, whatever the match keeps it in, and what wins it. */
+  const sideScores = () => hardpoint ? hardpoint.scores() : stock ? stock.scores() : teamScores;
+  const sideLimit = () => hardpoint ? HARDPOINT_RULES.scoreLimit : stock ? stockLimits.scoreLimit : sized.scoreLimit;
   const sized = matchRules(teamArea ?? environment?.freeForAll), killLimit = environment?.freeForAll ? sized.ffaKillLimit : ARENA_KILL_LIMIT;
-  const duration = hardpoint ? HARDPOINT_RULES.duration : teamArea ? sized.duration : environment?.freeForAll ? sized.ffaDuration : ARENA_DURATION;
+  const duration = hardpoint ? HARDPOINT_RULES.duration : stock ? stockLimits.duration : teamArea ? sized.duration : environment?.freeForAll ? sized.ffaDuration : ARENA_DURATION;
   const bounds: RegionBounds = environment?.bounds ?? MARINA_BOUNDS;
   let swimmer = traversalWorld?.obstacles.some(o=>o.water) ? createSwimmingMovement(traversalWorld) : null;
   let traversal = traversalWorld ? createVerticalMovement({...traversalWorld,surfaces:traversalWorld.surfaces.filter(s=>!s.lift)}) : null;
@@ -909,9 +924,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return false;
   }
   /** How near the match is to being won, 0 to 1. */
-  const matchShare = () => hardpoint ? Math.max(hardpoint.scores().alpha, hardpoint.scores().bravo) / HARDPOINT_RULES.scoreLimit : teamArea ? Math.max(teamScores.alpha, teamScores.bravo) / sized.scoreLimit : Math.max(0, ...[...members.values()].map(m => m.actor.kills)) / killLimit;
+  const matchShare = () => teamArea ? Math.max(sideScores().alpha, sideScores().bravo) / sideLimit() : Math.max(0, ...[...members.values()].map(m => m.actor.kills)) / killLimit;
   /** On its feet with nothing going on: not hurt, not shooting, nobody in sight. A teammate is only ever bothered then. */
-  const atEase = (m: InternalActor) => canKnife(m) && !m.heal && !(elapsed < (m.shieldUntil ?? 0)) && m.actor.health >= m.healthMax * MANNERS.healthy && elapsed - m.lastHurt > MANNERS.unhurt && elapsed - (m.lastFight ?? -Infinity) > MANNERS.calm && elapsed - (m.shotFlash?.at ?? -Infinity) > MANNERS.calm && !preparingPlayers.has(m.actor.id)
+  const atEase = (m: InternalActor) => canKnife(m) && !m.actor.carrying && !m.heal && !(elapsed < (m.shieldUntil ?? 0)) && m.actor.health >= m.healthMax * MANNERS.healthy && elapsed - m.lastHurt > MANNERS.unhurt && elapsed - (m.lastFight ?? -Infinity) > MANNERS.calm && elapsed - (m.shotFlash?.at ?? -Infinity) > MANNERS.calm && !preparingPlayers.has(m.actor.id)
     && !(environment?.hardpoint && inControlSite(m.actor, controlAt(elapsed, environment.hardpoint.sites).site));
   /** Getting out from under fire comes before any of it. */
   const ducking = (m: InternalActor) => !!m.threat && elapsed < m.threat.evadeUntil;
@@ -1028,7 +1043,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (far >= BOT_PRIDE.far) pleased(entry, 'far'); else if (far <= BOT_PRIDE.close) pleased(entry, 'close');
     if ([...members.values()].some(m => m !== entry && m !== victim && m.actor.alive && !m.reserve && distance(m.actor, actor) <= BOT_PRIDE.watched)) pleased(entry, 'watched');
     const { stabBody, dance } = BOT_ERRANDS;
-    if (!canKnife(entry) || entry.anchor || environment?.hardpoint && inControlSite(actor, controlAt(elapsed, environment.hardpoint.sites).site)) return;
+    if (!canKnife(entry) || entry.anchor || actor.carrying || environment?.hardpoint && inControlSite(actor, controlAt(elapsed, environment.hardpoint.sites).site)) return;
     if (name === stabBody.name && soreAt >= stabBody.sore && far <= stabBody.within) setOff(entry, victim, 'stab-body');
     else if (dance.names.includes(name as never) && actor.proud && far <= dance.within && mannerRandom() < dance.chance) setOff(entry, victim, 'dance');
   }
@@ -1180,7 +1195,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   function standing(entry: InternalActor): 'leading' | 'trailing' | undefined {
     const team = entry.actor.team;
     if (team && teamArea) {
-      const scores = hardpoint ? hardpoint.scores() : teamScores, limit = hardpoint ? HARDPOINT_RULES.scoreLimit : sized.scoreLimit, other = team === 'alpha' ? 'bravo' : 'alpha';
+      const scores = sideScores(), limit = sideLimit(), other = team === 'alpha' ? 'bravo' : 'alpha';
       const lead = (scores[team] - scores[other]) / Math.max(1, limit);
       return lead >= BOT_CHAT.margin ? 'leading' : lead <= -BOT_CHAT.margin ? 'trailing' : undefined;
     }
@@ -1190,7 +1205,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   /** As the match ends, a few of the named have a last word. Typed at once: nothing steps after this. */
   function lastWords() {
     if (lastWordsSaid) return; lastWordsSaid = true;
-    const scores = teamArea ? hardpoint ? hardpoint.scores() : teamScores : undefined;
+    const scores = teamArea ? sideScores() : undefined;
     const named = [...members.values()].filter(m => m.character && !m.reserve && m.away === undefined).sort(() => chatRandom() - .5);
     let said = 0;
     for (const m of named) {
@@ -1313,6 +1328,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         const exposed=enemies.filter(m=>{const d=Math.hypot(m.actor.x-p.x,m.actor.y-origin.y,m.actor.z-p.z);return worldWallDistance(origin,{x:(m.actor.x-p.x)/d,y:(m.actor.y-origin.y)/d,z:(m.actor.z-p.z)/d},d)>=d-.5;}).length;
         return nearest-exposed*80;
       };
+      // Stock take has a front and a back: each side comes in at its own end, so there is somebody to get past on the way in and on the way out.
+      if (stockTake && entry.actor.team) {
+        const own = stockTake.rooms[entry.actor.team], theirs = stockTake.rooms[entry.actor.team === 'alpha' ? 'bravo' : 'alpha'], ours = candidates.filter(p => Math.hypot(p.x - own.x, p.z - own.z) < Math.hypot(p.x - theirs.x, p.z - theirs.z));
+        if (ours.length) candidates.splice(0, candidates.length, ...ours);
+      }
       candidates.sort((a,b)=>score(b)-score(a));
       if (!candidates.length) { entry.actor.alive=false; entry.actor.health=0; entry.actor.respawnIn=.5; return; }
       destination={...candidates[0],y:patrolGround(candidates[0].x,candidates[0].z),yaw:Math.atan2(candidates[0].x-(bounds.minX+bounds.maxX)/2,candidates[0].z-(bounds.minZ+bounds.maxZ)/2)};
@@ -1655,6 +1675,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const entry = members.get(id); if (!entry || entry.actor.bot || finished || !input || !finitePoint(input)) return;
     if (![input.yaw, input.pitch].every(Number.isFinite)) return;
     entry.playing = input.playing === true;
+    if (input.letGo === true) putDown(entry);
     if (entry.playing && preparingPlayers.delete(id)) entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     const actor = entry.actor; if (!actor.alive) return;
     if (arenaConditionModifiers(actor.conditions).frozen) { controls.delete(id); return; }
@@ -2054,6 +2075,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
           const due = streaks.state(victim.actor.id), next = due.loadout.find(id => !due.earned.includes(id));
           score.kill(attacker.actor, victim.actor, { now: elapsed, fromStreak, ...(shotInFlight && !cause && !fromStreak ? shotInFlight : {}),
             ...(defending ? { objective: 'defend' as const } : assaulting ? { objective: 'assault' as const } : {}),
+            carrier: !!victim.actor.carrying,
             buzzkill: !!next && due.charge > 0 && STREAKS[next].cost - due.charge <= 100,
             spotters: streaks.effects.filter(e => e.kind === 'recon' && e.health > 0 && e.contacts.some(c => c.id === victim.actor.id)).map(e => e.owner) });
         } else score?.death(victim.actor.id);
@@ -2061,8 +2083,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       dropMatchWeapon(victim);
       if (victim.actor.horse) victim.actor.horse = { ...victim.actor.horse, mounted: false, gallop: false };
-      victim.parachute = undefined; delete victim.actor.parachuting; victim.actor.alive = false; victim.actor.deaths++; victim.actor.respawnIn = victim.actor.bot ? ARENA_RESPAWN_SECONDS : playerRespawnSeconds; releaseSeat(victim.actor.id);
-      victim.heal = undefined; delete victim.actor.conditions; delete victim.actor.markedBy; delete victim.actor.healing; victim.meals = undefined; delete victim.actor.food;
+      victim.parachute = undefined; delete victim.actor.parachuting; victim.actor.alive = false; victim.actor.deaths++; victim.actor.respawnIn = stock ? STOCK_RULES.respawn : victim.actor.bot ? ARENA_RESPAWN_SECONDS : playerRespawnSeconds; releaseSeat(victim.actor.id);
+      victim.heal = undefined; delete victim.actor.conditions; delete victim.actor.markedBy; delete victim.actor.healing; delete victim.actor.carrying; victim.meals = undefined; delete victim.actor.food;
       if (attacker && attacker !== victim) attacker.actor.kills++;
       if (factionHeat && isSquad(victim.actor.faction)) factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker));
       const tag = OVERKILL_TAGS[overkillTier(overkill)];
@@ -2234,7 +2256,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Continuous harassment must not indefinitely pin a capture squad off its objective. Nor a hardpoint team off
       // its station: its goal is not an `entry.mission`, so every round that came near used to start the four-second
       // sidestep again, and two teams that met on the way spent the match dodging each other 40 m from the station.
-      evadeUntil: (entry.mission || hardpoint) && previous && previous.until > elapsed ? previous.evadeUntil : elapsed + BOT_THREAT.evade, reportedAt: elapsed, direct,
+      evadeUntil: (entry.mission || hardpoint || stock) && previous && previous.until > elapsed ? previous.evadeUntil : elapsed + BOT_THREAT.evade, reportedAt: elapsed, direct,
       cover: previous?.id === attacker.actor.id && previous.until > elapsed ? previous.cover : threatCover(entry, source) };
     entry.lastFight = elapsed;
     // A shot from someone it has no eyes on takes a moment to sink in before it turns (bot-senses).
@@ -4727,6 +4749,50 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const rotate = next.id !== site.id && (actor.objective === next.id && remaining <= BOT_HOLD.ahead && !on || leavesForNext({ remaining, preview: HARDPOINT_RULES.previewSeconds, toSite: far(entry, site), toNext: far(entry, next), on, holding: holders.length, rank: holders.indexOf(entry) }));
     return { site: rotate ? next : site, slot: peers.indexOf(entry), rotate, on: on && !rotate };
   }
+  /** What each bot is about in Stock take, thought over a few times a second for the whole side at once. */
+  const stockChores = new Map<string, StockErrand>(); let stockPlannedAt = -Infinity;
+  /** Where those who stay by a side's stores stand: round them, a few paces off, wherever there is room. */
+  const stockPosts = stockTake && (Object.fromEntries(ARENA_TEAMS.map(team => {
+    const room = stockTake.rooms[team], round = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ x: room.x + Math.cos(i * Math.PI / 4) * BOT_STOCK.post, y: room.y, z: room.z + Math.sin(i * Math.PI / 4) * BOT_STOCK.post }))
+      .filter(p => clearSpawn(p) && Math.abs(patrolGround(p.x, p.z) - room.y) < .5);
+    return [team, round.length ? round : [room]];
+  })) as Record<ArenaTeam, ArenaPoint[]>);
+  function choreFor(entry: InternalActor): StockErrand | undefined {
+    if (elapsed - stockPlannedAt >= BOT_STOCK.think || elapsed < stockPlannedAt) {
+      stockPlannedAt = elapsed;
+      const present = [...members.values()].filter(m => !m.reserve && m.away === undefined), was = new Map(stockChores), items = stock!.items();
+      stockChores.clear();
+      for (const team of ARENA_TEAMS) for (const [id, chore] of stockErrands(team, present.filter(m => m.actor.bot && m.actor.team === team && !(m.quirk === 'solo' && !m.actor.carrying)).map(m => m.actor), items, stockTake!.rooms, present.map(m => m.actor), was)) stockChores.set(id, chore);
+    }
+    const chore = stockChores.get(entry.actor.id);
+    if (chore?.duty !== 'guard') return chore;
+    const posts = stockPosts![entry.actor.team!], turn = Math.floor(elapsed / BOT_STOCK.stands) + [...entry.actor.id].reduce((n, c) => n + c.charCodeAt(0), 0) * 3;
+    return { ...chore, to: posts[turn % posts.length] };
+  }
+  /** Out of its hands, or off its back, and onto the ground where it stands. */
+  function putDown(entry: InternalActor) {
+    if (!isHeavy(entry.actor.carrying)) return;
+    stock?.drop(entry.actor.id, { x: entry.actor.x, y: floorAt(entry.actor), z: entry.actor.z }, elapsed); delete entry.actor.carrying;
+  }
+  function stepStock() {
+    const present = [...members.values()].filter(m => !m.reserve && !preparingPlayers.has(m.actor.id));
+    for (const entry of present) {
+      const { actor } = entry;
+      // Anything that takes a hand: the trigger, a grenade, the knife, a dressing.
+      if (actor.shots !== (entry.carryShots ?? actor.shots) || entry.lastGrenadeAt !== undefined && elapsed - entry.lastGrenadeAt < .1) { stock!.fired(actor.id, elapsed); putDown(entry); }
+      else if (actor.knife || actor.healing) putDown(entry);
+      entry.carryShots = actor.shots;
+    }
+    for (const event of stock!.step(elapsed, present.map(m => m.actor), actor => floorAt(actor))) {
+      const by = event.by ? members.get(event.by) : undefined, item = STOCK_ITEMS[event.kind], owner = TEAM_NAMES[event.side];
+      if (event.type === 'taken' && by) { by.shieldUntil = 0; if (item.load === 'heavy') { stopReload(by, by.actor.weapon); delete by.actor.gesture; } score?.stock(by.actor.id, 'stock-taken', elapsed); announce(`${by.actor.name} has ${owner}'s ${item.name}`); }
+      else if (event.type === 'back') { if (by) score?.stock(by.actor.id, 'stock-back', elapsed); announce(by ? `${by.actor.name} returned ${owner}'s ${item.name}` : `${owner}'s ${item.name} is back in the stores`); }
+      else if (event.type === 'home' && by) { score?.stock(by.actor.id, 'stock-home', elapsed, item.points / 2); announce(`${by.actor.name} brought ${owner}'s ${item.name} home · ${TEAM_NAMES[by.actor.team!]} +${item.points}`); }
+    }
+    for (const m of members.values()) { const kind = stock!.carrying(m.actor.id); if (kind) m.actor.carrying = kind; else delete m.actor.carrying; }
+    const scores = stock!.scores();
+    if (Math.max(scores.alpha, scores.bravo) >= stockLimits.scoreLimit) { finished = true; winner = teamWinner(scores); announce(`${winner} wins · stores full`); }
+  }
   /** The few patrol points nearest a side's own end. */
   function homeHalf(team: ArenaTeam) {
     const own = teamArea!.spawns[team], x = own.reduce((n, p) => n + p.x, 0) / own.length, z = own.reduce((n, p) => n + p.z, 0) / own.length;
@@ -4827,7 +4893,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const reconPoint = ping ? { x: ping.x, y: floorAt({ ...ping, y: actor.y }) + 1.75, z: ping.z } : undefined;
     // Ears: a bot free to wander, with nothing better to go on, makes for hostile gunfire it can hear. Not a bot with ground
     // of its own to hold (a home sector, a patrol): drawing those to every shot would heat a whole district from one fight.
-    if (!environment?.passive && !environment?.hardpoint && !entry.mission && !entry.order && !entry.anchor && !entry.home && !actor.patrolSector && !riding && elapsed - (entry.heard?.checked ?? -Infinity) >= BOT_TACTICS.hearing.every) {
+    if (!environment?.passive && !environment?.hardpoint && !stock && !entry.mission && !entry.order && !entry.anchor && !entry.home && !actor.patrolSector && !riding && elapsed - (entry.heard?.checked ?? -Infinity) >= BOT_TACTICS.hearing.every) {
       const shooter = enemies.filter(m => m.shotFlash && elapsed - m.shotFlash.at <= BOT_TACTICS.hearing.fresh).sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
       const guess = shooter && botHearsShot(actor, shooter.actor, shooter.shotFlash!.flare, tacticRandom);
       const allowed = guess && clearSpawn(guess);
@@ -4843,7 +4909,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const heard = entry.heard?.point && entry.heard.until > elapsed ? entry.heard.point : undefined;
     // A bot free to chase remembers where it last had an enemy in view for as long as the chase lasts, not only for
     // the few seconds its eyes do: long enough to get there and look.
-    const chased = entry.lastContact && elapsed - entry.lastContact.time < BOT_TACTICS.chase && Math.abs(entry.lastContact.y - actor.y) < 6 && !environment?.hardpoint && !entry.mission && !entry.order && !entry.anchor && !actor.patrolSector
+    const chased = entry.lastContact && elapsed - entry.lastContact.time < BOT_TACTICS.chase && Math.abs(entry.lastContact.y - actor.y) < 6 && !environment?.hardpoint && !stock && !entry.mission && !entry.order && !entry.anchor && !actor.patrolSector
       ? { x: entry.lastContact.x, y: entry.lastContact.y, z: entry.lastContact.z } : undefined;
     // Sitting on a lead, a side goes looking for nobody.
     const searching = threat?.point ?? (sitting && actor.team === sitting ? undefined : spotting.lastKnown(elapsed, ping?.at) ?? reconPoint ?? chased ?? heard);
@@ -4887,8 +4953,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // What it has decided to do about this fight, held for a second or so (bot-tactics).
     // A bot with an objective, a mission or a player's order keeps its feet for that: the tactic steers only the uncommitted.
     // (One of them has better things to do than stand on a station.)
-    const wandering = entry.quirk === 'solo' && !!environment?.hardpoint && !entry.order;
-    const committed = !!environment?.hardpoint && !wandering || !!entry.mission || !!entry.order;
+    const wandering = entry.quirk === 'solo' && (!!environment?.hardpoint || !!stock && !actor.carrying) && !entry.order;
+    const committed = (!!environment?.hardpoint || !!stock) && !wandering || !!entry.mission || !!entry.order;
     const tactics = tacticsOf(entry), engaged = visible && !aircraft && !!enemy;
     advanceBotTactics(tactics, dt);
     const gun = entry.ammo[actor.weapon], capacity = entry.weapons[actor.weapon]?.capacity ?? 0, reloading = (gun?.reloadRemaining ?? 0) > 0;
@@ -5000,14 +5066,16 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // going round, making for cover and getting out from under fire. A sprint lowers the gun (bot-moves, BOT_PACE).
     // Which station it is making for, and whether it is on it.
     const station = environment?.hardpoint && actor.team && !wandering ? stationFor(entry) : undefined;
-    const gait = botPace({ tactic: tactics.tactic, engaged, committed, running: !!station && runsToStation({ distance: Math.hypot(station.site.x - actor.x, station.site.z - actor.z), engaged }), fleeing: !!(threat?.cover && elapsed < threat.evadeUntil && Math.hypot(threat.cover.x - actor.x, threat.cover.z - actor.z) > BOT_PACE.shelterBeyond) || !!dangerExit(actor), posted: !!entry.home || !!actor.patrolSector,
+    // Stock take: whose errand it is to fetch, carry, chase or stay by the stores.
+    const chore = stock && actor.team && !wandering ? choreFor(entry) : undefined, laden = isHeavy(actor.carrying);
+    const gait = botPace({ tactic: tactics.tactic, engaged, committed, running: !!station && runsToStation({ distance: Math.hypot(station.site.x - actor.x, station.site.z - actor.z), engaged }) || !!chore && runsToStation({ distance: Math.hypot(chore.to.x - actor.x, chore.to.z - actor.z), engaged: engaged && chore.duty !== 'carry' && !(chore.duty === 'fetch' && Math.hypot(chore.to.x - actor.x, chore.to.z - actor.z) < BOT_STOCK.dash && horizontal > BOT_STOCK.tooNear) }), fleeing: !!(threat?.cover && elapsed < threat.evadeUntil && Math.hypot(threat.cover.x - actor.x, threat.cover.z - actor.z) > BOT_PACE.shelterBeyond) || !!dangerExit(actor), posted: !!entry.home || !!actor.patrolSector,
       distance: horizontal, shelter: tactics.shelter ? Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) : undefined,
       rusher: tactics.style === 'rusher', comfort: botComfortRange(role), tacticPace: bent.pace });
     // The knife for somebody nearly dead, thought of once for each life of theirs.
     if (engaged && !committed && !entry.anchor && !riding && !entry.errand && entry.character) considerKnife(entry, enemy, horizontal);
     const errand = entry.errand && !riding && !entry.anchor ? stepErrand(entry, engaged, dt) : undefined;
-    const strolling = !!mood.stroll && gait.sprinting && !dangerExit(actor);
-    const pace = entry.anchor || riding ? 1 : errand ? errand.pace : strolling ? BOT_PACE.walk : gait.pace, sprinting = (errand ? errand.pace === BOT_PACE.sprint : gait.sprinting && !strolling) && !entry.anchor && !riding;
+    const strolling = laden || !!mood.stroll && gait.sprinting && !dangerExit(actor);
+    const pace = entry.anchor || riding ? 1 : errand ? errand.pace : laden ? BOT_PACE.walk * STOCK_RULES.heavyPace : strolling ? BOT_PACE.walk : gait.pace, sprinting = (errand ? errand.pace === BOT_PACE.sprint : gait.sprinting && !strolling) && !entry.anchor && !riding;
     if (sprinting) { entry.sprintOut = elapsed + BOT_PACE.raise; if (engaged) { approach = 1; strafe = 0; kneel = false; lying = false; } }
     // Objective movement and danger avoidance take priority over deliberate fire.
     // It would rather be nearer than shoot from here.
@@ -5041,15 +5109,20 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // A patrol with an enemy in view fights it as its tactic says, so long as that keeps it on its own ground.
     const investigation=patrolling&&entry.investigation&&elapsed<entry.investigation.until&&!(engaged&&sectorPatrols?.contains(actor.patrolSector!,actor,SECTOR_PATROL.pursuitMargin))?entry.investigation.point:undefined;
     // Never mind the fight or the station: that crate is his.
-    const hogging = entry.quirk === 'hog' && !errand && !entry.order && !!(centralDrop ?? incomingDrop) && contenders.has(actor.id);
+    const hogging = entry.quirk === 'hog' && !actor.carrying && !errand && !entry.order && !!(centralDrop ?? incomingDrop) && contenders.has(actor.id);
     if (hogging && actor.habit !== 'hog') caught(entry, 'hog');
     const objective = environment?.hardpoint && actor.team && !wandering && !hogging ? (()=>{
       const {site:destination,slot,rotate,on}=station!;
       if(actor.objective!==destination.id)entry.navigation=undefined;
       actor.objective=destination.id;actor.duty=rotate?'patrol':on?'sentry':'attack';
       return controlGoal(destination,slot);
-    })():undefined;
-    const pursueDrop = !errand && contenders.has(actor.id) && (hogging || !visible && !threat && !wounded) ? centralDrop ?? incomingDrop : undefined;
+    })():chore && !hogging ? (() => {
+      const about = chore.item ?? 'stores';
+      if (actor.objective !== about) entry.navigation = undefined;
+      actor.objective = about; actor.duty = chore.duty === 'guard' ? 'sentry' : chore.duty === 'escort' ? 'patrol' : 'attack';
+      return { x: chore.to.x, y: chore.to.y + 1.75, z: chore.to.z };
+    })() : undefined;
+    const pursueDrop = !errand && !actor.carrying && contenders.has(actor.id) && (hogging || !visible && !threat && !wounded) ? centralDrop ?? incomingDrop : undefined;
     if (pursueDrop && centralDrop && (!objective || Math.hypot(actor.x-objective.x, actor.z-objective.z) < 3)
       && canReachWeapon(entry, centralDrop) && !dangerExit(actor)) {
       if (!centralDrop.claim) beginCentralClaim(entry, centralDrop);
@@ -5114,7 +5187,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.evacuating && (elapsed >= entry.evacuating.until || Math.hypot(entry.evacuating.x - actor.x, entry.evacuating.z - actor.z) < .5)) entry.evacuating = undefined;
     const escaping = entry.evacuating;
     // A player's order steers the feet and leaves the eyes and trigger alone.
-    const ordered = hardpoint ? null : orderedStep(entry, role.speed, dt);
+    const ordered = hardpoint || stock ? null : orderedStep(entry, role.speed, dt);
     if (ordered) { dxStep = ordered.dx; dzStep = ordered.dz; }
     if (escaping) {
       const dx = escaping.x - actor.x, dz = escaping.z - actor.z, d = Math.hypot(dx, dz), stride = Math.min(d, role.speed * 1.3 * dt);
@@ -5239,7 +5312,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const aligned = botAligned(actor, bearing);
     // An event's crew may not open fire before the event has been announced; a bot waiting its turn on a player holds fire.
     const reaction = Math.max(.1, (role.reaction + (entry.rank?.reaction ?? 0)) * (entry.talent?.reaction ?? 1) * mood.reaction);
-    if (environment?.passive || escaping || errand || tooFar || !visible || entry.greeting?.hold || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
+    // Both hands are full. It puts the thing down for somebody near, or who has hurt it; anybody else it walks away from.
+    const burdened = laden && !(enemy && horizontal <= BOT_STOCK.putsDown) && elapsed - entry.lastHurt > BOT_STOCK.stung;
+    if (environment?.passive || escaping || errand || tooFar || burdened || !visible || entry.greeting?.hold || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
     // Aim only settles while the muzzle is on the target: a long swing costs time, not just a turn.
     entry.aimFocus = advanceBotAimFocus(entry.aimFocus, focusKey, aligned ? dt : 0);
     if (entry.target !== targetId) {
@@ -5333,7 +5408,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   /** Lets go of the gun and does it. Nobody can in water, in a vehicle, lying down, or with the knife out. */
   function pose(entry: InternalActor, id: GestureId) {
-    const { actor } = entry; if (!canKnife(entry) || actor.prone || actor.knife || entry.away !== undefined) return false;
+    const { actor } = entry; if (!canKnife(entry) || isHeavy(actor.carrying) || actor.prone || actor.knife || entry.away !== undefined) return false;
     if (!actor.bot) stopReload(entry, actor.weapon);
     actor.gesture = { id, at: elapsed }; entry.posing = { shots: actor.shots, x: actor.x, z: actor.z }; return true;
   }
@@ -5428,6 +5503,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    */
   function giveOrder(caller: InternalActor, kind: OrderKind, at?: ArenaPoint): { allies: number; note?: string } {
     if(hardpoint)return {allies:0,note:'Squad assigned to control stations.'};
+    if (stock) return { allies: 0, note: 'Squad is busy with the stock take.' };
     if (!caller.actor.alive) return { allies: 0, note: 'You are down. Nobody takes orders from the fallen.' };
     if (kind === 'reinforce') return callReinforcements(caller);
     const allies = alliesOf(caller);
@@ -5565,8 +5641,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     stepRounds(dt);
     factionHeat?.step(dt);
     stepEvents(dt);
-    if (levolution) levolution.step(elapsed, hardpoint ? Math.max(hardpoint.scores().alpha, hardpoint.scores().bravo) / HARDPOINT_RULES.scoreLimit : teamArea ? Math.max(teamScores.alpha, teamScores.bravo) / sized.scoreLimit
-      : Math.max(0, ...[...members.values()].map(m => m.actor.kills)) / killLimit);
+    if (levolution) levolution.step(elapsed, matchShare());
     stepProxies(dt);
     if (streaks) {
       for (let i = grenadeSystem.live.length - 1; i >= 0; i--) {
@@ -5650,14 +5725,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const scores=hardpoint.scores();
       if(Math.max(scores.alpha,scores.bravo)>=HARDPOINT_RULES.scoreLimit){finished=true;winner=teamWinner(scores);announce(`${winner} wins · control limit`);}
     }
+    if (stock && !finished) stepStock();
     if (!environment?.endless && !environment?.passive && elapsed >= duration && !finished) {
       const leaders = [...members.values()].map(m => m.actor).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
-      const ahead = hardpoint ? teamWinner(hardpoint.scores()) : teamArea ? teamWinner(teamScores) : leaders.length > 1 && leaders[0].kills === leaders[1].kills && leaders[0].deaths === leaders[1].deaths ? 'Draw' : leaders[0]?.name ?? 'Draw';
+      const ahead = teamArea ? teamWinner(sideScores()) : leaders.length > 1 && leaders[0].kills === leaders[1].kills && leaders[0].deaths === leaders[1].deaths ? 'Draw' : leaders[0]?.name ?? 'Draw';
       if (ahead === 'Draw' && !overtime) {
         overtime = true; hardpoint?.overtime(OVERTIME.seconds);
         // The weapon drop was only ever out until the whistle, and nobody should be running for it now.
         centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; contenders.clear();
-        announce(`Overtime · ${overtimeRule(hardpoint ? 'hardpoint' : teamArea ? 'team-deathmatch' : 'free-for-all')}`);
+        announce(`Overtime · ${overtimeRule(hardpoint ? 'hardpoint' : stock ? 'stock-take' : teamArea ? 'team-deathmatch' : 'free-for-all')}`);
       } else if (ahead !== 'Draw' || elapsed >= duration + OVERTIME.seconds) {
         finished = true; winner = ahead;
         announce(`${winner === 'Draw' ? 'Draw' : `${winner} wins`} · ${overtime ? 'overtime' : 'time limit'}`);
@@ -5795,7 +5871,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const drops = weaponDrops.filter(d => d.expires > elapsed);
     if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
-    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
+    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(stock ? { stockTake: stock.snapshot() } : {}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
       ...(events.length ? { events: events.map(e => ({ ...e.descriptor, target: { ...e.descriptor.target }, ...(e.descriptor.origin ? { origin: { ...e.descriptor.origin } } : {}) })) } : {}),
       ...(transports.size ? { transports: [...transports.values()].map(({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ramp }) => ({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ...(ramp !== undefined ? { ramp } : {}) })) } : {}),
       ...(raiders.size ? { raiders: [...raiders.values()].map(({ event, kind, x, y, z, yaw, health, maxHealth, state, aim, shots, ammo }) => ({ event, kind, x, y, z, yaw, health, maxHealth, state, aim: aim ? { ...aim } : null, shots, ...(ammo !== undefined ? { ammo } : {}) })) } : {}),
@@ -5810,7 +5886,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     streaks?.reset(); score?.reset();
     centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; nextCentralAt = CENTRAL_DROP.first; contenders.clear();
     weaponDrops.length = 0; armorDrops.length = 0;
-    hardpoint?.reset();
+    hardpoint?.reset(); stock?.reset(); stockChores.clear(); stockPlannedAt = -Infinity;
     teamScores.alpha=teamScores.bravo=0;
     merlion?.reset();boatSorties.clear();boatDecisionAt.clear();
     if (proxies?.current()) { proxies.current()!.phase='complete'; proxies.current()!.cargo='resolved'; proxies.current()!.targets={'freedom-force':[],'collective-cops':[]}; }
@@ -5828,7 +5904,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     vehicles = vehicleOptions ? VEHICLE_KINDS.filter(kind=>vehicleOptions.spawns[kind]).map(kind => createSharedVehicle(kind, vehicleOptions.spawns[kind]!)) : [];
     if (facilities) for (const v of vehicles) { if(isDragonBoat(v.kind)) continue; const site = facilities.sites.find(s => s.kind === (v.kind === 'car' ? 'garage' : 'helipad')); if (!site || !facilityOperational(site)) v.health = 0; else v.faction = site.owner!; }
     if(teamArea || environment?.freeForAll) for(const entry of members.values())entry.actor.alive=false;
-    for (const entry of members.values()) { entry.actor.kills = 0; delete entry.actor.controlSeconds; entry.actor.deaths = 0; entry.actor.shots = 0; delete entry.actor.merlionSupply; entry.grenadeSupplies = { ...entry.initialGrenades }; entry.lastGrenadeAt = entry.lastMissionAt = undefined; delete entry.actor.utilityReadyAt; spawn(entry); }
+    for (const entry of members.values()) { entry.actor.kills = 0; delete entry.actor.controlSeconds; delete entry.actor.carrying; entry.actor.deaths = 0; entry.actor.shots = 0; delete entry.actor.merlionSupply; entry.grenadeSupplies = { ...entry.initialGrenades }; entry.lastGrenadeAt = entry.lastMissionAt = undefined; delete entry.actor.utilityReadyAt; spawn(entry); }
     for (const id of preparingPlayers) preparePlayer(id);
     announce('New arena match');
   }

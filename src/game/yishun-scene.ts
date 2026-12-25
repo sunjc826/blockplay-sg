@@ -15,7 +15,7 @@ import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } fro
 import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
-import { insideYishunWater, slabPoint, SLAB_FOOT, waterRows, YISHUN_AREAS, YISHUN_DAM, YISHUN_GRANDSTAND, YISHUN_INTERCHANGE, YISHUN_LOOKOUT, YISHUN_PAVILION, YISHUN_PITCH, YISHUN_SLABS, YISHUN_BAY, YISHUN_KERBED, YISHUN_LAND, YISHUN_POND, YISHUN_STREET_LAND, YISHUN_STREETS, YISHUN_WATERS, type YishunSlab } from './yishun-layout';
+import { insideYishunWater, slabPoint, SLAB_FOOT, waterRows, YISHUN_AREAS, YISHUN_DAM, YISHUN_GRANDSTAND, YISHUN_INTERCHANGE, YISHUN_LOOKOUT, YISHUN_PAVILION, YISHUN_PITCH, YISHUN_SLABS, YISHUN_BAY, YISHUN_KERBED, YISHUN_LAND, YISHUN_POND, YISHUN_POOL, YISHUN_POOL_OUTLINE, YISHUN_STREET_LAND, YISHUN_STREETS, YISHUN_WATERS, type YishunSlab } from './yishun-layout';
 export { YISHUN_MAP_ROADS } from './yishun-layout';
 
 export const YISHUN_SPAWN = { x: 0, z: 70, yaw: 0 };
@@ -52,18 +52,20 @@ export function* buildYishunSteps() {
   // The land is one sheet with the water cut out of it, so nothing lies under the pond or the reservoir and each
   // gets a modelled bed (water-beds.ts). A box under everything would leave the water a film over grass.
   {
-    const land = shapeOf(YISHUN_LAND); land.holes.push(shapeOf(YISHUN_POND), shapeOf(YISHUN_BAY));
+    const land = shapeOf(YISHUN_LAND); land.holes.push(shapeOf(YISHUN_POND), shapeOf(YISHUN_BAY), shapeOf(YISHUN_POOL_OUTLINE));
     const ground = new THREE.Mesh(geo(yield* streets.offRoadSteps('land', new THREE.ShapeGeometry(land).rotateX(-Math.PI / 2).translate(0, -.02, 0))), grass);
     // Its outline, with the water and the carriageways out of it, is where grass grows.
     ground.userData.exactFootprint = true; ground.receiveShadow = true; scene.add(ground); ownRaycasts.push(lazyRaycast(ground));
   }
   // Flat patches are gathered by material and added as one piece each, so draws do not grow with the streets.
   const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number) {
-    const part = new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, y, 0);
+  function flat(outline: readonly PlanPoint[], material: THREE.Material, y: number, holes: readonly (readonly PlanPoint[])[] = []) {
+    const shape = shapeOf(outline); shape.holes.push(...holes.map(shapeOf));
+    const part = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, y, 0);
     pieces.set(material, [...pieces.get(material) ?? [], part.index ? part.toNonIndexed() : part]);
   }
-  for (const area of YISHUN_AREAS) flat(planOutline(area), square, .004);
+  // The pool's deck is laid round the pool.
+  for (const area of YISHUN_AREAS) flat(planOutline(area), square, .004, area.id === 'pool-deck' ? [YISHUN_POOL_OUTLINE] : []);
   for (const street of YISHUN_STREETS) if (street.kind !== 'road') flat(planRibbon(planPath(street), street.width), lane, .012);
   // The market's delivery yard is paved, behind the hall.
   flat([[-224, -201], [-162, -201], [-162, -176.5], [-224, -176.5]], square, .004);
@@ -311,7 +313,8 @@ export function* buildYishunSteps() {
     box(x, 10.8, z, width + 4, .5, depth + 4, red, scene, true);
     box(x, 1.6, z - 1.5, 10, 3.2, 4, pale, scene, true); solid(x, z - 1.5, 10, 4);
     sign('YISHUN STADIUM', x, deck + 4.2, z + depth / 2 + 2.2, 26, 2, '#a33e34');
-    box(-198, .03, 189, 40, .2, 18, kit.water('#5aa7b5')); kit.obstacles.push({ minX: -218, maxX: -178, minZ: 180, maxZ: 198, maxY: .2 });
+    const pool = YISHUN_POOL, midX = (pool.minX + pool.maxX) / 2, midZ = (pool.minZ + pool.maxZ) / 2;
+    box(midX, .03, midZ, pool.maxX - pool.minX, .2, pool.maxZ - pool.minZ, kit.water('#5aa7b5')); kit.obstacles.push({ ...pool, maxY: .2 });
     box(-198, 2, 175.5, 30, 4, 4, pale, scene, true); solid(-198, 175.5, 30, 4);
   }
 

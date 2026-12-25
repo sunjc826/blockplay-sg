@@ -25,7 +25,7 @@ export interface MapVoteState {
 /** Legacy area-less free-for-all has no catalogue arena to move on from. */
 export const votableMatch = (match: ArenaMatch | undefined): match is VotableMatch => !!match?.area && !!tdmArea(match.area);
 
-/** Every arena the match's mode can be played on. */
+/** Every arena the match's mode can be played on. Stock take is played wherever two teams are. */
 export function mapVotePool(mode: ArenaMatch['mode']): ArenaAreaId[] {
   return (mode === 'hardpoint' ? HARDPOINT_ARENAS.map(config => config.area) : mode === 'free-for-all' ? FFA_AREAS : TDM_AREAS).map(area => area.id);
 }

@@ -29,6 +29,11 @@
   --light:radial-gradient(ellipse 46% 5% at 52% 61%, black 25%, transparent),
     radial-gradient(ellipse 11% 10% at 56% 27%, #000d, transparent);
 }
+.mode-selector [data-mode-art='mode-stock-take'] {
+  --subject:40% 34%;
+  --light:radial-gradient(ellipse 30% 9% at 34% 6%, #000d, transparent),
+    radial-gradient(ellipse 34% 8% at 48% 48%, #000a, transparent);
+}
 .mode-selector [data-mode-art='mode-free-for-all'] {
   --crop-y:8%; --subject:50% 28%;
   --light:radial-gradient(ellipse 24% 14% at 10% 22%, black, transparent),

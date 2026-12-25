@@ -51,6 +51,7 @@ export function* buildHarbourfrontSteps() {
 
   const white = mat('#eae8da'), pale = mat('#e5dfd1'), stone = mat('#b5b4ab'), concrete = mat('#adaca2'), dark = mat('#36434a');
   const sea = kit.water('#3f7e95'), shallow = kit.water('#589cae');
+  sea.userData.modelledBed = true; // The harbour's own banks and bed are below; a generated shelf would stand up through them.
   const wood = mat('#7b6148'), plank = mat('#9c7c57'), leaf = mat('#4e7444'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const teal = mat('#2f6b78'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), safety = mat('#d8a02a'), gold = mat('#c59a34', .42, .55);
   const glass = mat('#6f95a6', .22, .32), steel = roundMetalBars(mat('#b2babd', .28, .58)), busRed = mat('#b8342c'), cladding = mat('#8fa3ab'), deckWhite = mat('#f0ece0');

@@ -23,10 +23,11 @@ export function validLiveGrenade(v: unknown): v is LiveGrenade {
     finiteGrenadePoint(g.position) && finiteGrenadePoint(g.velocity) && Math.hypot(g.velocity.x, g.velocity.y, g.velocity.z) <= 100 && finiteGrenadePoint(g.landing) &&
     [g.age, g.remaining, g.restTime].every(n => Number.isFinite(n) && n >= 0 && n <= 16) && typeof g.rested === 'boolean' && typeof g.launched === 'boolean';
 }
+/** Whether a grenade event from the host can be believed. Its clock and the match's are added up apart, so one that bursts on this very step can be a hair ahead. */
 export function validGrenadeEvent(v: unknown, now: number): v is GrenadeEvent {
   const e = v as GrenadeEvent;
   return !!e && !!itemById(e.id)?.grenade && Number.isSafeInteger(e.serial) && e.serial > 0 && typeof e.caller === 'string' && e.caller.length <= 100 && finiteGrenadePoint(e.point) &&
-    Number.isFinite(e.start) && e.start >= 0 && e.start <= now && now - e.start <= 70 && Number.isFinite(e.heading) && Number.isInteger(e.seed) && e.seed >= 0 && e.seed <= 0xffffffff;
+    Number.isFinite(e.start) && e.start >= 0 && e.start <= now + .1 && now - e.start <= 70 && Number.isFinite(e.heading) && Number.isInteger(e.seed) && e.seed >= 0 && e.seed <= 0xffffffff;
 }
 /** Existing combat vocabulary, also used to draw warning rings, smoke and spotter reveals. */
 export function grenadePayloads(event: GrenadeEvent): CombatPayload[] {

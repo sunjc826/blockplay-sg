@@ -2,6 +2,7 @@ import { defaultStreaks } from './match-streaks';
 import { REGION_IDS } from './regions';
 import ARENA_CATALOG from './arena-catalog.json';
 import { expect, it, vi } from 'vitest';
+import { stockRooms } from './stock-take';
 import { HARDPOINT_ARENAS, controlGoal, HARDPOINT_RULES } from './hardpoint';
 import { buildHardpointWorld } from './hardpoint-world';
 import { createVerticalMovement } from './vertical-movement';
@@ -37,6 +38,12 @@ it.each(HARDPOINT_ARENAS.slice(1))('$area.name has clear objectives and connecte
       const ground=w.bounds.groundHeight?.(block.x,block.z)??0;
       expect(move.canOccupy(block.x,ground,block.z,.5,1.8)).toBe(false);
       expect(cover.distance({x:block.x,y:ground+1.75,z:block.z-block.depth/2-2},{x:0,y:0,z:1},4)).toBeLessThanOrEqual(2.01);
+    }
+    // Each side's stores in Stock take: room to stand about them (a control station and its crates are not there in that mode), and a way there and back for both sides.
+    const stores=stockRooms(area.id)!;
+    for(const room of ARENA_TEAMS.map(team=>stores[team])) {
+      for(const radius of [0,1.6])for(let i=0;i<8;i++){const x=room.x+Math.cos(i*Math.PI/4)*radius,z=room.z+Math.sin(i*Math.PI/4)*radius,y=w.bounds.groundHeight?.(x,z)??0;expect(Math.abs(y-room.y),`stores ${room.x},${room.z} on a slope`).toBeLessThan(.4);expect(move.canOccupy(x,y,z,.38,1.8)||sites.some(s=>Math.hypot(s.x-x,s.z-z)<7),`stores ${room.x},${room.z}`).toBe(true);}
+      for(const team of ARENA_TEAMS){const start={...area.spawns[team][0],y:w.bounds.groundHeight?.(area.spawns[team][0].x,area.spawns[team][0].z)??0};expect(nav.route(start,room).length,`${team} to the stores`).toBeGreaterThan(0);expect(nav.route(room,start).length,`${team} from the stores`).toBeGreaterThan(0);}
     }
     for(const site of sites) {
       for(const radius of [0,2,4])for(let i=0;i<16;i++) {

@@ -70,7 +70,7 @@ describe('settings', () => {
     expect(help).toMatch(/god .*\*$/m);
     expect(help.indexOf('CONSOLE')).toBeLessThan(help.indexOf('CHEATS'));
     expect(help).not.toContain('iddqd');
-    expect(await run('help map')).toMatch(/^map <district> \[world\|training\|tdm\|hardpoint\|ffa\|drill-tdm\|drill-hardpoint\]/);
+    expect(await run('help map')).toMatch(/^map <district> \[world\|training\|tdm\|hardpoint\|stock-take\|ffa\|drill-tdm\|drill-hardpoint\]/);
   });
   it('completes values and districts', () => {
     expect(completeConsole('time ni').value).toBe('time night ');
@@ -162,7 +162,7 @@ describe('map', () => {
     expect(await run('map tampines')).toBe('Loading Tampines · Hub court · Hardpoint');
     expect(pushed.at(-1)).toBe('/play/hardpoint/tampines-hub');
     expect(await run('map tampines ffa')).toBe('Loading Tampines · Hub court · Free-for-all');
-    expect(await run('map tampines chess')).toBe('The mode is one of: world, training, tdm, hardpoint, ffa, drill-tdm, drill-hardpoint');
+    expect(await run('map tampines chess')).toBe('The mode is one of: world, training, tdm, hardpoint, stock-take, ffa, drill-tdm, drill-hardpoint');
   });
   it('rejects unknown and ambiguous districts', async () => {
     expect(await run('map atlantis')).toMatch(/No district called "atlantis"/);
@@ -193,7 +193,7 @@ describe('play and host', () => {
     expect(await run('play ffa bukit/old')).toBe('Loading Bukit Timah · Old railway station · Free-for-all');
     expect(pushed.at(-1)).toBe('/play/free-for-all/timah-corridor');
     expect(await run('play tdm bishan/rooftop')).toBe('Bishan has no Team Deathmatch zone called "rooftop". It has: shelter-court, junction-8, river-park');
-    expect(await run('play chess bishan')).toBe('The mode is one of: world, training, tdm, hardpoint, ffa, drill-tdm, drill-hardpoint');
+    expect(await run('play chess bishan')).toBe('The mode is one of: world, training, tdm, hardpoint, stock-take, ffa, drill-tdm, drill-hardpoint');
     expect(await run('play tdm')).toMatch(/^Usage: play /);
     expect(pushed).toHaveLength(3);
   });
@@ -203,12 +203,12 @@ describe('play and host', () => {
     expect(pushed.at(-1)).toBe('/play/multiplayer/hardpoint/bishan-court');
     expect(await run('host tdm tampines')).toBe('Hosting Tampines · Hub court · Team Deathmatch');
     expect(pushed.at(-1)).toBe('/play/multiplayer/team-deathmatch/tampines-hub');
-    expect(await run('host world bishan')).toBe('host takes tdm, hardpoint, ffa, drill-tdm, drill-hardpoint. Open World is played alone.');
+    expect(await run('host world bishan')).toBe('host takes tdm, hardpoint, stock-take, ffa, drill-tdm, drill-hardpoint. Open World is played alone.');
     expect(pushed).toHaveLength(2);
   });
   it('completes modes, districts and zones', () => {
     expect(completeConsole('play hard').value).toBe('play hardpoint ');
-    expect(completeConsole('host ').options).toEqual(['tdm', 'hardpoint', 'ffa', 'drill-tdm', 'drill-hardpoint']);
+    expect(completeConsole('host ').options).toEqual(['tdm', 'hardpoint', 'stock-take', 'ffa', 'drill-tdm', 'drill-hardpoint']);
     expect(completeConsole('play tdm bis').value).toBe('play tdm bishan ');
     expect(completeConsole('play tdm bishan/s').value).toBe('play tdm bishan/shelter-court ');
   });

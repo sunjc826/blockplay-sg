@@ -63,7 +63,7 @@ const LABELS: Partial<Record<WorldZoneId, string[]>> = {
 const DEPLOY_MS = 300;
 
 type Props = {
-  mode: 'training' | 'world' | 'team-deathmatch' | 'hardpoint' | 'free-for-all';
+  mode: 'training' | 'world' | 'team-deathmatch' | 'hardpoint' | 'stock-take' | 'free-for-all';
   /** Whose match it is, in the arena modes. */
   story?: MatchStory;
   initial: WorldZoneId;
@@ -123,8 +123,8 @@ export default function StartingPointPicker({ mode, story, initial, initialArea,
   const [query, setQuery] = useState('');
   const matches = options.filter(option => `${option.name} ${option.district}`.toLowerCase().includes(query.toLowerCase().trim()));
   const clip = useId();
-  const arenas = mode === 'team-deathmatch' || mode === 'hardpoint' || mode === 'free-for-all';
-  const modeLabel = (story ? `${STORY_NAMES[story].toUpperCase()} · ` : '') + (mode === 'hardpoint' ? 'HARDPOINT' : mode === 'free-for-all' ? 'FREE FOR ALL' : 'TEAM DEATHMATCH');
+  const arenas = mode !== 'training' && mode !== 'world';
+  const modeLabel = (story ? `${STORY_NAMES[story].toUpperCase()} · ` : '') + (mode === 'hardpoint' ? 'HARDPOINT' : mode === 'free-for-all' ? 'FREE FOR ALL' : mode === 'stock-take' ? 'STOCK TAKE' : 'TEAM DEATHMATCH');
   const streaming = useStreamerActive();
   const view = streaming ? 'list' : arenas ? 'map' : districtView;
   const mapRegions = arenas ? locations : options;
@@ -242,7 +242,7 @@ export default function StartingPointPicker({ mode, story, initial, initialArea,
           <div className="starting-detail-top"><span className="starting-detail-label"><MapPin size={16} />{arenas ? 'ARENA' : 'STARTING POINT'}</span><nav className="starting-browse" aria-label={arenas ? "Browse available arenas" : "Browse starting districts"}><button data-ai-action="previous-district" data-ai-kind="select" aria-label={arenas ? "Previous arena" : "Previous district"} onClick={() => step(-1)}><ChevronLeft size={18} /></button><span>{stage === 'district' && arena ? `${String(districtArenas.indexOf(arena) + 1).padStart(2, '0')} / ${String(districtArenas.length).padStart(2, '0')}` : `${String(index + 1).padStart(2, '0')} / ${String(options.length).padStart(2, '0')}`}</span><button data-ai-action="next-district" data-ai-kind="select" aria-label={arenas ? "Next arena" : "Next district"} onClick={() => step(1)}><ChevronRight size={18} /></button></nav></div>
           <div className="starting-place" aria-live="polite" aria-atomic="true"><span className="starting-eyebrow">{arenas ? place.name : place.district}</span><h2>{arenas ? ready && arena ? short(arena) : `${districtArenas.length} arenas` : place.name}</h2>{!arenas && <p className="starting-subtitle">{place.subtitle}</p>}</div>
           {districtArenas.length > 1 && <div className="starting-arena-choice" role="group" aria-label={`Arenas in ${place.name}`}>{districtArenas.map(area => <button key={area.id} data-ai-action={"arena-"+area.id} data-ai-kind="select" aria-pressed={ready && area.id === arena?.id} onClick={() => setArenaId(area.id)}>{short(area)}{area.size === 'large' && <small> 8 v 8</small>}</button>)}</div>}
-          {arena && <div className="starting-brief"><span><Crosshair size={16} />{mode === 'free-for-all' ? 'EVERY OPERATOR FOR THEMSELVES' : `${matchRules(arena).teamSize} VS ${matchRules(arena).teamSize} · ${mode === 'hardpoint' ? 'ROTATING OBJECTIVES' : 'TEAM ELIMINATIONS'}`}</span><p>{arena.description}</p>{mode === 'free-for-all' && <p>{arena.size === 'large' ? `${matchRules(arena).ffaBots + 1} players · ` : ''}Individual eliminations · {matchRules(arena).ffaDuration / 60} minutes · Shared spawn pockets</p>}{controls && <p>Rotation: {controls.map((site,i)=>`${i+1}. ${site.name}`).join(' → ')}</p>}</div>}
+          {arena && <div className="starting-brief"><span><Crosshair size={16} />{mode === 'free-for-all' ? 'EVERY OPERATOR FOR THEMSELVES' : `${matchRules(arena).teamSize} VS ${matchRules(arena).teamSize} · ${mode === 'hardpoint' ? 'ROTATING OBJECTIVES' : mode === 'stock-take' ? 'BRING THEIR STORES HOME' : 'TEAM ELIMINATIONS'}`}</span><p>{arena.description}</p>{mode === 'free-for-all' && <p>{arena.size === 'large' ? `${matchRules(arena).ffaBots + 1} players · ` : ''}Individual eliminations · {matchRules(arena).ffaDuration / 60} minutes · Shared spawn pockets</p>}{controls && <p>Rotation: {controls.map((site,i)=>`${i+1}. ${site.name}`).join(' → ')}</p>}</div>}
           {!arenas && <>
             <div className="starting-tags">{place.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
             <div className="starting-brief"><span>{training ? <Crosshair size={16} /> : <MapPin size={16} />}{training ? 'LIVE-FIRE RANGE' : `${zone.risk.toUpperCase()} THREAT`}</span><p>{training ? 'Practice with your equipped loadout. Targets, drills and vehicles will be ready when you arrive.' : zone.description}</p></div>

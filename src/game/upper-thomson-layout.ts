@@ -289,4 +289,4 @@ export const UPPER_THOMSON_KERBED: KerbedStreets = heartlandStreets(UPPER_THOMSO
   ['old-upper-thomson-road', -7, -158], ['old-upper-thomson-road', -82, -188],
 ]);
 /** The land the streets are cut out of: the reservoir is left out of it. */
-export const UPPER_THOMSON_STREET_LAND: readonly PlanPoint[] = withoutWater(UPPER_THOMSON_LAND, [UPPER_THOMSON_LAKE]);
+export const UPPER_THOMSON_STREET_LAND: readonly PlanPoint[] = withoutWater(UPPER_THOMSON_LAND, [UPPER_THOMSON_LAKE, UPPER_THOMSON_MARSH_OUTLINE]);

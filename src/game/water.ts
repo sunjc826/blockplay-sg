@@ -12,8 +12,8 @@ import { airflowDeclarations, BLAST_LIFE, idleAirUniforms } from './airflow';
  * and falls they author, batched into instanced meshes or not. `markWater` only
  * tags a material as water, for tests and for anything that is wet but is not
  * a surface. The baseline sky reflection is procedural; Ultra can supply a
- * bounded planar scene capture through water-reflections for the one surface a
- * district names as primary.
+ * bounded planar scene capture through water-reflections, for the water the
+ * player is at (water-focus).
  * Rain rings stay in the surface shader. Per fragment it
  *
  *  - sums a handful of travelling sine waves into a surface slope (so the
@@ -197,7 +197,6 @@ const fragmentShader = /* glsl */ `
   uniform float uCausticLight;
   uniform float uCausticResponse;
   uniform float uRefractionReady;
-  uniform float uRefractionHeight;
   uniform sampler2D uSceneColor;
   uniform sampler2D uSceneDepth;
   uniform vec2 uViewport;
@@ -455,7 +454,7 @@ const fragmentShader = /* glsl */ `
     vec3 body = mix(uDeep, uShallow, clamp(facing * 0.6 + slope.x * 2.0, 0.0, 1.0) * 0.55) * uSurfaceLight * shade;
     vec3 contactColour=body;
     float contactCoverage=1.0;
-    bool refracting=uRefractionReady>.5 && abs(vBaseHeight-uRefractionHeight)<.02;
+    bool refracting=uRefractionReady>.5;
     if (refracting) {
       vec2 uv=gl_FragCoord.xy/uViewport;
       float surfaceDepth=viewDepth(gl_FragCoord.z);
@@ -553,7 +552,6 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
       uWaveReady: { value: 0 }, uWaveMap: { value: null }, uWaveHeight: { value: 0 },
       uWaveOrigin: { value: new THREE.Vector2() }, uWaveBounds: { value: new THREE.Vector4() },
       uRefractionReady: { value: 0 },
-      uRefractionHeight: { value: 0 },
       uSceneColor: { value: null }, uSceneDepth: { value: null },
       uViewport: { value: new THREE.Vector2(1,1) },
       uCameraRange: { value: new THREE.Vector2(.08,1000) },
@@ -627,6 +625,11 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
   return material;
 }
 
+/** Marina Bay's own water, which every other district's is held to. */
+export const BAY_WATER = { deep: '#1d4750', shallow: '#3d7c84', sky: '#8db6d4', horizon: '#557788', clarity: .55, choppiness: .9 } as const;
+/** Luminance of the bay's `shallow`: the palest a district's water body may be. */
+const BAY_LIGHT = .17;
+
 /**
  * The same surface for a district's authored water: lakes, canals, ponds and
  * straits built as slabs, with the body and reflected sky taken from the one
@@ -635,11 +638,15 @@ export function createWaterMaterial(options: WaterOptions): WaterMaterial {
  */
 export function createDistrictWater(color: string, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean; depth?: number }) {
   const body = new THREE.Color(color), sky = new THREE.Color(options.background);
+  // The district chooses the hue. How dark the water is, and the sky it mirrors when nothing is captured for it, are Marina
+  // Bay's: a pale body under a pale horizon is a sheet of milk from the bank, whatever the waves do.
+  const light = body.r * .2126 + body.g * .7152 + body.b * .0722;
+  if (!options.falls && light > BAY_LIGHT) body.multiplyScalar(BAY_LIGHT / light);
   const hex = (c: THREE.Color) => `#${c.getHexString()}`;
   const material = createWaterMaterial({
-    deep: hex(body.clone().multiplyScalar(.5)), shallow: hex(body),
-    sky: hex(sky.clone().lerp(new THREE.Color('#6f9fc8'), .45)), horizon: hex(sky.clone().lerp(body, .55).multiplyScalar(.74)),
-    sun: options.sun, choppiness: options.choppiness ?? .7, falls: options.falls, swell: 0, opaque: true,
+    deep: hex(body.clone().multiplyScalar(options.falls ? .5 : .32)), shallow: hex(body),
+    sky: hex(new THREE.Color(BAY_WATER.sky).lerp(sky, .15)), horizon: hex(new THREE.Color(BAY_WATER.horizon).lerp(body, .2)),
+    sun: options.sun, choppiness: options.choppiness ?? BAY_WATER.choppiness, falls: options.falls, swell: 0, opaque: true,
   });
   material.userData.slabs = true;
   if (options.depth !== undefined) material.userData.bedDepth = options.depth;

@@ -78,6 +78,7 @@ export function* buildSentosaSteps() {
   const shopGlass = mat('#6a8f9c', .24, .3); shopGlass.userData.nightShopWindow = ['souvenirs', 'surfShop', 'cafe', 'toys'];
   const tank = mat('#2c86a6', .14, .1); tank.emissive = new THREE.Color('#1a6a8c'); tank.emissiveIntensity = .55;
   const straitWater = kit.water('#3f88a4'), lagoonWater = kit.water('#4f9aa0');
+  for (const own of [straitWater, lagoonWater]) own.userData.modelledBed = true; // `basin` models both, banks and bed.
 
   // Ground. The island is grass from edge to edge. The roads lie in it at street level (street-ground): carriageways a
   // kerb down, with kerbs, verges, footways and road paint. The hills and the sand are ground of their own
