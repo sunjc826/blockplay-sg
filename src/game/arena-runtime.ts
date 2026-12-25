@@ -63,6 +63,7 @@ import { getArenaRole } from './arena-roles';
 import { MAX_COMBAT_EVENTS, validCombatEvent, type CombatPlane } from './combat-events';
 import { BARK_EVENTS, BARK_RANGE } from './npc-barks';
 import { getPlayerCallout } from './player-callouts';
+import { validGesture } from './gestures';
 import { hostile } from './arena-factions';
 import type { Obstacle } from './marina-collision';
 import { FOOD_EFFECTS, type FoodEffectKind } from './food-effects';
@@ -189,7 +190,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.rank !== undefined && !(Number.isInteger(actor.rank) && (actor.rank as number) >= 1 && (actor.rank as number) <= 3)) ||
       (actor.talent !== undefined && !(Number.isInteger(actor.talent) && (actor.talent as number) >= 0 && (actor.talent as number) <= 5)) ||
       (actor.proud !== undefined && !(finite(actor.proud) && actor.proud > 0 && actor.proud <= 1)) ||
-      (actor.away !== undefined && (actor.away !== true || !actor.bot || actor.alive === true)) || (actor.habit !== undefined && !(actor.bot && isBotHabit(actor.habit))) ||
+      (actor.away !== undefined && (actor.away !== true || !actor.bot || actor.alive === true)) || (actor.habit !== undefined && !(actor.bot && isBotHabit(actor.habit))) || (actor.gesture !== undefined && !validGesture(actor.gesture, Number(value.elapsed))) ||
       (actor.sore !== undefined && !(object(actor.sore) && typeof actor.sore.id === 'string' && actor.sore.id.length <= 100 && finite(actor.sore.level) && actor.sore.level >= 0 && actor.sore.level <= 1)) ||
       (actor.shield !== undefined && !(finite(actor.shield) && actor.shield > 0 && actor.shield <= SPAWN_SHIELD_SECONDS)) ||
       (actor.reinforceIn !== undefined && !(Number.isInteger(actor.reinforceIn) && (actor.reinforceIn as number) > 0 && (actor.reinforceIn as number) <= 600)) ||
@@ -914,15 +915,17 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     else {
       // Prone and crouched it stays on the weapon: somebody down behind cover is not standing about.
       const atEase = avatar.calm >= FIGURE_AT_EASE.after && !actor.prone && crouch < .3 && !seated && !airborne;
+      const posing = actor.gesture?.id;
       const drive: CharacterDrive = {
         velocity: actor.transport || actor.vehicle ? { x: 0, z: 0 } : local, turn: actor.transport || actor.vehicle ? 0 : turnStep / Math.max(dt, 1e-3), pitch: avatar.pitch,
         water: actor.bot && (actor.conditions?.['water-eyes']?.remaining??0)>0 ? ((actor.conditions?.['water-eyes']?.strength??0)>.8?'cannon':'mist') : undefined,
         swimming:actor.swimming && !(actor.weapon===2 && speed<.12),
-        crouch, prone: !!actor.prone, slide: !actor.bot && !seated && looksLikeSlide(crouch, speed) ? 1 : 0, seated, driving: seated && (actor.seat === 0 || !!actor.transport && !rifleSeat(actor.aircrew)),
+        crouch: posing === 'sit' ? 0 : crouch, prone: !!actor.prone, slide: !actor.bot && !seated && looksLikeSlide(crouch, speed) ? 1 : 0, seated, driving: seated && (actor.seat === 0 || !!actor.transport && !rifleSeat(actor.aircrew)),
         // A diving figure keeps its flat pose along the ground rather than crawling at a sprint.
         airborne: airborne || !actor.bot && looksLikeDive(!!actor.prone, speed),
-        aim: actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 || atEase ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
+        aim: posing || actor.healing !== undefined || (actor.conditions?.['water-eyes']?.strength??0)>.8 || atEase ? 0 : avatar.fireTimer > 0 || speed < 1.2 || actor.prone ? 1 : .15,
         ...(atEase ? { carry: avatar.carry } : {}),
+        ...(posing === 'sit' ? { sitting: true } : posing ? { gesture: posing, handsFree: true } : {}),
         ...(actor.healing !== undefined ? { healing: actor.healing } : {}), ...(actor.knife ? { knife: true } : {}),
         bailoutAge: actor.bailoutAt === undefined ? undefined : Math.min(BAILOUT_ROLL_SECONDS, (snapshot?.elapsed ?? 0) - actor.bailoutAt + (performance.now() - snapshotAt) / 1000),
       };

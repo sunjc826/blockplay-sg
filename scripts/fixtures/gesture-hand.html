@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Gestures, in the player's view</title><style>body{margin:0;background:#222}canvas{display:block}</style>
+<!-- The player's own hand in each gesture, drawn by the game's own code: a row at the desktop's shape, a row at a phone's. -->
+<script type="module">
+import * as THREE from 'three';
+import { createGestureHold, createGestureViewmodel } from '/src/game/gesture-viewmodel.ts';
+import { loadHandModel } from '/src/game/hand-model.ts';
+async function draw() {
+const W = 480, H = 270, frames = [['wave', .1], ['wave', .5], ['thumbs', .5], ['salute', .5]];
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W * 4, H + 420); r.setScissorTest(true); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fb1ae'); scene.add(new THREE.HemisphereLight('#e4efff', '#576350', 2.1)); const sun = new THREE.DirectionalLight('#fff4dd', 2.5); sun.position.set(1, 2, 1); scene.add(sun);
+await loadHandModel(); const view = createGestureViewmodel(scene);
+await new Promise(done => setTimeout(done, 2500));
+frames.forEach(([id, age], i) => [[W, H, 420], [200, 420, 0]].forEach(([w, h, y]) => { const cam = new THREE.PerspectiveCamera(65, w / h, .01, 10); view.update({ ...createGestureHold(), id, age, up: 1 }, w / h); r.setViewport(i * W, y, w, h); r.setScissor(i * W, y, w, h); r.render(scene, cam); }));
+document.title = 'ready';
+}
+void draw();
+</script>

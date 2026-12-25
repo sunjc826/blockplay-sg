@@ -22,7 +22,7 @@ function orderHint(callout: PlayerCallout, status: FpsHud['orderStatus']) {
 export default function FpsCalloutWheel({ hud, engine }: { hud: FpsHud; engine: FpsEngine | null }) {
   const wheel = hud.calloutWheel;
   if (!wheel || hud.phase !== 'playing') return null;
-  const page = CALLOUT_PAGES[wheel.page], orders = page.callouts.some(callout => callout.order), allies = hud.orderStatus?.allies ?? 0;
+  const page = CALLOUT_PAGES[wheel.page], orders = page.callouts.some(callout => callout.order), gestures = page.callouts.some(callout => callout.gesture), allies = hud.orderStatus?.allies ?? 0;
   return <div className="fps-callout-wheel" role="dialog" aria-label={`Callout wheel, ${page.name}`} data-page={page.id} data-orders={orders || undefined}>
     <div className="fps-callout-ring">
       {page.callouts.map((callout, i) => {
@@ -39,8 +39,8 @@ export default function FpsCalloutWheel({ hud, engine }: { hud: FpsHud; engine: 
         <div role="group" aria-label="Callout pages">
           {CALLOUT_PAGES.map((p, i) => <button key={p.id} type="button" aria-pressed={i === wheel.page} data-orders={p.callouts.some(c => c.order) || undefined} {...tapProps(() => engine?.setCalloutPage(i))}>{p.name}</button>)}
         </div>
-        <p className="fps-callout-kind">{orders ? `Allies act on these · ${allies} in range` : 'Talk only · nobody acts on it'}</p>
-        <small>{hud.inputMode === 'touch' ? 'Tap to say it' : hud.inputMode === 'gamepad' ? 'Right stick points · release to say it · LB RB page' : hud.locked ? 'Point · release Y · Tab page' : 'Click to say it · Tab page'}</small>
+        <p className="fps-callout-kind">{orders ? `Allies act on these · ${allies} in range` : gestures ? 'Everybody near can see it' : 'Talk only · nobody acts on it'}</p>
+        <small>{hud.inputMode === 'touch' ? `Tap to ${gestures ? 'do' : 'say'} it` : hud.inputMode === 'gamepad' ? `Right stick points · release to ${gestures ? 'do' : 'say'} it · LB RB page` : hud.locked ? 'Point · release Y · Tab page' : `Click to ${gestures ? 'do' : 'say'} it · Tab page`}</small>
         <button type="button" className="fps-callout-close" aria-label="Close callout wheel" {...tapProps(() => engine?.closeCalloutWheel())}>×</button>
       </div>
     </div>

@@ -98,3 +98,27 @@ describe('a round in the back', () => {
     expect(jolted).toBe(true);
   });
 });
+
+describe('a wave across the line', () => {
+  it('gets one back from Rajawali, who does not fire until it is done, and only once a life', () => {
+    let waved = 0, asked = 0;
+    for (let match = 0; match < 10; match++) {
+      const f = field('Rajawali', false, match / 7), step = () => { f.arena.setPlayerVitals('me', { health: 100 }); f.step(); };
+      const near = () => { const him = f.him()!, me = f.see('me'); return him.alive && me.alive && Math.hypot(him.x - me.x, him.z - me.z) < 36; };
+      /** Waves, and watches him for three seconds: whether he waved, and whether he fired first without being hurt. */
+      const wave = (after: number) => {
+        for (let n = 0; n < after || n < 400 && !(f.him()!.alive && f.see('me').alive); n++) step();
+        const at = f.him()!; f.arena.placePlayer('me', { x: Math.max(-48, Math.min(48, at.x)), y: 1.75, z: at.z + (at.z > 0 ? -18 : 18) }); step();
+        const from = f.him()!; if (!near() || !f.arena.callout('me', 'wave')) return;
+        let back = false, fired = false;
+        for (let n = 0; n < 60; n++) { step(); const him = f.him()!; if (him.deaths !== from.deaths || him.health + him.armor < from.health + from.armor) break; back ||= him.gesture?.id === 'wave'; if (him.gesture && him.shots !== from.shots) fired = true; }
+        return { back, fired, deaths: from.deaths };
+      };
+      const first = wave(2); // Before a shot is fired: nobody waves while rounds go past them.
+      if (!first?.back) continue;
+      waved++; expect(first.fired).toBe(false);
+      const second = wave(60); if (second && second.deaths === first.deaths) { asked++; expect(second.back).toBe(false); }
+    }
+    expect(waved).toBeGreaterThan(0); expect(asked).toBeGreaterThan(0);
+  });
+});

@@ -97,6 +97,8 @@ import { createWeaponDevices, fittedWeaponDevices, toggleWeaponDevice, toggleWea
 import { grenadePayloads, grenadeSmokeBetween, type LiveGrenade, type GrenadeEvent } from './grenade-system';
 import { createGrenadeViewmodel } from './grenade-models';
 import { KNIFE, knifeStroke } from './knife';
+import { advanceGesture, createGestureHold, createGestureViewmodel, startGesture } from './gesture-viewmodel';
+import type { GestureId } from './gestures';
 import { advanceKnife, createKnifeHold, createKnifeViewmodel, KNIFE_STROKE, startKnifeStroke } from './knife-viewmodel';
 import { HANDS_MIX, plateCue } from './hands-audio';
 import { WEAPON_MODE_CUE, weaponSettleCue, weaponSwitchCue } from './weapon-switch-audio';
@@ -773,7 +775,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     for(const transport of hud.arena?.transports??[])if(transport.visible)end=Math.min(end,transportRayDistance(transport,origin,direction));
     return end;
   });
-  const grenadeHands = createGrenadeViewmodel(viewScene), knifeHands = createKnifeViewmodel(viewScene);
+  const grenadeHands = createGrenadeViewmodel(viewScene), knifeHands = createKnifeViewmodel(viewScene), gestureHand = createGestureViewmodel(viewScene);
   let supplyUse: (SupplyUse & { name: string; id: string; fromBelt: boolean; apply: () => boolean }) | null = null;
   let supplyGate = armReloadGate(false, false);
   const loader = new GLTFLoader(), templates: THREE.Group[] = [], weapons: THREE.Group[] = [];
@@ -1097,6 +1099,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   // The hands after a grenade has gone or been put away, while the weapon comes back up. View only, apart from holding fire until it is up.
   let grenadeAfter: { id: string; elapsed: number; thrown: boolean; under: number } | null = null;
   const knife = createKnifeHold();
+  /** The gesture under way here, and whether it is still wanted. `sat` is where the player sat down. */
+  const gesture = createGestureHold(); let gestureGoing = false, sat: { x: number; z: number } | null = null;
   /** Whether it stays out, when the key that may keep it out went down, and in seconds until: the blade landing, the next jab, the gun. */
   let knifeOut = false, knifeKeyAt: number | null = null, knifeLands: number | null = null, knifeWait = 0, knifeGun = 0;
   let grenadeInHands: string | null = null, grenadeUnder = 0, tuckedHandling: ReturnType<typeof createWeaponHandling> | null = null, handsView = { pitch: 0, roll: 0 };
@@ -1905,6 +1909,34 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** Whether there is a knife to draw: on foot, in a match or the open world, with nothing else in hand. */
   const knifeAllowed = () => !!arenaRuntime && hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false && !vehicles.active && !swimming() && !mountedHorse() && !merlionOperating() && !arenaConditionModifiers(conditions).frozen && !mantle.active;
   const knifeBusy = () => knifeOut || !!knife.stroke || knifeLands !== null || knifeGun > 0;
+  const gestureBusy = () => gesture.up > .25;
+  const roomToStand = () => footMovement.canOccupy(position.x, vertical, position.z, .38, 1.8, liftCollision());
+  function endGesture() {
+    if (!gestureGoing) return; gestureGoing = false;
+    // Getting up, unless it was the trigger that ended it: whoever sat down to shoot stays low.
+    if (sat) { sat = null; if (!trigger && pullBuffer <= 0 && keyboardCrouch.active && roomToStand()) keyboardCrouch.clear(); }
+  }
+  /** Lets go of the gun and does it. False where it cannot be done. */
+  function beginGesture(id: GestureId) {
+    if (!knifeAllowed() || knifeBusy() || supplyUse || grenadeHeld || grenadeAfter || weaponSwitch || slide.active || !grounded()) return false;
+    pickupHands.cancel(); stopInspect(); stopReload(); cancelCarrierTransfer(); ads = touchAim = false; trigger = false; burstLeft = 0; pullBuffer = 0;
+    if (prone) { if (!roomToStand()) return false; prone = false; }
+    sat = null;
+    if (id === 'sit') { sat = { x: position.x, z: position.z }; if (!crouchRequested()) keyboardCrouch.toggle(); }
+    startGesture(gesture, id); gestureGoing = true; return true;
+  }
+  /** Firing, a hurt the host saw, moving off where they sat, or anything else in the hands ends it. */
+  function stepGesture(dt: number) {
+    if (gestureGoing && (!knifeAllowed() || knifeBusy() || trigger || pullBuffer > 0 || ads || touchAim || supplyUse || grenadeHeld || weaponSwitch || prone || loadout[hud.weapon].reloadRemaining > 0
+      || sat && (Math.hypot(position.x - sat.x, position.z - sat.z) > .2 || !crouchRequested())
+      || gesture.age > .9 && hud.arenaSelf && !hud.arenaSelf.gesture)) {
+      endGesture();
+      // A quick tap is remembered until the gun is back up, so it still fires.
+      if (pullBuffer > 0) pullBuffer = TRIGGER_BUFFER + .2;
+    }
+    if (gestureGoing && !gesture.id) { gestureGoing = false; sat = null; }
+    advanceGesture(gesture, gestureGoing, dt);
+  }
   function putKnifeAway() { if (knifeOut) { knifeOut = false; publish(); } knifeKeyAt = null; }
   /** Where a jab would go from, and whether one now would be from behind: the host's own rule, on what this screen shows. */
   const knifeEye = () => ({ x: position.x, y: vertical + eyeHeight(), z: position.z });
@@ -3203,7 +3235,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Once they fall or leave, hold on the last place they were seen.
     if (killer?.alive) scene.killerAt = { x: killer.x, y: killer.y, z: killer.z };
     const shot = scene.cam.shot(scene.age, scene.killerAt);
-    actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; swimHands.update(null);
+    actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; gestureHand.root.visible = false; swimHands.update(null);
     arenaRuntime?.showOwnCorpse(!!motionPreference?.matches || scene.age >= DEATH_CAM_LEAVES_BODY);
     camera.position.set(shot.x, shot.y, shot.z);
     if (shot.clear) {
@@ -3324,7 +3356,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const view = overviewView();
       camera.position.set(view.x, view.y, view.z); camera.rotation.set(view.pitch, view.yaw, 0, 'YXZ'); camera.fov = view.fov; camera.near = view.near; camera.far = view.far;
       camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
-      actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; swimHands.update(null);
+      actualAim = false; aimProgress = 0; rig.visible = false; supplyHands.update(null, 0); mantleHands.update(null); grenadeHands.update(null); knifeHands.root.visible = false; gestureHand.root.visible = false; swimHands.update(null);
       canvas.dataset.weaponVisible = 'false'; canvas.dataset.deploymentIntro = ''; canvas.dataset.readyAction = '';
       canvas.dataset.deploymentOverview = 'true';
       canvas.dataset.deploymentCamera = JSON.stringify({ x: view.x, y: view.y, z: view.z, pitch: view.pitch, yaw: view.yaw, fov: view.fov, near: camera.near, far: camera.far, ready: null, speed: 0, blur: 0 });
@@ -3390,8 +3422,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       x: position.x, y: vertical, z: position.z, yaw, activeFamily: heldFamily, hiddenMagazineSlots: ammoPlacements.hiddenSlots,
       velocity: { x: sideSpeed, z: -forwardSpeed }, turn: dt > 0 ? yawDelta / dt : 0,
       crouch: poseStance === 'crouch' ? 1 : 0, prone: poseStance === 'prone', airborne: !onGround && !slide.active || dive.belly, slide: slide.active ? 1 : 0,
-      bailoutAge, gaitPhase: bodyMotion.gait, sprint: bodyMotion.sprint,
-      visible: !mountedHorse() && rig.visible && hud.health > 0 && !vehicles.active && !landingRoll.active && !swimming(),
+      bailoutAge, gaitPhase: bodyMotion.gait, sprint: bodyMotion.sprint, ...(sat && gestureGoing ? { sitting: true, crouch: 0 } : {}),
+      visible: !mountedHorse() && (rig.visible || gesture.up > 0) && hud.health > 0 && !vehicles.active && !landingRoll.active && !swimming(),
     });
     if (debugDatasets) canvas.dataset.body = JSON.stringify({ visible: playerBody.root.visible, rig: equipment.rigId, plate: equipment.plateId,
       slots: playerBody.root.userData.magazineSlots, magazines: playerBody.root.userData.magazines });
@@ -3591,6 +3623,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       : grenadeAfter ? { id: grenadeAfter.id, release: grenadeAfter } : null, viewCamera.aspect);
     if (grenadeHeld && (grenadeMotion?.weaponDown ?? 1) >= 1) rig.visible = false;
     advanceKnife(knife, { out: knifeOut, behind: knifeOut && atTheirBack() }, dt);
+    const gestureDown = gestureHand.update(gesture, viewCamera.aspect); if (gestureDown >= 1) rig.visible = false;
+    gestureHand.root.position.set(sway + lookLagX + run.x * .4, Math.abs(sway) + bodyFollow + lookLagY + run.y * .4, run.z * .4);
     const knifeMotion = knifeHands.update(knife, hud.elapsed, viewCamera.aspect);
     if ((knifeMotion?.weaponDown ?? 0) >= 1) rig.visible = false;
     knifeHands.root.position.set(sway + lookLagX + run.x * .6, Math.abs(sway) + bodyFollow + lookLagY + run.y * .6, run.z * .6); knifeHands.root.rotation.set(run.pitch * .6, run.yaw * .6, run.roll * .6);
@@ -3623,7 +3657,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       rig.position.x += high * .05 + cover * .02; rig.position.y += high * (.1 - beat * .035) + cover * (beat * .02 - .02) + held * (1 - swim.stroke) * stroke.bob * motionScale * .5;
       rig.position.z += high * .1; rig.rotation.x += high * (.75 - beat * .12) + cover * .05; rig.rotation.y += cover * .1; rig.rotation.z -= high * .25 - cover * beat * .08;
     }
-    const weaponDown = Math.max(supply?.weaponDown ?? 0, grenadeMotion?.weaponDown ?? 0, knifeMotion?.weaponDown ?? 0);
+    const weaponDown = Math.max(supply?.weaponDown ?? 0, grenadeMotion?.weaponDown ?? 0, knifeMotion?.weaponDown ?? 0, gestureDown);
     if (weaponDown > 0) { rig.position.x += weaponDown * .12; rig.position.y -= weaponDown * .62; rig.rotation.x -= weaponDown * .9; rig.rotation.z -= weaponDown * .35; }
     if (switching) {
       const mount = playerBody.weaponMount(heldFamily);
@@ -4896,6 +4930,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (!spoken || hud.phase !== 'playing' || now - lastCalloutAt < CALLOUT_COOLDOWN) { publish(); return false; }
     lastCalloutAt = now;
     const at = spoken.ping && hud.arenaSelf?.alive ? pingPoint() : undefined;
+    if (spoken.gesture && !beginGesture(spoken.gesture)) { publish(); return false; }
     arenaRuntime?.callout(id, at);
     publish(); return true;
   }
@@ -5456,8 +5491,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       stepSupply(realDt);
       stepFood();
       wasSprinting = sprinting;
-      stepKnife(realDt); hud.knife = knifeAllowed() ? knifeOut : null;
-      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (!vehicles.active || vehicles.canUseFirearm) shoot(); }
+      stepGesture(realDt); stepKnife(realDt); hud.knife = knifeAllowed() ? knifeOut : null;
+      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !gestureBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (!vehicles.active || vehicles.canUseFirearm) shoot(); }
       pullBuffer = Math.max(0, pullBuffer - realDt);
     } else { endSlide(slide); advanceRecoil(kick, realDt); applyAimPush(); carry.set(0, 0, 0); updateCameras(dt, false, false); }
     updateAmbientSky(realDt);
@@ -6295,7 +6330,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       targets.forEach(target => target.label?.dispose());
       effects.dispose(); yield 'put away';
       rangeStation?.dispose(); rangeArmory?.dispose(); rangeMotorPools?.dispose(); yield 'put away';
-      scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); knifeHands.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
+      scopeRenderer.dispose(); opticReflections.dispose(); yield 'put away'; viewOcclusion.dispose(); pickupHands.dispose(); ammoPlacementHands.dispose(); supplyHands.dispose(); mantleHands.dispose(); knifeHands.dispose(); gestureHand.dispose(); grenadeHands.dispose(); grenadeVisuals.dispose(); sunShadows.dispose(!onScreen); yield 'put away'; occlusion.dispose(); yield 'put away';
       swimHands.dispose();
       renderer.setRenderTarget(null); renderer.renderLists.dispose();
       if (!options.surface) fpsSurface.dispose();

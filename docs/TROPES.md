@@ -399,7 +399,7 @@ left are small things that stand by themselves.
 | Developers' Foresight | **Encik notices.** Shooting the tissue packet, driving into the reservoir, standing still for five minutes, dying to a durian. | Announcer lines, as captions until recorded | Small each |
 | Musical Gameplay | The **last kill** of a match lands on a beat, or the music cuts out for it. | The win and lose stings | Small |
 | Play of the game | **Replay the last kill** from the killer's eyes. | Snapshots, the death camera. The history it needs is not kept today. | Large |
-| Taunt Button, Emote Command | **Four gestures**: wave, thumbs up, salute, sit down. Seen by everyone, and bots answer. | Shared figures, the callout wheel | Medium |
+| Taunt Button, Emote Command | **Four gestures**: wave, thumbs up, salute, sit down. Seen by everyone, and bots answer. **Built, 2026-12-25** (`src/game/gestures.ts`, [Callouts](CALLOUTS.md#gestures-srcgamegesturests)). | Shared figures, the callout wheel | Medium |
 | Attract Mode | Leave the menu alone and a **bot match plays** behind it. | Bots and the commentary camera. Would warm up a laptop, so off by default on battery. | Medium |
 | Loading Screen Message Gag | **Encik's advice** while a district loads. Half useful, half not. | His four ways of speaking | Small |
 | Sound Test, Evolving Title Screen | The menu shows **where you last were**, at that hour. | The menu | Medium |
