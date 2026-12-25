@@ -6,6 +6,23 @@ export interface SurfaceFace {
   mesh: THREE.Mesh; instance?: number; material: THREE.Material; triangle?: number; polygon?: number[][];
 }
 
+/** The static opaque meshes whose faces are read, in the scene's order. */
+export function surfaceMeshes(scene: THREE.Object3D) {
+  scene.updateMatrixWorld(true);
+  const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
+  scene.traverseVisible(object => {
+    if (!(object instanceof THREE.Mesh) || object.userData.fpsEffect || object.userData.baseX !== undefined) return;
+    let root: THREE.Object3D = object;
+    while (root.parent && root.parent !== scene) root = root.parent;
+    if (root !== object && !['Connected elevated places', 'Walkable elevated routes'].includes(root.name)) return;
+    if (Array.isArray(object.material) || object.material.transparent || object.material.polygonOffset || !object.material.visible) return;
+    // Ground a district's street ground has cut back to the kerb (street-ground `offRoad`): laid ground, like paving.
+    if (object.geometry.userData.laidGround || !object.geometry.getAttribute('position')) return;
+    meshes.push(object);
+  });
+  return meshes;
+}
+
 /** Actual static triangles facing a principal axis, including rotated and
  * instanced geometry. Independently animated props are excluded. */
 export function mapSurfaceFaces(scene: THREE.Object3D) { return takeAllSteps(mapSurfaceFaceSteps(scene)); }
@@ -14,19 +31,9 @@ export function* mapSurfaceFaceSteps(scene: THREE.Object3D): Steps<SurfaceFace[]
   const faces: SurfaceFace[] = [], matrix = new THREE.Matrix4(), local = new THREE.Matrix4();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), normal = new THREE.Vector3();
   const ab = new THREE.Vector3(), ac = new THREE.Vector3();
-  scene.updateMatrixWorld(true);
-  const seen: THREE.Object3D[] = []; scene.traverseVisible(object => { seen.push(object); });
   let read = 0;
-  for (const object of seen) {
-    if (!(object instanceof THREE.Mesh) || object.userData.fpsEffect || object.userData.baseX !== undefined) continue;
-    let root: THREE.Object3D = object;
-    while (root.parent && root.parent !== scene) root = root.parent;
-    if (root !== object && !['Connected elevated places', 'Walkable elevated routes'].includes(root.name)) continue;
-    if (Array.isArray(object.material) || object.material.transparent || object.material.polygonOffset || !object.material.visible) continue;
-    // Ground a district's street ground has cut back to the kerb (street-ground `offRoad`): laid ground, like paving.
-    if (object.geometry.userData.laidGround) continue;
+  for (const object of surfaceMeshes(scene)) {
     const position = object.geometry.getAttribute('position'), index = object.geometry.index;
-    if (!position) continue;
     const count = object instanceof THREE.InstancedMesh ? object.count : 1;
     for (let instance = 0; instance < count; instance++) {
       if (object instanceof THREE.InstancedMesh) { object.getMatrixAt(instance, local); matrix.multiplyMatrices(object.matrixWorld, local); }

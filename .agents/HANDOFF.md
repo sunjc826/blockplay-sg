@@ -23060,3 +23060,14 @@ in `tree-wind.ts` picks them. The far set still casts the shadow and is all that
 Mac were the same with and without. **Not timed on a real graphics card.** Thermal sight used to draw every
 leaf card as a solid square; its materials carry the leaf cut now (`LEAF_THERMAL` in `fps-vision.ts`), so what stands behind
 a crown shows through the gaps there as it does to the eye.
+
+## 2026-12-25: shade and overlapping surfaces are baked too
+
+- Each district's file (now `map-<district>.bin`) also holds how much sky each place sees, by day and night, and the cuts where
+  two surfaces lie in one plane: 20 to 160 KB more a district (docs/PROJECT-GUIDE.md, "Baked maps"). Nothing that depends on the
+  hour is stored. The next district, built while playing, on this Mac: 21.3 s to 18.0 for HarbourFront, 21.7 to 18.3 for Sentosa.
+  The daytime shade, some .7 s, used to be worked out in 4 ms of each frame after arriving, and now is there at once.
+- All 24 were compared between Node and Chrome: cuts and shade the same, but for 20 of 921,600 values in the Botanic Gardens. Some
+  30 leaf clumps there and on Pulau Ubin are turned another way in Chrome than in Node: their angle comes from `sin(x) * 43758`,
+  whose last digits browsers do not agree on. So players in different browsers see them turned differently. Harmless so far.
+- Not baked: water beds (.07 to .15 s) and Sentosa's terrain (.1 s). Both would need more than storing a list.

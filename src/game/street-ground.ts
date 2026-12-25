@@ -18,7 +18,7 @@ import { cutBands, cutBandSteps, drapeTriangles, flatGeometry, flatGeometrySteps
 import { CROSSING, crossingFrame, onLine, stations, type KerbedStreets, type StreetCrossing } from './kerbed-streets';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { boundedRaycast } from './ray-bounds-tree';
-import { unpackPieceSteps, type Ground, type GroundAttributes, type GroundPlaces, type PackedPiece } from './ground-pack';
+import { unpackPieceSteps, type Ground, type GroundAttributes, type GroundPlaces, type PackedPiece } from './map-pack';
 
 /** Kerb stones, and the verge and footway when a street does not say. */
 export const KERB_STONE = .3;
@@ -106,7 +106,7 @@ function kerbPaint() {
  */
 const saved = new Map<string, GroundAttributes | PackedPiece>();
 const placedBy = new Map<string, GroundPlaces>();
-/** Puts in place what the build cut (baked-ground.ts), for the next district built to lay. What has been cut here already stays. */
+/** Puts in place what the build cut (baked-map.ts), for the next district built to lay. What has been cut here already stays. */
 export function keepPackedGround(pieces: readonly PackedPiece[], places: readonly (readonly [string, GroundPlaces])[]) {
   for (const piece of pieces) if (!saved.has(piece.id)) saved.set(piece.id, piece);
   for (const [key, at] of places) if (!placedBy.has(key)) placedBy.set(key, at);

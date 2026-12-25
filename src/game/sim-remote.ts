@@ -1,4 +1,4 @@
-import { groundAssets } from './baked-ground';
+import { bakedMaps } from './baked-map';
 import type { ArenaEnvironment, ArenaVehicleOptions } from './arena-rules';
 import { createSimClient, type SimClient } from './sim-client';
 import type { SimFromHost } from './sim-protocol';
@@ -41,7 +41,7 @@ export function prepareWorkerSimulation(world: SimWorldSpec, patient = false): {
   worker.onmessage = event => { if (event.data?.type === 'failed') onFail(event.data.error); };
   const limit = () => setTimeout(() => onFail('Simulation worker did not start in time'), START_LIMIT_MS);
   let startTimer = patient ? undefined : limit();
-  try { worker.postMessage({ type: 'prepare', world, ground: groundAssets() }); } catch (error) { onFail(`Simulation worker could not be given the district: ${String(error)}`); }
+  try { worker.postMessage({ type: 'prepare', world, ground: bakedMaps() }); } catch (error) { onFail(`Simulation worker could not be given the district: ${String(error)}`); }
   const start = (init: WorkerSimulationStart) => new Promise<SimClient>((resolve, reject) => {
     if (stopped) { reject(new Error('Simulation worker was stopped before it started')); return; }
     const environment: Record<string, unknown> = {};

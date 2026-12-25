@@ -8,9 +8,11 @@ import { getBuildingLifts } from '../../src/game/building-lifts';
 import { arenaNavigationAnchors } from '../../src/game/arena-rules';
 import type { WorldZoneId } from '../../src/game/world-zones';
 
-export function navigationBakeWorld(id: WorldZoneId) {
+/** `asBuilt` is given the district before its camps are put up. */
+export function navigationBakeWorld(id: WorldZoneId, asBuilt?: (world: ReturnType<typeof buildDistrictWorld>) => void) {
   const world = buildDistrictWorld(id);
   try {
+    asBuilt?.(world);
     const { fleetSpawns, facilitySites, structures } = districtInfrastructure(world, expeditionNpcs(id, zoneSectors(id)));
     const installed = installStructureLayout(world, structures);
     const environment = { ...world.environment, facilities: { sites: facilitySites }, navigationAnchors: [...(world.environment.navigationAnchors ?? []), ...installed.navigationAnchors] };

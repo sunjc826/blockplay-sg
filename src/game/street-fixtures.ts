@@ -326,6 +326,7 @@ function* fixtureSteps(plan: StreetFixturePlan, ground: (x: number, z: number) =
     signs: new THREE.MeshStandardMaterial({ map: signs, color: signs ? '#ffffff' : '#0f8a63', roughness: .5 }),
     flats: lying(new THREE.MeshStandardMaterial({ map: pieces, roughness: .85 }), 9), drains: lying(drainMaterial(), 9),
   };
+  materials.signs.userData.sign = true;
   const geometries: THREE.BufferGeometry[] = [], pass = boundedRaycast(() => {}), undo: (() => void)[] = [];
   for (const { layer, list, bounds, limits } of parts.values()) {
     if (!list.length) continue;

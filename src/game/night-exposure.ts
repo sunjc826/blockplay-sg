@@ -1,6 +1,7 @@
 import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { Direction } from './world-lighting';
+import { answerFor, createMarks, districtOf, type StoredShade } from './baked-answers';
 import { DAY_SKY_RAYS } from './district-look';
 
 /** Static geometry visibility, independent of the optional GPU shadow/AO passes. */
@@ -95,6 +96,8 @@ export function sparseParts(geometry: THREE.BufferGeometry, matrixWorld = new TH
   return filled < volume(whole) * .25 ? [...boxes.values()] : null;
 }
 
+/** Green is leaves, which let some light through. A green sign is not: its colour is in its picture, or plain where there is no browser to paint it. */
+const leafy = (m: THREE.Material) => { const c = (m as THREE.MeshStandardMaterial).color; return !m.userData.sign && c.g > c.r * 1.15 && c.g > c.b * 1.08; };
 /** Excludes movable effects and small trim. Oriented boxes retain rotated walls and open gaps. */
 export function collectNightBlockers(scene: THREE.Object3D) { return takeAllSteps(nightBlockerSteps(scene)); }
 function* nightBlockerSteps(scene: THREE.Object3D): Steps<NightBlocker[]> {
@@ -115,7 +118,7 @@ function* nightBlockerSteps(scene: THREE.Object3D): Steps<NightBlocker[]> {
         // Merged geometry of scattered pieces (benches, planters across a park) blocks as its pieces, not as one hull.
         const parts = object instanceof THREE.InstancedMesh ? null : sparseParts(object.geometry, object.matrixWorld);
         if (parts) {
-          const green = opaque.every(m => { const c = (m as THREE.MeshStandardMaterial).color; return c.g > c.r * 1.15 && c.g > c.b * 1.08; });
+          const green = opaque.every(leafy);
           const inverse = object.matrixWorld.clone().invert();
           for (const part of parts) {
             const box = part.clone().applyMatrix4(object.matrixWorld), size = box.getSize(new THREE.Vector3());
@@ -145,7 +148,7 @@ function* nightBlockerSteps(scene: THREE.Object3D): Steps<NightBlocker[]> {
           if (object instanceof THREE.InstancedMesh) { object.getMatrixAt(i, instance); transform.multiply(instance); }
           const box = local.clone().applyMatrix4(transform), size = box.getSize(new THREE.Vector3());
           if (size.x < 1 || size.z < 1 || (size.y < .12 && Math.min(size.x, size.z) < 3)) continue;
-          const green = opaque.every(m => { const c = (m as THREE.MeshStandardMaterial).color; return c.g > c.r * 1.15 && c.g > c.b * 1.08; });
+          const green = opaque.every(leafy);
           const inverse = transform.clone().invert(); if (shear) inverse.premultiply(shear);
           blockers.push({ box, local: clipLocal.clone(), inverse, transmission: green ? .35 : 0, albedo: surfaceAlbedo(object, opaque[0], object instanceof THREE.InstancedMesh ? i : -1) });
         }
@@ -223,7 +226,7 @@ export function skyVisibility(amount: number) { return SKY_FLOOR + (1 - SKY_FLOO
  */
 export function bakeNightExposure(...of: Parameters<typeof nightExposureBake>) { return takeAllSteps(nightExposureBake(...of)); }
 /** `bakeNightExposure`, able to stop between rows of cells. */
-export function* nightExposureBake(blockers: NightBlocker[], bounds: THREE.Box3, direction: Direction, ground?: (x: number, z: number) => number) {
+export function* nightExposureBake(blockers: NightBlocker[], bounds: THREE.Box3, direction: Direction, ground?: (x: number, z: number) => number, stored?: StoredShade) {
   const query = createExposureQuery(blockers);
   const width = Math.max(2, Math.min(MAX_CELLS, Math.ceil((bounds.max.x - bounds.min.x) / CELL)));
   const depth = Math.max(2, Math.min(MAX_CELLS, Math.ceil((bounds.max.z - bounds.min.z) / CELL)));
@@ -239,13 +242,16 @@ export function* nightExposureBake(blockers: NightBlocker[], bounds: THREE.Box3,
       data[i + 1] = Math.round(query.moon(point, moon) * 255);
     } }
   }
-  yield* fill(false, direction);
+  const whole = stored?.width === width && stored.depth === depth && stored.field.length === data.length;
+  if (whole) data.set(stored!.field); else yield* fill(false, direction);
+  if (!whole) {
   // A: the ground's height under each cell (the same in every layer), so a look measures wall feet from the ground they stand on.
   for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
     const h = ground ? ground(bounds.min.x + (x + .5) / width * (bounds.max.x - bounds.min.x), bounds.min.z + (z + .5) / depth * (bounds.max.z - bounds.min.z)) : 0;
     const a = Math.round(THREE.MathUtils.clamp(h / GROUND_RANGE, 0, 1) * 255);
     for (let layer = 0; layer < EXPOSURE_HEIGHTS.length; layer++) data[((layer * depth + z) * width + x) * 4 + 3] = a;
   }
+  } else if (!ground) for (let i = 3; i < data.length; i += 4) data[i] = 0;
   function sample(p: Direction) {
     const x = (p.x - bounds.min.x) / (bounds.max.x - bounds.min.x) * width - .5;
     const z = (p.z - bounds.min.z) / (bounds.max.z - bounds.min.z) * depth - .5;
@@ -323,7 +329,7 @@ export function* nightExposureBake(blockers: NightBlocker[], bounds: THREE.Box3,
       if (!filled.length) break;
     }
   }
-  return { width, depth, data, sample, prepareMoon, prepareDay, updateMoon: (moon: Direction) => takeAllSteps(fill(true, moon)) };
+  return { width, depth, data, whole, sample, prepareMoon, prepareDay, updateMoon: (moon: Direction) => takeAllSteps(fill(true, moon)) };
 }
 
 const levels = EXPOSURE_HEIGHTS;
@@ -373,6 +379,23 @@ export interface ExposureExtension {
   /** Declarations for people (materials with `userData.lookFigure`): the light and air, none of the surface variation. */
   figureDeclarations?: string;
 }
+function exposureBounds(blockers: readonly NightBlocker[]) {
+  const bounds = new THREE.Box3(); for (const b of blockers) bounds.union(b.box);
+  if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-100, 0, -100), new THREE.Vector3(100, 100, 100));
+  return bounds.expandByScalar(4);
+}
+/** What tells one set of walls from another (baked-answers.ts), in whatever order they come. */
+export function shadeMarks(blockers: readonly NightBlocker[]) {
+  const marks = createMarks(); for (const { box: { min, max }, transmission } of blockers) if (transmission) marks.count(); else marks.add(min.x, min.y, min.z, max.x, max.y, max.z);
+  return marks.marks;
+}
+/** A scene's shade as a build stores it: night and day, as `createNightExposure` would come to have it. */
+export function shadeToStore(scene: THREE.Scene, ground?: (x: number, z: number) => number): StoredShade {
+  const blockers = collectNightBlockers(scene), field = bakeNightExposure(blockers, exposureBounds(blockers), { x: 0, y: 1, z: 0 }, ground), day = field.prepareDay();
+  while (!day(1000)) { /* until it is done */ }
+  return { marks: shadeMarks(blockers), width: field.width, depth: field.depth, field: field.data };
+}
+
 /** Steps of the daytime bake per update: it never holds up entering a district. */
 export const DAY_BAKE_BUDGET_MS = 4;
 
@@ -384,19 +407,17 @@ export const DAY_BAKE_BUDGET_MS = 4;
 const patchTurns = new WeakMap<THREE.Material, number>();
 export function createNightExposure(...of: Parameters<typeof nightExposureSteps>) { return takeAllSteps(nightExposureSteps(...of)); }
 export function* nightExposureSteps(scene: THREE.Scene, extension?: ExposureExtension, ground?: (x: number, z: number) => number) {
-  const blockers = yield* nightBlockerSteps(scene), bounds = new THREE.Box3();
-  for (const b of blockers) bounds.union(b.box);
-  if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-100, 0, -100), new THREE.Vector3(100, 100, 100));
-  bounds.expandByScalar(4);
+  const blockers = yield* nightBlockerSteps(scene), bounds = exposureBounds(blockers);
   yield 'night blockers';
-  const field = yield* nightExposureBake(blockers, bounds, { x: 0, y: 1, z: 0 }, ground);
+  const stored = answerFor(districtOf(scene), 'shade', shadeMarks(blockers), 'its shade');
+  const field = yield* nightExposureBake(blockers, bounds, { x: 0, y: 1, z: 0 }, ground, stored);
   const texture = new THREE.DataTexture(field.data, field.width, field.depth * levels.length);
   texture.minFilter = texture.magFilter = THREE.LinearFilter; texture.needsUpdate = true;
   const uniforms = { nightExposureMap: { value: texture }, nightExposureBounds: { value: new THREE.Vector4(bounds.min.x, bounds.min.z, 1/(bounds.max.x-bounds.min.x), 1/(bounds.max.z-bounds.min.z)) },
     nightExposureSize: { value: new THREE.Vector2(field.width, field.depth) }, nightExposureAmount: { value: 0 }, nightExposureDay: { value: 0 },
     nightExposureGroundRange: { value: ground ? GROUND_RANGE : 0 } };
-  const dayBake = extension ? field.prepareDay() : null;
-  let dayReady = !extension, dayFade = 0, dayTarget = 0, dayBakeMs = 0;
+  const dayBake = extension && !field.whole ? field.prepareDay() : null;
+  let dayReady = !dayBake, dayFade = field.whole ? 1 : 0, dayTarget = 0, dayBakeMs = 0;
   const patched = new Map<THREE.Material, { compile: THREE.Material['onBeforeCompile']; key: THREE.Material['customProgramCacheKey'] }>();
   let lastMoon: Direction | null = null, rescan = 0, pending: (() => boolean) | null = null, pendingMoon: Direction | null = null;
   function scan() {

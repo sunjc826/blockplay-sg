@@ -1,7 +1,7 @@
 // Worker entry: the arena simulation and its own copy of the district, off the main thread.
 // Started by sim-remote.ts when Settings › Advanced › Background simulation is on.
 import { buildExpeditionDistrict } from './expedition-district';
-import { groundAssetsAt, loadBakedGround, type groundAssets } from './baked-ground';
+import { bakedMapsAt, loadBakedMap, type bakedMaps } from './baked-map';
 import { tdmArea } from './arena-match';
 import { hardpointArena } from './hardpoint';
 import { buildDistrictWorld } from './district-world';
@@ -106,12 +106,12 @@ function build(init: SimWorkerInit) {
 
 let deliver: ((message: SimToHost) => void) | null = null, standMs = 0;
 scope.addEventListener('message', event => {
-  const message = event.data as SimWorkerInit | SimToHost | { type: 'prepare'; world: SimWorldSpec; ground: ReturnType<typeof groundAssets> } | { type: 'probe'; id: number; rays: SimCoverRay[] } | { type: 'difficulty'; value: BotDifficulty };
+  const message = event.data as SimWorkerInit | SimToHost | { type: 'prepare'; world: SimWorldSpec; ground: ReturnType<typeof bakedMaps> } | { type: 'probe'; id: number; rays: SimCoverRay[] } | { type: 'difficulty'; value: BotDifficulty };
   if (message.type === 'difficulty') { setBotDifficulty(message.value); return; }
   if (message.type === 'probe') { scope.postMessage({ type: 'probed', id: message.id, elapsed: sceneClock, ...probe?.(message.rays) }); return; }
   if (message.type === 'prepare') {
-    groundAssetsAt(message.ground.files, message.ground.live);
-    ground = loadBakedGround(regionOf(message.world)).then(() => {
+    bakedMapsAt(message.ground.files, message.ground.live);
+    ground = loadBakedMap(regionOf(message.world)).then(() => {
       try { const start = performance.now(), stood = stand(message.world); prepared = { spec: JSON.stringify(message.world), stood }; standMs = performance.now() - start; }
       catch (error) { scope.postMessage({ type: 'failed', error: String((error as Error)?.stack ?? error) }); }
     });

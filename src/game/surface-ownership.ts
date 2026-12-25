@@ -1,7 +1,8 @@
 import { takeAllSteps, type Steps } from './district-standby';
 import * as THREE from 'three';
 import type { RegionWorld } from './regions';
-import { mapSurfaceFaceSteps, surfacePolygon, intersectSurfacePolygons, type SurfaceFace } from './map-surface-audit';
+import { answerFor, createMarks, districtOf, keepAnswers, type StoredCuts } from './baked-answers';
+import { mapSurfaceFaceSteps, surfaceMeshes, surfacePolygon, intersectSurfacePolygons, type SurfaceFace } from './map-surface-audit';
 import { accelerateMeshRaycast } from './mesh-raycast';
 
 type Polygon = number[][];
@@ -27,19 +28,44 @@ function subtract(subject: Polygon, cut: Polygon) {
   }
   return result;
 }
-type Part = { instance?: number; cuts: Map<SurfaceFace, Polygon[]> };
+type Part = { instance?: number; cuts: Map<CutFace, Polygon[]> };
+type CutFace = Pick<SurfaceFace, 'axis' | 'sign' | 'height' | 'triangle'>;
+type Parts = Map<THREE.Mesh, Map<number | undefined, Part>>;
 
-/** Partition coincident static polygons in their actual plane. Narrow details
- * own intersections with broader walls. Local geometry variants preserve UVs,
- * material semantics, instancing and building night-window spans. */
-export function withSurfaceOwnership<T extends RegionWorld>(world: T): T { return takeAllSteps(surfaceOwnershipSteps(world)); }
-/** `withSurfaceOwnership`, able to stop between its planes and its cuts. */
-export function* surfaceOwnershipSteps<T extends RegionWorld>(world: T): Steps<T> {
+/** What tells this scene's surfaces from another's (baked-answers.ts): every mesh read, its place, its size and its instances. */
+function* surfaceMarkSteps(meshes: readonly THREE.Mesh[]): Steps<number[]> {
+  const marks = createMarks(), at = new THREE.Vector3();
+  for (const [i, mesh] of meshes.entries()) {
+    if (i % 100 === 99) yield 'surfaces';
+    if (mesh.geometry.hasAttribute('treeRootHeight')) { marks.count(mesh instanceof THREE.InstancedMesh ? mesh.count : 1); continue; }
+    const position = mesh.geometry.getAttribute('position'), corners = position.count, step = Math.max(1, Math.floor(corners / 24)); let x = 0, y = 0, z = 0;
+    for (let c = 0; c < corners; c += step) { at.fromBufferAttribute(position, c); x += at.x; y += at.y; z += at.z; }
+    const e = mesh.matrixWorld.elements; marks.add(i, corners, mesh.geometry.index?.count ?? 0, x / corners, y / corners, z / corners, e[0], e[5], e[8], e[10], e[12], e[13], e[14]);
+    if (mesh instanceof THREE.InstancedMesh) for (let n = 0, a = mesh.instanceMatrix.array; n < mesh.count; n++) { const o = n * 16; marks.add(i, a[o], a[o + 5], a[o + 8], a[o + 10], a[o + 12], a[o + 13], a[o + 14]); }
+  }
+  return marks.marks;
+}
+const store = (meshes: readonly THREE.Mesh[], parts: Parts): StoredCuts['parts'] => {
+  // Exact, since pieces are drawn together where they come out the same to a rounded digit.
+  const place = new Map(meshes.map((mesh, i) => [mesh, i]));
+  return [...parts].flatMap(([mesh, instances]) => [...instances.values()].map(part => [place.get(mesh)!, part.instance ?? -1,
+    [...part.cuts].map(([face, pieces]) => [face.triangle ?? -1, (face.axis + 1) * face.sign, face.height, pieces])] as StoredCuts['parts'][number]));
+};
+const restore = (meshes: readonly THREE.Mesh[], stored: StoredCuts['parts']) => {
+  const parts: Parts = new Map();
+  for (const [at, instance, cuts] of stored) {
+    const mesh = meshes[at], own = instance < 0 ? undefined : instance; let instances = parts.get(mesh); if (!instances) parts.set(mesh, instances = new Map());
+    instances.set(own, { instance: own, cuts: new Map(cuts.map(([triangle, facing, height, pieces]) => [{ axis: Math.abs(facing) - 1, sign: Math.sign(facing), height, triangle: triangle < 0 ? undefined : triangle }, pieces])) });
+  }
+  return parts;
+};
+
+/** Every face that lies in a plane with a smaller one of another material, and what the smaller leaves of it. */
+function* findCutSteps(scene:THREE.Scene):Steps<Parts> {
   // Wind-deformed tree parts cannot own a fixed coplanar cut in nearby scenery.
-  const faces=(yield* mapSurfaceFaceSteps(world.scene)).filter(f=>!Array.isArray(f.mesh.material) && !f.mesh.geometry.hasAttribute('treeRootHeight')); yield 'faces';
-  const planes=new Map<string,SurfaceFace[]>(),parts=new Map<THREE.Mesh,Map<number|undefined,Part>>();
-  const geometries=new Map<string,THREE.BufferGeometry>(),batches:THREE.InstancedMesh[]=[],disposers:(()=>void)[]=[];
-  let cuts=0,taken=0;
+  const faces=(yield* mapSurfaceFaceSteps(scene)).filter(f=>!Array.isArray(f.mesh.material) && !f.mesh.geometry.hasAttribute('treeRootHeight')); yield 'faces';
+  const planes=new Map<string,SurfaceFace[]>(),parts:Parts=new Map();
+  let taken=0;
   for(const face of faces) {
     const key=`${face.axis}/${face.sign}/${Math.round(face.height*1e4)}`;
     const plane=planes.get(key)??[];plane.push(face);planes.set(key,plane);
@@ -64,11 +90,25 @@ export function* surfaceOwnershipSteps<T extends RegionWorld>(world: T): Steps<T
       if(pieces.length!==1||area(pieces[0])<area(surfacePolygon(face))-1e-7) {
         const instances=parts.get(face.mesh)??new Map<number|undefined,Part>();
         const part:Part=instances.get(face.instance)??{instance:face.instance,cuts:new Map()};
-        part.cuts.set(face,pieces);instances.set(face.instance,part);parts.set(face.mesh,instances);cuts++;
+        part.cuts.set(face,pieces);instances.set(face.instance,part);parts.set(face.mesh,instances);
       }
       for(const key of keys){const bin=bins.get(key)??[];bin.push(face);bins.set(key,bin);}
     }
   }
+  return parts;
+}
+
+/** Partition coincident static polygons in their actual plane. Narrow details
+ * own intersections with broader walls. Local geometry variants preserve UVs,
+ * material semantics, instancing and building night-window spans. */
+export function withSurfaceOwnership<T extends RegionWorld>(world: T): T { return takeAllSteps(surfaceOwnershipSteps(world)); }
+/** `withSurfaceOwnership`, able to stop between its planes and its cuts. */
+export function* surfaceOwnershipSteps<T extends RegionWorld>(world: T): Steps<T> {
+  const meshes=surfaceMeshes(world.scene),district=districtOf(world.scene),marks=district===undefined?[]:yield* surfaceMarkSteps(meshes);yield 'surfaces';
+  const stored=answerFor(district,'cuts',marks,'the cutting of its overlapping surfaces'),parts=stored?restore(meshes,stored.parts):yield* findCutSteps(world.scene);
+  if(district!==undefined&&!stored)keepAnswers(district,{cuts:{marks,parts:store(meshes,parts)}});
+  const geometries=new Map<string,THREE.BufferGeometry>(),batches:THREE.InstancedMesh[]=[],disposers:(()=>void)[]=[];
+  const cuts=[...parts.values()].reduce((sum,instances)=>sum+[...instances.values()].reduce((n,part)=>n+part.cuts.size,0),0);let taken=0;
   // A piece keeps its own colour when it is cut out of its batch, and so do the pieces that close up behind it.
   const local=new THREE.Matrix4(),matrix=new THREE.Matrix4(),point=new THREE.Vector3(),tone=new THREE.Color();
   for(const [mesh,instances] of parts) {
