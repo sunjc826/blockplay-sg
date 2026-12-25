@@ -491,7 +491,8 @@ falls say so. The numbers are bots alone, the same 48 small Team Deathmatch matc
 | **Shrike, worth three** | 19.6 : 23.6 | 21 |
 | **Brahminy, worth three** | 19.8 : 22.0 | 19 |
 
-With an Ace's aim as well as the armour he won Black Kite 20 of the first 24. Large matches and Hardpoint are not measured. Twelve or
+With an Ace's aim as well as the armour he won Black Kite 20 of the first 24. The lean to Black Kite that is left is meant: players are
+always on the other side here, and the owner expects one to try harder than a bot. Large matches and Hardpoint are not measured. Twelve or
 even thirty-two matches were not enough to tell: several of these looked level at that point and were not.
 
 ### Footwork and peeks by talent
