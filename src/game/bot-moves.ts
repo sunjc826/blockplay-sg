@@ -167,6 +167,8 @@ export interface BotPaceContext {
   engaged: boolean;
   /** On an objective, a mission or an order: its feet are not its own, and it keeps its fighting pace. */
   committed: boolean;
+  /** Runs to where it has to be, all the same (bot-hold). */
+  running?: boolean;
   /** Dashing from fresh fire or out of a marked barrage. */
   fleeing: boolean;
   /** With ground of its own to keep (a home sector, a patrol): it walks its beat at the pace it always did. */
@@ -181,7 +183,7 @@ export interface BotPaceContext {
 /** How fast a bot moves this tick, as a share of its role's speed, and whether that is a sprint. */
 export function botPace(context: Readonly<BotPaceContext>): { pace: number; sprinting: boolean } {
   const sprint = { pace: BOT_PACE.sprint, sprinting: true }, steady = { pace: context.tacticPace, sprinting: false };
-  if (context.committed) return { pace: 1, sprinting: false };
+  if (context.committed) return context.running ? sprint : { pace: 1, sprinting: false };
   if (context.fleeing) return sprint;
   if (context.tactic === 'fallback') return context.shelter !== undefined && context.shelter > BOT_PACE.shelterBeyond ? sprint : steady;
   if (context.engaged) return context.tactic === 'push' && context.rusher && context.distance > context.comfort + BOT_PACE.rushBeyond ? sprint : steady;

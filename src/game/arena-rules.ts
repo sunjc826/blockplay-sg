@@ -82,6 +82,7 @@ import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
 import { botPrefix, castBotLobby, type BotLobby, type BotTalent } from './bot-talent';
 import { CALLSIGNS, FORCES_NAMES } from './bot-names';
 import { BOT_GRUDGE, BOT_GRUDGES, soreAfter, soreAfterMatch, type GrudgeCause } from './bot-memory';
+import { BOT_HOLD, holdStep, leavesForNext, runsToStation } from './bot-hold';
 import { ACCUSE, BAIT, BLOCKING, CLOCK, COACH, COMPLIMENT, coachRemark, DISGUISE, DOORWAY, HOG, HOP, MANNERS, NUDGE, QUIRKS, RAGE_QUIT, SOLO, STEAL, TOILET, type BotHabit, type BotQuirk } from './bot-manners';
 import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, rivalLines, temperedAggression, tiltAfterDeath, tiltAfterKill, type BotCharacter, type ChatEvent, type ChatOffer } from './bot-characters';
 import { BOT_ERRANDS, BOT_MOODS, BOT_PRIDE, moodPlay, type BotErrand, type PrideCause, type PrideEnd } from './bot-moods';
@@ -4692,6 +4693,15 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }).sort((a, b) => a.distance - b.distance)[0];
     return device;
   }
+  /** The control station a bot should be at: this one, or the next when it is time to go. */
+  function stationFor(entry: InternalActor) {
+    const { actor } = entry, peers = [...members.values()].filter(m => m.actor.bot && m.actor.team === actor.team).sort((a, b) => a.actor.id.localeCompare(b.actor.id));
+    const { site, next, remaining } = controlAt(elapsed, environment!.hardpoint!.sites), far = (m: InternalActor, to: ControlSite) => Math.hypot(m.actor.x - to.x, m.actor.z - to.z);
+    const on = inControlSite(actor, site), holders = [...members.values()].filter(m => m.actor.team === actor.team && inControlSite(m.actor, site)).sort((a, b) => far(a, site) - far(b, site) || a.actor.id.localeCompare(b.actor.id));
+    // Once on its way to the next one it does not turn back.
+    const rotate = next.id !== site.id && (actor.objective === next.id && remaining <= BOT_HOLD.ahead && !on || leavesForNext({ remaining, preview: HARDPOINT_RULES.previewSeconds, toSite: far(entry, site), toNext: far(entry, next), on, holding: holders.length, rank: holders.indexOf(entry) }));
+    return { site: rotate ? next : site, slot: peers.indexOf(entry), rotate, on: on && !rotate };
+  }
   /** The few patrol points nearest a side's own end. */
   function homeHalf(team: ArenaTeam) {
     const own = teamArea!.spawns[team], x = own.reduce((n, p) => n + p.x, 0) / own.length, z = own.reduce((n, p) => n + p.z, 0) / own.length;
@@ -4963,7 +4973,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // (Fresh fire with nowhere to dash to is answered on its feet, sidestepping and shooting back, as before.)
     // Three paces, as a player has: the role's own for fighting, a walk for covering ground, a sprint for closing,
     // going round, making for cover and getting out from under fire. A sprint lowers the gun (bot-moves, BOT_PACE).
-    const gait = botPace({ tactic: tactics.tactic, engaged, committed, fleeing: !!(threat?.cover && elapsed < threat.evadeUntil && Math.hypot(threat.cover.x - actor.x, threat.cover.z - actor.z) > BOT_PACE.shelterBeyond) || !!dangerExit(actor), posted: !!entry.home || !!actor.patrolSector,
+    // Which station it is making for, and whether it is on it.
+    const station = environment?.hardpoint && actor.team && !wandering ? stationFor(entry) : undefined;
+    const gait = botPace({ tactic: tactics.tactic, engaged, committed, running: !!station && runsToStation({ distance: Math.hypot(station.site.x - actor.x, station.site.z - actor.z), engaged }), fleeing: !!(threat?.cover && elapsed < threat.evadeUntil && Math.hypot(threat.cover.x - actor.x, threat.cover.z - actor.z) > BOT_PACE.shelterBeyond) || !!dangerExit(actor), posted: !!entry.home || !!actor.patrolSector,
       distance: horizontal, shelter: tactics.shelter ? Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) : undefined,
       rusher: tactics.style === 'rusher', comfort: botComfortRange(role), tacticPace: bent.pace });
     // The knife for somebody nearly dead, thought of once for each life of theirs.
@@ -5007,12 +5019,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const hogging = entry.quirk === 'hog' && !errand && !entry.order && !!(centralDrop ?? incomingDrop) && contenders.has(actor.id);
     if (hogging && actor.habit !== 'hog') caught(entry, 'hog');
     const objective = environment?.hardpoint && actor.team && !wandering && !hogging ? (()=>{
-      const peers=[...members.values()].filter(m=>m.actor.bot&&m.actor.team===actor.team).sort((a,b)=>a.actor.id.localeCompare(b.actor.id));
-      const slot=peers.indexOf(entry),{site,next,remaining}=controlAt(elapsed,environment.hardpoint.sites);
-      const rotate=remaining<=HARDPOINT_RULES.previewSeconds && peers.length>=2 && slot===peers.length-1;
-      const destination=rotate?next:site;
+      const {site:destination,slot,rotate,on}=station!;
       if(actor.objective!==destination.id)entry.navigation=undefined;
-      actor.objective=destination.id;actor.duty=rotate?'patrol':inControlSite(actor,site)?'sentry':'attack';
+      actor.objective=destination.id;actor.duty=rotate?'patrol':on?'sentry':'attack';
       return controlGoal(destination,slot);
     })():undefined;
     const pursueDrop = !errand && contenders.has(actor.id) && (hogging || !visible && !threat && !wounded) ? centralDrop ?? incomingDrop : undefined;
@@ -5039,7 +5048,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       dzStep = direction.x * entry.strafe * role.speed * pace * dt;
     }
     if (mission && !evading) {
-      const step = objectiveStep(actor, mission, { dx: dxStep, dz: dzStep }, role.speed * dt);
+      const step = objectiveStep(actor, mission, { dx: dxStep, dz: dzStep }, role.speed * (sprinting ? pace : 1) * dt);
       dxStep = step.dx; dzStep = step.dz;
     }
     if (aircraft && !mission && !shelter) entry.navigation = undefined;
@@ -5089,7 +5098,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (mission && !ordered && !escaping && !evading && !entry.navigation?.pending) {
       const step = spacedObjectiveStep(actor, {dx:dxStep,dz:dzStep}, [...members.values()]
         .filter(m=>m!==entry && m.actor.alive && !m.reserve && !m.actor.vehicle && m.actor.faction===actor.faction).map(m=>m.actor),
-        role.speed*dt, Math.min(Math.hypot(destination.x-actor.x,destination.z-actor.z),
+        role.speed*(sprinting?pace:1)*dt, Math.min(Math.hypot(destination.x-actor.x,destination.z-actor.z),
           entry.navigation?.path[0] ? Math.hypot(entry.navigation.path[0].x-actor.x,entry.navigation.path[0].z-actor.z) : Infinity));
       dxStep=step.dx; dzStep=step.dz;
     }
@@ -5120,9 +5129,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       dxStep = carried.x; dzStep = carried.z;
     }
     // Up and down all the way along, on the beat.
-    if (entry.quirk === 'hop' && traversal && !riding && !entry.anchor && !errand && !entry.cover && !stanceWas && !kneel && (entry.velocityY ?? 0) === 0 && elapsed >= (entry.hopAt ?? 0) && Math.hypot(dxStep, dzStep) > role.speed * dt * .6) {
+    // (Not on a station: a hop is above its height, and would not count.)
+    if (entry.quirk === 'hop' && !station?.on && traversal && !riding && !entry.anchor && !errand && !entry.cover && !stanceWas && !kneel && (entry.velocityY ?? 0) === 0 && elapsed >= (entry.hopAt ?? 0) && Math.hypot(dxStep, dzStep) > role.speed * dt * .6) {
       entry.velocityY = INFANTRY_JUMP_SPEED; entry.hopAt = elapsed + HOP.every; if (actor.habit !== 'hop') caught(entry, 'hop');
     }
+    // On the station it means to hold, it dodges inside the circle, and nobody shoulders it out.
+    const holding = !!station?.on && !exit && !escaping && !errand && !hogging && !riding;
+    if (holding) { const held = holdStep(actor, { dx: dxStep, dz: dzStep }, station!.site); dxStep = held.dx; dzStep = held.dz; }
     const vehicleSolids = botMovementObstacles();
     const beforeMove={x:actor.x,z:actor.z};
     // People are solid: out of a teammate's way when they keep walking into it, round anybody else, and never through them.
@@ -5138,6 +5151,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
           const round = steerPastBodies(actor, dxStep, dzStep, people), step = stepPastBodies(actor, round.dx, round.dz, people);
           if (step.by && Math.hypot(step.dx, step.dz) < Math.hypot(dxStep, dzStep) * .5) { const other = step.by.id ? members.get(step.by.id) : undefined; if (other) pressAgainst(other, entry, Math.atan2(-dxStep, -dzStep)); }
           dxStep = step.dx; dzStep = step.dz;
+          if (holding) { const held = holdStep(actor, step, station!.site); dxStep = held.dx; dzStep = held.dz; }
         }
       }
     }

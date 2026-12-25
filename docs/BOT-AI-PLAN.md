@@ -576,7 +576,24 @@ hardpoint arena the active station stood empty for 337 of the match's 360
 seconds, on the code from before step 6 and after it alike; bots fight in
 between and rarely get onto the point. `expanded-arenas.test.ts` asked that
 every station was held, by both teams, and was passing on a second or two. It
-now asks that all but one was held, by somebody. Worth its own look.
+now asks that all but one was held, by somebody.
+
+**Fixed on 2026-12-25** (`src/game/bot-hold.ts`). By then the station stood empty for 36 to 44% of a match on most maps.
+A bot with an objective kept its fighting pace, which is the speed of somebody aiming, so it walked the whole way. Now a
+bot on its way to a station runs until it is ten metres off or has an enemy in view; one that would only arrive as the
+station closes goes to the next instead; one of those holding it leaves in time to be there as the next opens, and never
+the last; and whoever is on it dodges inside the circle. Over six matches on each map, the share of the match with nobody on it:
+
+| Map | Before | After |
+| --- | --- | --- |
+| Bishan court | 42% | 28% |
+| Dragon courtyard | 36% | 21% |
+| Marina gardens | 22% | 10% |
+| Smith Street | 37% | 9% |
+| Container yard | 44% | 23% |
+
+Bots know the order of the stations, as a player does after one round of them. Not done: posts to guard round a station,
+and choosing where to come back to life by where the station is.
 
 ## Which way a bot goes
 
