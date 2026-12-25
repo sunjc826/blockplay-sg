@@ -48,3 +48,10 @@ it('draws a card for each arena with its plan and the votes on it', () => {
   const decided = renderToStaticMarkup(<MapVotePanel state={{ ...state, remaining: 0, winner: 'container-yard' }} match={match} session={{ ...session, role: 'guest' }} names={names} onVote={() => {}} />);
   expect(decided).toContain('Up next'); expect(decided).toContain('Container yard · waiting for the host'); expect(decided).toContain('is-winner'); expect(decided).not.toContain('map-vote-clock');
 });
+
+it('shows what was broken, and no bill when nothing was', () => {
+  const { session, snapshot } = finished(), props = { snapshot, session, match, accuracy: 0, earned: { credits: 0, xp: 0 }, navigation: null, onRematch: () => {} };
+  const html = renderToStaticMarkup(<PostMatch {...props} damage={[{ id: 'knocked:stool', count: 47 }, { id: 'live:gas', count: 1 }]} />);
+  expect(html).toContain('Damage bill'); expect(html).toContain('47 stools'); expect(html).toContain('1 gas cylinder'); expect(html).toContain('$654');
+  expect(renderToStaticMarkup(<PostMatch {...props} damage={[]} />)).not.toContain('Damage bill'); expect(renderToStaticMarkup(<PostMatch {...props} />)).not.toContain('Damage bill');
+});

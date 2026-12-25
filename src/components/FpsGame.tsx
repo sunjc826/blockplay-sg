@@ -370,7 +370,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
       {touch && !hud.pilotEnabled && hud.arenaSelf?.alive !== false && (playing || physicalCrossing && hud.phase === 'loading') && <TouchControls hud={hud} engine={engine.current} mode={isArena || passiveBots ? 'arena' : 'range'} crossing={physicalCrossing && hud.phase === 'loading'} onMenu={() => engine.current?.pause()} />}
       {physicalCrossing && <FpsDistrictCrossing key={region} name={zone.name} phase={hud.phase} />}
       {postMatch && <PostMatch snapshot={hud.arena!} session={arenaOptions.session} match={arenaOptions.match!} accuracy={accuracy} navigation={matchNav}
-        earned={{ credits: hud.earned, xp: hud.earnedXp }} rating={hud.ratingChange ?? undefined} promotion={promoted ? `${insignia.promoted ? 'PROMOTED' : 'LEVEL UP'} · LV ${rank.level}` : undefined}
+        earned={{ credits: hud.earned, xp: hud.earnedXp }} rating={hud.ratingChange ?? undefined} damage={hud.damage} promotion={promoted ? `${insignia.promoted ? 'PROMOTED' : 'LEVEL UP'} · LV ${rank.level}` : undefined}
         onRematch={resetExercise} onNextMatch={onNextMatch && !streaming ? match => onNextMatch(match, { botCount: bots, composition: squad }) : undefined} />}
       {lineupDue && <MatchLineup snapshot={hud.arena!} selfId={arenaOptions!.session.id} onDone={() => setLineupSeen(lineupKey(hud.arena!))} />}
       {isArena && !postMatch && !deploying && !disconnected && hud.phase === 'ready' && hud.arena && <BotLobbyCards snapshot={hud.arena} selfId={arenaOptions.session.id} />}

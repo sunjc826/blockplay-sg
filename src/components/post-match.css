@@ -95,3 +95,10 @@
 .post-match-rating b.is-down { color: #e8907c; }
 .post-match-rating em { margin-left: 10px; font-style: normal; color: #ffe2a0; }
 .post-match-rating em + strong { display: inline-block; margin-left: 10px; padding: 2px 7px; border-radius: 4px; background: #f0ce8c; color: #1c2a20; }
+.post-match-bill { padding: 11px 12px 10px; border: 1px dashed #c8d3ae55; border-radius: 7px; background: #ffffff08; }
+.post-match-bill table { width: 100%; border-collapse: collapse; font: 12px/1.35 monospace; color: #d3dcc6; }
+.post-match-bill td, .post-match-bill th { padding: 3px 0; text-align: left; font-weight: 400; vertical-align: top; }
+.post-match-bill td + td, .post-match-bill th + td { padding-left: 12px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.post-match-bill tfoot th, .post-match-bill tfoot td { padding-top: 7px; border-top: 1px dashed #c8d3ae55; font-weight: 700; font-size: 14px; color: #f0ce8c; }
+.post-match-bill p { margin: 7px 0 0; font-size: 12px; color: #a7b89b; }
+.post-match-bill tbody tr:last-child td { padding-bottom: 8px; }
