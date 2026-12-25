@@ -472,3 +472,38 @@ it('changes free-for-all bots after loading without replacing players, and locks
     expect(runtime.configureBots(3, 'assault')).toBe(false);
   } finally { runtime.dispose(); }
 });
+
+it("shows a guest's skin to the host and the host's to the guest, on the gun each is holding", () => {
+  vi.useFakeTimers();
+  const [hostSession, guestSession] = localPair(), wearing = (skin: string) => { const profile = { ...createProfile(), rentals: { [skin]: 3_600_000 } }; profile.guns = profile.guns.map(gun => ({ ...gun, skin })); return profile; };
+  const held = () => { const point = () => new THREE.Vector3(), gun = { near: new THREE.BoxGeometry(), far: new THREE.BoxGeometry(), material: new THREE.MeshBasicMaterial(), at: point(), grip: point(), support: point(), muzzle: point() }; return gun; };
+  const asked = { host: new Set<string>(), guest: new Set<string>() }, guns = (seen: Set<string>) => ({ find: (variant: string, skin?: string) => { seen.add(`${variant}|${skin ?? ''}`); return held(); }, work: () => false, size: 0, far: () => false });
+  const scenes = [new THREE.Scene(), new THREE.Scene()], shared = { obstacles: [], botCount: 0 };
+  const host = createArenaRuntime({ ...shared, scene: scenes[0], session: hostSession, profile: wearing('skin-candy'), guns: guns(asked.host), });
+  const guest = createArenaRuntime({ ...shared, scene: scenes[1], session: guestSession, profile: wearing('skin-lightup'), guns: guns(asked.guest) });
+  try {
+    for (let i = 0; i < 6; i++) { guest.update(.05, input(-44, 68, true)); host.update(.05, input(-40, 68, true)); vi.advanceTimersByTime(60); }
+    const seen = guest.update(.05, input(-44, 68, true)).snapshot!; expect(validArenaSnapshot(structuredClone(seen))).toBe(true);
+    expect(seen.actors.find(a => a.id === 'host')).toMatchObject({ variant: 'sar-issued', skin: 'skin-candy' }); expect(seen.actors.find(a => a.id === 'guest')).toMatchObject({ skin: 'skin-lightup' });
+    expect([...asked.host]).toEqual(['sar-issued|skin-lightup']); expect([...asked.guest]).toEqual(['sar-issued|skin-candy']);
+    expect(scenes[0].getObjectByName('rig-held-gun')).toBeDefined();
+    // Nonsense in its place is refused, as it is for the variant.
+    const broken = structuredClone(seen); (broken.actors[0] as unknown as { skin: unknown }).skin = 7; expect(validArenaSnapshot(broken)).toBe(false);
+  } finally { guest.dispose(); host.dispose(); }
+});
+it('makes guns a step a frame, or all at once behind the loading screen, and leaves the plain one in hand until then', () => {
+  vi.useFakeTimers();
+  const point = () => new THREE.Vector3(), gun = { near: new THREE.BoxGeometry(), far: new THREE.BoxGeometry(), material: new THREE.MeshBasicMaterial(), at: point(), grip: point(), support: point(), muzzle: point() };
+  for (const loading of [false, true]) {
+    let steps = 0; const scene = new THREE.Scene(), added: number[] = [];
+    const runtime = createArenaRuntime({ scene, session: createSoloSession('Explorer'), obstacles: [], profile: createProfile(), botCount: 3, onFiguresAdded: () => added.push(steps),
+      guns: { find: () => steps >= 5 ? gun : undefined, work: () => ++steps < 5, get size() { return steps >= 5 ? 1 : 0; }, far: () => false } });
+    try {
+      if (loading) { expect([...runtime.armSteps()]).toHaveLength(4); expect(steps).toBe(5); }
+      runtime.update(.02, input()); expect(!!scene.getObjectByName('rig-held-gun')).toBe(loading);
+      for (let i = 0; i < 5; i++) runtime.update(.02, input()); expect(scene.getObjectByName('rig-held-gun')).toBeDefined();
+      // Its material is put through the same preparation as a new figure's before it is drawn.
+      if (!loading) expect(added).toContain(5);
+    } finally { runtime.dispose(); }
+  }
+});

@@ -130,6 +130,13 @@ export interface CharacterDrive {
   motion?: { clip: MotionClip; time: number; loop?: boolean; hands?: boolean } | null;
 }
 
+/** A gun shared by everyone holding it, and where on it the hands go, in the frame the rig carries a weapon in. */
+export interface HeldGun {
+  near: THREE.BufferGeometry; far: THREE.BufferGeometry; material: THREE.Material;
+  /** The model's origin; the palm on its grip and the one under its fore-end; the end of its barrel. */
+  at: THREE.Vector3; grip: THREE.Vector3; support: THREE.Vector3; muzzle: THREE.Vector3;
+}
+
 export interface CharacterRig {
   root: THREE.Group;
   body: THREE.Group;
@@ -156,6 +163,8 @@ export interface CharacterRig {
    */
   flinch(strength?: number, bearing?: number): void;
   setDown(down: boolean): void;
+  /** Puts a real gun in its hands in place of the plain one it was built with, or, given none, takes it back. Cheap to repeat. */
+  hold(gun: HeldGun | null, far?: boolean): void;
   readonly down: boolean;
   /** Seconds since setDown(true); 0 when standing. */
   readonly downTime: number;
@@ -185,6 +194,9 @@ const WEAPONS: Record<CharacterWeapon, { length: number; fore: number; muzzle: n
   marksman: { length: .46, fore: -.2, muzzle: -.86 },
   lmg: { length: .5, fore: -.2, muzzle: -.76 },
 };
+
+/** The palm on a plain gun's grip, in the gun's frame, and where each palm is in its own hand's. */
+const PLAIN_GRIP = new THREE.Vector3(0, -.035, .018), GRIP_PALM = new THREE.Vector3(-.026, -.085, -.004), FORE_PALM = new THREE.Vector3(.024, -.078, 0);
 
 const tmpMatrix = new THREE.Matrix4(), tmpQuat = new THREE.Quaternion(), tmpQuat2 = new THREE.Quaternion();
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3(), tmpD = new THREE.Vector3();
@@ -1093,6 +1105,9 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   // barrel points down -z.
   let weapon: THREE.Group | null = null, muzzle: THREE.Object3D | null = null;
   let grip: THREE.Object3D | null = null, fore: THREE.Object3D | null = null;
+  /** The real gun in its hands, if any, and the mesh that draws it. */
+  let held: HeldGun | null = null, carried: THREE.Mesh | null = null;
+  const plainFore = new THREE.Vector3(), plainMuzzle = new THREE.Vector3();
   if (look.weapon) {
     const spec = WEAPONS[look.weapon], dark = '#1d2326', furniture = look.weapon === 'marksman' ? '#5a5240' : '#2c3330';
     weapon = new THREE.Group(); weapon.name = 'rig-weapon'; chest.add(weapon);
@@ -1121,9 +1136,10 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
     const hold = (palmAt: THREE.Vector3, palm: THREE.Vector3, turn: THREE.Quaternion) => {
       const wrist = new THREE.Object3D(); wrist.quaternion.copy(turn); wrist.position.copy(palmAt).sub(palm.applyQuaternion(turn)); weapon!.add(wrist); return wrist;
     };
-    grip = hold(new THREE.Vector3(0, -.035, .018), new THREE.Vector3(-.026, -.085, -.004), new THREE.Quaternion().setFromAxisAngle(X_AXIS, 1.2));
+    grip = hold(PLAIN_GRIP, GRIP_PALM.clone(), new THREE.Quaternion().setFromAxisAngle(X_AXIS, 1.2));
     const fingers = new THREE.Vector3(.62, -.12, -.78).normalize(), palmUp = new THREE.Vector3(.1, 1, 0).addScaledVector(fingers, -fingers.dot(new THREE.Vector3(.1, 1, 0))).normalize(), down = fingers.clone().negate();
-    fore = hold(new THREE.Vector3(-.004, .006, spec.fore - .045), new THREE.Vector3(.024, -.078, 0), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palmUp, down, new THREE.Vector3().crossVectors(palmUp, down))));
+    plainFore.set(-.004, .006, spec.fore - .045); plainMuzzle.set(0, .05, spec.muzzle);
+    fore = hold(plainFore, FORE_PALM.clone(), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(palmUp, down, new THREE.Vector3().crossVectors(palmUp, down))));
     muzzle = new THREE.Object3D(); muzzle.name = 'rig-muzzle'; muzzle.position.set(0, .05, spec.muzzle); weapon.add(muzzle);
   }
 
@@ -1716,6 +1732,23 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       flinchX = known ? -Math.sin(bearing!) : 0; flinchZ = known ? Math.cos(bearing!) : 1;
       // The shoulder on the hit's side goes back; dead ahead or behind, either one.
       flinchSide = Math.abs(flinchX) > .25 ? Math.sign(flinchX) : Math.random() < .5 ? -1 : 1;
+    },
+    hold(gun: HeldGun | null, far = false) {
+      if (!weapon || !grip || !fore || !muzzle) return;
+      const wanted = gun && (far ? gun.far : gun.near);
+      if (gun !== held) {
+        held = gun; const plain = weapon.children.find(child => child instanceof THREE.Mesh && child !== carried) as THREE.Mesh | undefined;
+        if (plain) plain.visible = !gun;
+        grip.position.copy(gun?.grip ?? PLAIN_GRIP).sub(tmpA.copy(GRIP_PALM).applyQuaternion(grip.quaternion));
+        fore.position.copy(gun?.support ?? plainFore).sub(tmpA.copy(FORE_PALM).applyQuaternion(fore.quaternion));
+        muzzle.position.copy(gun?.muzzle ?? plainMuzzle);
+        if (gun) {
+          if (!carried) { carried = new THREE.Mesh(gun.near, gun.material); carried.name = 'rig-held-gun'; carried.raycast = noRaycast; carried.userData.figureSkin = true; carried.userData.heat = 'none'; carried.castShadow = !!plain?.castShadow; carried.receiveShadow = !!plain?.receiveShadow; weapon.add(carried); }
+          carried.material = gun.material; carried.position.copy(gun.at);
+        }
+        if (carried) carried.visible = !!gun;
+      }
+      if (carried && wanted && carried.geometry !== wanted) carried.geometry = wanted;
     },
     setDown(next: boolean) { if (next === down) return; down = next; downTime = 0; waterBlind = waterMist = waterTime = 0; lastWater = undefined; if (!next) { crouch = 0; prone = 0; } },
     get down() { return down; },

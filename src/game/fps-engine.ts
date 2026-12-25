@@ -182,7 +182,10 @@ import { MINIMAP_SIGHT_SECONDS, minimapMarkers, minimapSightings, type MinimapCl
 import type { VehicleKind } from './vehicle-rules';
 import { VEHICLE_COMBAT, type VehicleDamageStage } from './vehicle-combat';
 import { dressCarriedWeapon } from './armory-visuals';
+import { createFigureGuns } from './figure-guns';
+import { createMuzzleParticles } from './muzzle-particles';
 import { createArenaRuntime, FIGURE_POSE, standInFigures, standInFigureSteps, type FigurePose } from './arena-runtime';
+import { DEFAULT_VARIANTS } from './weapon-family-ids';
 import type { ArenaActor, ArenaBark, ArenaEnvironment, ArenaHeat, ArenaSnapshot, ArenaVitals } from './arena-rules';
 import { CALLOUT_COOLDOWN, CALLOUT_PAGES, getPlayerCallout, wheelSlot } from './player-callouts';
 import { BARK_RANGE } from './npc-barks';
@@ -800,6 +803,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let supplyUse: (SupplyUse & { name: string; id: string; fromBelt: boolean; apply: () => boolean }) | null = null;
   let supplyGate = armReloadGate(false, false);
   const loader = new GLTFLoader(), templates: THREE.Group[] = [], weapons: THREE.Group[] = [];
+  /** The guns other people carry, made from models nothing has dressed, and what flies out of them when they fire. */
+  const bareGuns: (THREE.Group | null)[] = [], figureGuns = createFigureGuns(family => {
+    if (family > 1 && !bareGuns[family]) { const model = buildServiceWeapon(FPS_WEAPONS[family].id); if (model) { templates.push(model); bareGuns[family] = model; } }
+    return bareGuns[family];
+  });
+  const othersShots = createMuzzleParticles(world.scene, { world: true, most: 260 });
   const handling: ReturnType<typeof createWeaponHandling>[] = [], emptyReload = specs.map(() => false);
   let aimProgress = 0, previousReloadRemaining = 1;
   let lastBoltShot = -1, lastBoltCase = -1, boltSoundStage = 0;
@@ -4446,13 +4455,26 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** Generous enough that a figure's limbs and shadow are posed before they reach the edge of the view. */
   const FIGURE_VIEW_MARGIN = 2.5;
   const figureFrustum = new THREE.Frustum(), figureView = new THREE.Matrix4(), figureSphere = new THREE.Sphere(new THREE.Vector3(), FIGURE_VIEW_MARGIN);
-  let figureFullPose = FIGURE_FULL_POSE_DISTANCE ** 2;
+  /** Past this, at no magnification, what the light gun leaves out is smaller than a pixel. */
+  const FIGURE_GUN_DISTANCE = 14;
+  let figureFullPose = FIGURE_FULL_POSE_DISTANCE ** 2, figureGunNear = FIGURE_GUN_DISTANCE ** 2;
   /** Reads the camera as last drawn: the margin covers a frame's turn. */
   function aimFigureDetail() {
     figureFrustum.setFromProjectionMatrix(figureView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const sight = weapons[hud.weapon] && cant <= .5 ? getWeaponSight(weapons[hud.weapon]) : undefined;
     const zoom = 1 + Math.max(0, (sight?.magnification ?? 1) - 1) * aimProgress;
-    figureFullPose = (FIGURE_FULL_POSE_DISTANCE / zoom) ** 2;
+    figureFullPose = (FIGURE_FULL_POSE_DISTANCE / zoom) ** 2; figureGunNear = (FIGURE_GUN_DISTANCE / zoom) ** 2;
+  }
+  const shotAt = new THREE.Vector3(), muzzleRight = new THREE.Vector3(), muzzleUp = new THREE.Vector3(), muzzleAhead = new THREE.Vector3(), STILL = { x: 0, y: 0, z: 0 }, othersStyles = new Map<string, EffectStyle>();
+  /** Somebody else's shot: fewer pieces the further off it is, and larger ones, so that it can still be seen down a street. */
+  function drawOthersShot(muzzle: THREE.Object3D, actor: ArenaActor) {
+    muzzle.updateWorldMatrix(true, false); muzzle.matrixWorld.extractBasis(muzzleRight, muzzleUp, muzzleAhead); muzzleAhead.negate(); shotAt.setFromMatrixPosition(muzzle.matrixWorld);
+    const away = camera.position.distanceTo(shotAt), variant = actor.variant ?? DEFAULT_VARIANTS[actor.weapon], key = `${variant}|${actor.skin ?? ''}`;
+    let style = othersStyles.get(key); if (!style) { style = resolveEffectStyle({ variant, skin: actor.skin }); othersStyles.set(key, style); }
+    if (away > 220 || figureDetail(shotAt) === FIGURE_POSE.none) return true;
+    othersShots.emit({ at: shotAt, right: muzzleRight, up: muzzleUp, ahead: muzzleAhead, carry: STILL, power: 1.1, size: style.flare.size, shape: away < 45 ? style.flare.shape : undefined, aimed: 0,
+      reduced: !!getEnvironmentSettings().reducedEffects, tint: othersShots.tint(style), share: away < 12 ? .7 : away < 40 ? .45 : .25, swell: Math.min(2.6, Math.max(1, away / 32)) });
+    return true;
   }
   function figureDetail(at: THREE.Vector3): FigurePose {
     figureSphere.center.set(at.x, at.y + 1, at.z);
@@ -5606,6 +5628,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       brassFloor = ground ? ground.point.y : 0;
     }
     // A hair proud of the deck, so a case lies on it rather than in it.
+    othersShots.update(dt, camera);
     effects.update(realDt, camera, brassFloor + .004, particleFloor);
     for (const landing of effects.landings) casingAudio.land(landing, landing.speed, camera.position.distanceTo(landing), panTo(landing), brassSurface(landing));
     impactAudio.update(); bulletFlybys.update(); casingAudio.update();
@@ -6130,6 +6153,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     performance.mark('blockplay-load:models');
     // Before the hands dress these two: the rack copies them undressed.
     if (matchDrops) markers = createExpeditionMarkers(world.scene, null, hud.fieldLoot, []);
+    bareGuns[0] = loaded[0].clone(true); bareGuns[1] = loaded[1].clone(true);
     // The two loaded weapons, for when one is left on the ground: the markers build every other platform themselves.
     markers?.lendPlatform(0, loaded[0].clone(true)); markers?.lendPlatform(1, loaded[1].clone(true));
     if (rangeArmory) { const guns = rangeArmory.fillSteps([loaded[0], loaded[1]]); if (standby) await standby.run(guns); else takeAllSteps(guns); if (disposed) return; }
@@ -6234,7 +6258,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       reportSimulationThread(remote ? remote.stats : options.arena.session.role === 'guest' ? undefined : 'main');
       // Development probe: the drawn scene's answer to cover rays, to compare with the worker's (`blockplaySimCover`).
       if (import.meta.env.DEV) (globalThis as { blockplayMainCover?: unknown }).blockplayMainCover = (rays: Parameters<typeof facilityCover.probe>[0]) => ({ elapsed: hud.elapsed, ...facilityCover.probe(rays) });
-      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, figuresPerFrame: standby ? 2 : undefined, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, vehicles: arenaVehicles, stock: stores?.models });
+      arenaRuntime = createArenaRuntime({ scene: world.scene, obstacles: world.obstacles, ...options.arena, remote, figuresPerFrame: standby ? 2 : undefined, reducedEffects: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, onFiguresAdded: patchMaterials, figureDetail, onShot: drawOthersShot, guns: { find: figureGuns.find, work: figureGuns.work, get size() { return figureGuns.size; }, far: at => camera.position.distanceToSquared(at) > figureGunNear }, vehicles: arenaVehicles, stock: stores?.models });
+      if (standby) await standby.run(arenaRuntime.armSteps()); else takeAllSteps(arenaRuntime.armSteps());
+      if (disposed) return;
       if (expedition) arenaRuntime.setFieldSupplies(supplies);
       if (onRange) { arenaRuntime.wearRange(equipment, supplies); if (checkpoint) arenaRuntime.setVitals(checkpoint); }
       canvas.dataset.navigationGraph = JSON.stringify(arenaRuntime.navigationGraphStatus());
@@ -6418,7 +6444,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       maidModel?.dispose(); yield 'put away';
       vision.dispose(); lens.dispose(); frameBlur.dispose(); overview.dispose(); yield 'put away';
       wetView.dispose();merlionVisuals.dispose(); yield 'put away';
-      void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); yield 'put away'; if (onScreen) reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); yield 'put away'; undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); yield 'put away'; nightLights.dispose(); yield 'put away'; atmosphere.dispose(); yield 'put away'; playerBody.dispose(); yield 'put away'; world.dispose(); yield 'put away';
+      void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); figureGuns.dispose(); othersShots.dispose(); yield 'put away'; if (onScreen) reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); yield 'put away'; undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); yield 'put away'; nightLights.dispose(); yield 'put away'; atmosphere.dispose(); yield 'put away'; playerBody.dispose(); yield 'put away'; world.dispose(); yield 'put away';
       proxyVisuals.dispose();
       stageView?.dispose();
       healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();

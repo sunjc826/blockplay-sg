@@ -23248,6 +23248,15 @@ a crown shows through the gaps there as it does to the eye.
 - Four weapon skins and two vehicle wraps (`festive-patterns.ts`; docs/ARMORY.md). The owner asked for looks only: skins and stats
   stay separate, nothing about how equipment is owned or rented changed, and there is no season to the shop, so they stay on sale.
 - The owner found the muzzle flash ugly (flat sprites that only changed size), so every gun's is now particles (`muzzle-particles.ts`).
-  A skin can add its own shapes, spent case, tracer and magazine rounds; each is optional, at the owner's wish. First person only: other
-  players' flash in `arena-runtime` is still a plain glowing box.
+  A skin can add its own shapes, spent case, tracer and magazine rounds; each is optional, at the owner's wish.
 - A new skin or wrap needs its pictures in `public/images/armory` (`scripts/armory-thumbnails.mjs --items=...`), one for each gun or vehicle.
+
+## 2026-12-26: other people's guns and skins
+
+- Other players and bots are seen holding the gun they really have, in its skin, and firing with the particle flash
+  (`figure-guns.ts`, `weapon-hands.ts`; docs/ARMORY.md). The owner asked for the full version, done cheaply.
+- In a bot match at Orchard Emerald, old and new guns drew at the same speed, with up to 5% more triangles. Making a gun used to stall one frame
+  for 8 to 43 ms; in steps the longest was 7.4 ms, on a busy machine.
+- Other people's spent cases are left out. A bright skin makes its owner easier to spot.
+- A second camera drawn from the page shows people outside the player's view with their bodies away from their gear. It is only the
+  camera: bodies are not re-posed off screen, and are right from the first frame they come into view.

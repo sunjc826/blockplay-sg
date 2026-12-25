@@ -45,7 +45,9 @@ import { validLiveProps } from './live-props';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { createVerticalMovement } from './vertical-movement';
 import { STOCK_SIZE, type StockModels } from './stock-models';
-import { createCharacterRig, hashString, type CharacterCarry, type CharacterDrive, type CharacterLook, type CharacterRig } from './character-rig';
+import { createCharacterRig, hashString, type CharacterCarry, type CharacterDrive, type CharacterLook, type CharacterRig, type HeldGun } from './character-rig';
+import { DEFAULT_VARIANTS } from './weapon-family-ids';
+import type { FigureGuns } from './figure-guns';
 import { arenaCharacterLook, arenaRoleColor } from './character-looks';
 import { figureTemplateOrLoad, preloadFigureModels } from './character-models';
 import { OVERKILL_FROM, OVERKILL_LIMIT, overkillThrow, overkillTier } from './overkill';
@@ -94,6 +96,10 @@ export interface ArenaRuntimeOptions {
    * run). Without it, every figure is posed every frame.
    */
   figureDetail?: (at: THREE.Vector3) => FigurePose;
+  /** The real guns figures are given to hold; without it they keep the plain one they are built with. */
+  guns?: Pick<FigureGuns, 'find' | 'work' | 'size'> & { far(at: THREE.Vector3): boolean };
+  /** Somebody else fired: `muzzle` is the end of their barrel, posed. Whoever draws it answers true, and the plain flash stays off. */
+  onShot?: (muzzle: THREE.Object3D, actor: ArenaActor) => boolean;
   /** What there is to carry in Stock take, for the figures carrying it. */
   stock?: StockModels;
   scene: THREE.Scene; obstacles: readonly Obstacle[]; session: LanSession;
@@ -203,7 +209,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
       (actor.reinforceIn !== undefined && !(Number.isInteger(actor.reinforceIn) && (actor.reinforceIn as number) > 0 && (actor.reinforceIn as number) <= 600)) ||
       (actor.knife !== undefined && actor.knife !== true) || (actor.stabs !== undefined && !(object(actor.stabs) && Number.isSafeInteger(actor.stabs.count) && (actor.stabs.count as number) > 0 && (actor.stabs.back === undefined || actor.stabs.back === true))) ||
       (actor.jolt !== undefined && !(object(actor.jolt) && finite(actor.jolt.x) && finite(actor.jolt.z) && finite(actor.jolt.serial) && finite(actor.jolt.strength) && actor.jolt.strength > 0 && actor.jolt.strength <= 1)) ||
-      (actor.hurtFrom !== undefined && !(object(actor.hurtFrom) && finite(actor.hurtFrom.x) && finite(actor.hurtFrom.z) && finite(actor.hurtFrom.serial) && (actor.hurtFrom.blast === undefined || actor.hurtFrom.blast === true) && (actor.hurtFrom.by === undefined || typeof actor.hurtFrom.by === 'string' && actor.hurtFrom.by.length <= 100) && (actor.hurtFrom.cause === undefined || typeof actor.hurtFrom.cause === 'string' && actor.hurtFrom.cause.length <= 80))) || (actor.variant !== undefined && (typeof actor.variant !== 'string' || actor.variant.length > 40)) || !validWeaponIndex(actor.weapon) || typeof actor.alive !== 'boolean' || typeof actor.bot !== 'boolean' || typeof actor.faction !== 'string' || !getArenaFaction(actor.faction) || typeof actor.role !== 'string' || actor.role.length > 32 ||
+      (actor.hurtFrom !== undefined && !(object(actor.hurtFrom) && finite(actor.hurtFrom.x) && finite(actor.hurtFrom.z) && finite(actor.hurtFrom.serial) && (actor.hurtFrom.blast === undefined || actor.hurtFrom.blast === true) && (actor.hurtFrom.by === undefined || typeof actor.hurtFrom.by === 'string' && actor.hurtFrom.by.length <= 100) && (actor.hurtFrom.cause === undefined || typeof actor.hurtFrom.cause === 'string' && actor.hurtFrom.cause.length <= 80))) || (actor.variant !== undefined && (typeof actor.variant !== 'string' || actor.variant.length > 40)) || (actor.skin !== undefined && (typeof actor.skin !== 'string' || actor.skin.length > 40)) || !validWeaponIndex(actor.weapon) || typeof actor.alive !== 'boolean' || typeof actor.bot !== 'boolean' || typeof actor.faction !== 'string' || !getArenaFaction(actor.faction) || typeof actor.role !== 'string' || actor.role.length > 32 ||
       (actor.x as number) < (actor.transport ? -5000 : environment?.bounds.minX ?? -500) || (actor.x as number) > (actor.transport ? 5000 : environment?.bounds.maxX ?? 500) ||
       (actor.z as number) < (actor.transport ? -5000 : environment?.bounds.minZ ?? -500) || (actor.z as number) > (actor.transport ? 5000 : environment?.bounds.maxZ ?? 500) || (actor.y as number) < 0 || (actor.y as number) > (actor.transport ? 405 : 124) ||
       (actor.health as number) < 0 || (actor.health as number) > 300 || (actor.armor as number) < 0 || (actor.armor as number) > 150) return false;
@@ -344,6 +350,8 @@ interface Avatar {
   look: CharacterLook;
   /** How this death is being shown (overkill): in the air while `velocity` is set, and nothing left to draw once `gone`. */
   death: { velocity: THREE.Vector3 | null; thrown: boolean; gone: boolean } | null;
+  /** What it was last given to hold, and whether it has fired since it was last posed. */
+  gun?: { key: string; held: HeldGun | null }; fired?: boolean;
   rig: CharacterRig; root: THREE.Group; health: THREE.Sprite; label: THREE.Sprite | null; muzzle: THREE.Mesh | null;
   /** A rooftop sniper's scope catching the light while they aim. */
   glint: THREE.Sprite | null;
@@ -624,6 +632,18 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   // Bodies whose owners have respawned, oldest first, and a second figure for each actor who has died: built while they
   // are down, so that getting up costs nothing.
   const bodies: { id: string; avatar: Avatar }[] = [], spares = new Map<string, Avatar>();
+  /** Whoever takes up a gun that is still being made is seen with the last one, or the plain one, for the few frames until it is done. */
+  function armFigure(avatar: Avatar, actor: ArenaActor) {
+    const variant = actor.variant ?? DEFAULT_VARIANTS[actor.weapon], key = `${variant}|${actor.skin ?? ''}`;
+    if (avatar.gun?.key !== key) { const held = options.guns!.find(variant, actor.skin); if (held !== undefined) avatar.gun = { key, held }; }
+    if (avatar.gun) avatar.rig.hold(avatar.gun.held, options.guns!.far(avatar.root.position));
+  }
+  /** Makes the guns of everyone already here, for the loading screen to do before they are seen. */
+  function* armSteps(): Steps {
+    if (!options.guns) return;
+    for (const actor of snapshot?.actors ?? []) if (actor.id !== session.id) options.guns.find(actor.variant ?? DEFAULT_VARIANTS[actor.weapon], actor.skin);
+    while (options.guns.work()) yield;
+  }
   const discard = (avatar: Avatar) => { scene.remove(avatar.root); avatar.resources.forEach(resource => resource.dispose()); };
   /** Leaves this figure lying where it is. The oldest makes room. */
   function leaveBody(id: string, avatar: Avatar) {
@@ -903,7 +923,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     avatar.pitch += (actor.pitch - avatar.pitch) * (respawned || !authority ? 1 : 1 - Math.exp(-14 * dt));
     const cos = Math.cos(avatar.yaw), sin = Math.sin(avatar.yaw);
     local.x = avatar.velocity.x * cos - avatar.velocity.z * sin; local.z = avatar.velocity.x * sin + avatar.velocity.z * cos;
-    if (actor.shots > avatar.shots) { avatar.flash = 0.085; avatar.fireTimer = 1.6; rig.fire(); }
+    if (actor.shots > avatar.shots) { avatar.fired = true; avatar.fireTimer = 1.6; rig.fire(); }
     if ((actor.stabs?.count ?? 0) > avatar.stabs) rig.stab(actor.stabs!.back); avatar.stabs = actor.stabs?.count ?? 0;
     // Plates count: a round the armour takes still rocks whoever wears it. Gas and other small ticks do not.
     const vitals = actor.health + actor.armor, hurt = actor.hurtFrom, fresh = !!hurt && hurt.serial !== avatar.lastHurt;
@@ -938,6 +958,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       avatar.load = actor.carrying && options.stock ? { kind: actor.carrying, mesh: loadUp(rig, avatar.look, options.stock, actor.carrying) } : null;
     }
     const laden = isHeavy(actor.carrying);
+    if (options.guns && rig.weapon?.visible) armFigure(avatar, actor);
     // Off screen, or far enough to be a few pixels tall, the pose is skipped or halved. The root still moves every frame.
     const detail = options.figureDetail?.(root.position) ?? FIGURE_POSE.full;
     avatar.unposed += dt;
@@ -965,6 +986,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       avatar.unposed = 0;
     }
     avatar.health.scale.x = Math.max(0.01, 0.75 * actor.health / avatar.maxHealth);
+    if (avatar.fired) { avatar.fired = false; if (actor.alive && rig.muzzle && rig.weapon?.visible && !options.onShot?.(rig.muzzle, actor)) avatar.flash = .085; }
     if (avatar.muzzle) avatar.muzzle.visible = avatar.flash > 0 && actor.alive && !!rig.weapon?.visible;
     if (avatar.glint) {
       // A flicker, not a lamp: bright enough to find on a skyline, brief enough to miss.
@@ -1003,7 +1025,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     // The player has no figure of their own, except the body the death camera looks at. Loading in dead has none.
     ownCorpse = !!self && !self.alive && (ownCorpse || selfWasAlive); selfWasAlive = !!self?.alive;
     if (!ownCorpse) ownCorpseShown = false;
-    let figuresAdded = false;
+    let figuresAdded = false; const gunsBefore = options.guns?.size; options.guns?.work();
     const figures = !options.reducedEffects?.();
     let figuresLeft = options.figuresPerFrame ?? Infinity, shownActors = snapshot?.actors ?? [];
     if (self && shownActors.filter(actor => !avatars.has(actor.id)).length > figuresLeft) {
@@ -1045,7 +1067,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     for (const [id, model] of remoteHorses) if (!snapshot?.actors.some(a => a.id === id && a.horse)) {
       model.root.removeFromParent(); disposeModel(model.root); remoteHorses.delete(id);
     }
-    if (figuresAdded) options.onFiguresAdded?.();
+    if (figuresAdded || options.guns?.size !== gunsBefore) options.onFiguresAdded?.();
     const listener = self ?? (validArenaInput(input) ? { ...input, bot: false, faction: 'armed-forces' } : null), now = performance.now();
     for (const said of pendingBarks) {
       const speaker = snapshot?.actors.find(actor => actor.id === said.actor), avatar = avatars.get(said.actor);
@@ -1303,6 +1325,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     }
   }
   return {
+    armSteps,
     placePlayer, wearRange, endRangeDrill, setRangeDrill, stationVehicle,
     navigationGraphStatus: () => simulation?.navigationGraphStatus() ?? null,
     /**

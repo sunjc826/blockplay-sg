@@ -1,6 +1,7 @@
 import { FPS_WEAPONS, reloadLength } from './fps-rules';
 import { namedObject } from './named-object';
 import * as THREE from 'three';
+import { weaponHands } from './weapon-hands';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { boltCycleMotion, cockingHandRelease, handleSide, magazineThrow, pistolMagazineFlick, readyClock, reloadMotion, readyMotion, smoothStep, type ReloadStyle } from './fps-weapon-motion';
 import { createPouchReload, localBounds, type PouchReloadSource } from './fps-pouch-reload';
@@ -70,17 +71,10 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   });
   const right = hand(false), left = hand(true);
   curlFingers(right); curlFingers(left);
-  right.position.set(.028, index ? -.015 : -.029, index ? .17 : .01); right.rotation.set(-.20, .12, -.12);
-  const support = new THREE.Vector3(-.033, index ? .072 : .085, index ? -.205 : -.16);
-  const magazineGrip = new THREE.Vector3(-.033, index ? -.014 : -.050, index ? .008 : .245);
-  const magazine = model.getObjectByName(`${FPS_WEAPONS[index].id}__magazine`);
-  if (index === 2) { right.position.set(.026, .11, .075); support.set(-.032, .1, .06); magazineGrip.set(-.025, .075, .09); }
-  if (index === 3) { right.position.set(.03, .055, .15); support.set(-.04, .125, -.25); magazineGrip.set(-.12, .07, .015); }
-  if (index === 4) { right.position.set(.115, .1, .23); support.set(-.115, .1, .23); magazineGrip.set(-.15, .12, -.03); }
-  const id = FPS_WEAPONS[index].id, enemy = isEnemyWeaponId(id) ? ENEMY_WEAPON_LAYOUT[id] : undefined;
-  if (enemy) { right.position.fromArray(enemy.hands.right); support.fromArray(enemy.hands.support); magazineGrip.fromArray(enemy.hands.magazine); }
-  const hands = model.userData.weaponHands ?? model.userData.proxyHands;
-  if (hands) { right.position.fromArray(hands.right); support.fromArray(hands.support); magazineGrip.fromArray(hands.magazine); }
+  const id = FPS_WEAPONS[index].id, { right: gripAt, support, magazine: magazineGrip } = weaponHands(index, model);
+  const enemy = isEnemyWeaponId(id) ? ENEMY_WEAPON_LAYOUT[id] : undefined;
+  right.position.copy(gripAt); right.rotation.set(-.20, .12, -.12);
+  const magazine = model.getObjectByName(`${id}__magazine`);
   const pistol = id === 'p30-inspired';
   // Palm spans the slide: finger rows run along its length and curl down its
   // right side; the thumb closes on the left. Local -Z is the palm underside.

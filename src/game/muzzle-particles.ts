@@ -9,6 +9,7 @@ import { flashPixels } from './festive-flash';
  */
 export const MAX_BURST = 180;
 export type BurstKind = 'flame' | 'spark' | 'smoke' | 'shape';
+const SHAPES: readonly FlareShape[] = ['snowflake', 'peppermint', 'bow', 'star'];
 const KIND: Record<BurstKind, number> = { flame: 0, spark: 1, smoke: 2, shape: 3 };
 export interface BurstParticle {
   kind: BurstKind; age: number; life: number; seed: number;
@@ -18,6 +19,8 @@ export interface BurstParticle {
   /** Metres across at birth and at death. */
   from: number; to: number;
   turn: number; spin: number; tumble: number; alpha: number;
+  /** Which of the pool's colours it is drawn in, and which picture a shape is. */
+  tint: number; cell: number;
 }
 /** How each skin's shapes leave: how many, how wide in metres, and how they come down. */
 export const SHAPE_MOTION: Readonly<Record<FlareShape, { count: number; size: number; speed: number; drag: number; fall: number; life: number; tumble: number; spin: number }>> = {
@@ -33,28 +36,32 @@ export interface BurstShot {
   power: number; size: number; shape?: FlareShape;
   /** 0 from the hip, 1 with the muzzle in the middle of the view. */
   aimed: number; reduced: boolean;
+  /** Which of the pool's colours to use, the share of the usual number of pieces, and how much larger each is drawn: for shots seen from across a street. */
+  tint?: number; share?: number; swell?: number;
 }
+/** How many weapons' colours a pool can show at once. */
+export const TINTS = 8;
 
 /** Adds one shot's particles, dropping the oldest when the pool is full. */
-export function emitBurst(pool: BurstParticle[], shot: BurstShot, random: () => number = Math.random) {
-  const { at, right, up, ahead, carry, aimed } = shot, open = Math.min(1.3, shot.size), scale = Math.sqrt(open) * Math.min(1.35, .75 + .3 * shot.power), few = shot.reduced ? .5 : 1;
+export function emitBurst(pool: BurstParticle[], shot: BurstShot, random: () => number = Math.random, most = MAX_BURST) {
+  const { at, right, up, ahead, carry, aimed } = shot, open = Math.min(1.3, shot.size), scale = Math.sqrt(open) * Math.min(1.35, .75 + .3 * shot.power), few = (shot.reduced ? .5 : 1) * (shot.share ?? 1), swell = shot.swell ?? 1, tint = shot.tint ?? 0, cell = shot.shape ? SHAPES.indexOf(shot.shape) : 0;
   const span = (lo: number, hi: number) => lo + (hi - lo) * random();
   const add = (kind: BurstKind, angle: number, out: number, along: number, p: Pick<BurstParticle, 'life' | 'drag' | 'fall' | 'from' | 'to' | 'alpha'> & Partial<BurstParticle>) => {
-    if (pool.length >= MAX_BURST) pool.shift();
+    if (pool.length >= most) pool.shift();
     const c = Math.cos(angle) * out, s = Math.sin(angle) * out;
     pool.push({ kind, age: 0, seed: random(), x: at.x + ahead.x * .015, y: at.y + ahead.y * .015, z: at.z + ahead.z * .015,
       vx: right.x * c + up.x * s + ahead.x * along + carry.x, vy: right.y * c + up.y * s + ahead.y * along + carry.y, vz: right.z * c + up.z * s + ahead.z * along + carry.z,
-      turn: random() * Math.PI * 2, spin: 0, tumble: 0, ...p });
+      turn: random() * Math.PI * 2, spin: 0, tumble: 0, tint, cell, ...p, from: p.from * swell, to: p.to * swell });
   };
   // Aimed, the fire is in front of what is being shot at: there is less of it, and it is thinner.
   const clear = 1 - .6 * aimed;
   // A jet down the bore, and tongues out of the sides that never sit at the same angles twice.
-  const jets = Math.max(1, Math.round((shot.reduced ? 3 : 6) * open)), tongues = Math.max(1, Math.round((5 + Math.floor(random() * 4)) * open * few)), roll = random() * Math.PI * 2;
+  const jets = Math.max(1, Math.round((shot.reduced ? 3 : 6) * open * (shot.share ?? 1))), tongues = Math.max(1, Math.round((5 + Math.floor(random() * 4)) * open * few)), roll = random() * Math.PI * 2;
   for (let i = 0; i < jets; i++) add('flame', random() * Math.PI * 2, span(0, .9) * scale, span(2.5, 9) * scale, { life: span(.06, .125), drag: 17, fall: -.6, from: .09 * scale, to: span(.17, .27) * scale, alpha: .95 * clear });
   for (let i = 0; i < tongues; i++) add('flame', roll + (i + span(-.3, .3)) * Math.PI * 2 / tongues, span(1.8, 5) * scale, span(.4, 2.4) * scale, { life: span(.05, .12), drag: 16, fall: -.8, from: .07 * scale, to: span(.12, .22) * scale, alpha: .9 * clear });
   const sparks = Math.round((5 + random() * 6) * open * few * (1 - .4 * aimed));
   for (let i = 0; i < sparks; i++) add('spark', random() * Math.PI * 2, Math.pow(random(), .7) * 5.5, span(1.5, 9), { life: span(.09, .3), drag: 4.5, fall: 7, from: span(.004, .008), to: .002, alpha: 1 });
-  if (!shot.reduced && aimed < .5) add('smoke', random() * Math.PI * 2, span(.1, .5), span(.6, 1.6), { life: span(.3, .5), drag: 5, fall: -.5, from: .05 * scale, to: span(.2, .3) * scale, alpha: .13, spin: span(-1, 1) });
+  if (!shot.reduced && aimed < .5 && few > .5) add('smoke', random() * Math.PI * 2, span(.1, .5), span(.6, 1.6), { life: span(.3, .5), drag: 5, fall: -.5, from: .05 * scale, to: span(.2, .3) * scale, alpha: .13, spin: span(-1, 1) });
   if (!shot.shape) return;
   const m = SHAPE_MOTION[shot.shape], count = Math.max(1, Math.round(m.count * Math.min(1, open) * few * (1 - .5 * aimed))), start = random() * Math.PI * 2;
   // Thrown clear of the line of sight rather than along it.
@@ -77,7 +84,7 @@ export function advanceBurst(pool: BurstParticle[], dt: number) {
 /** How wide a particle is, `t` of the way through its life. Flames and shapes are thrown open and then only creep. */
 export const burstWidth = (p: Pick<BurstParticle, 'from' | 'to'>, t: number) => p.from + (p.to - p.from) * (1 - (1 - t) ** 3);
 
-const CELL = 64, SHAPES: readonly FlareShape[] = ['snowflake', 'peppermint', 'bow', 'star'];
+const CELL = 64;
 function shapeAtlas() {
   const data = new Uint8Array(CELL * SHAPES.length * CELL * 4);
   SHAPES.forEach((shape, n) => { const cell = flashPixels(shape, CELL); for (let y = 0; y < CELL; y++) data.set(cell.subarray(y * CELL * 4, (y + 1) * CELL * 4), (y * SHAPES.length + n) * CELL * 4); });
@@ -86,21 +93,31 @@ function shapeAtlas() {
   return texture;
 }
 const vertexShader = `attribute vec3 centre; attribute vec4 lay; attribute vec4 look;
-varying vec2 vAt; varying vec4 vLook;
+uniform vec3 core[TINTS], star[TINTS], cone[TINTS], hot[TINTS], smoke[TINTS];
+varying vec2 vAt; varying vec4 vLook; varying float vCell; varying vec3 vCore, vStar, vCone, vHot, vSmoke;
 void main() {
   // lay: the long axis on screen, then half the width and half the length.
   vec2 p = position.xy, along = lay.xy, across = vec2(-along.y, along.x);
-  vAt = p; vLook = look;
-  vec4 view = viewMatrix * vec4(centre, 1.0); view.xy += across * p.x * lay.z + along * p.y * lay.w;
+  // look.x packs three things: the kind, then the picture, then the colours.
+  float code = look.x; int tint = int(floor(code / 16.0 + .01)); code -= float(tint) * 16.0; vCell = floor(code / 4.0 + .01); code -= vCell * 4.0;
+  vCore = core[tint]; vStar = star[tint]; vCone = cone[tint]; vHot = hot[tint]; vSmoke = smoke[tint];
+  vAt = p; vLook = vec4(code, look.yzw);
+  #ifdef IN_WORLD
+  vec4 view = vec4(centre, 1.0);
+  #else
+  vec4 view = viewMatrix * vec4(centre, 1.0);
+  #endif
+  view.xy += across * p.x * lay.z + along * p.y * lay.w;
   gl_Position = projectionMatrix * view;
 }`;
-const fragmentShader = `uniform sampler2D shapes; uniform vec3 core, star, cone, hot, smoke; uniform float cell;
-varying vec2 vAt; varying vec4 vLook;
+const fragmentShader = `uniform sampler2D shapes;
+varying vec2 vAt; varying vec4 vLook; varying float vCell; varying vec3 vCore, vStar, vCone, vHot, vSmoke;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1.)), f.x), f.y); }
 void main() {
   // look: which kind, how far through its life, its own random number, and how solid.
+  vec3 core = vCore, star = vStar, cone = vCone, hot = vHot, smoke = vSmoke; float cell = floor(vCell + .5);
   float kind = vLook.x, t = vLook.y, seed = vLook.z * 91.7, a = 0.0, glow = 0.0; vec3 c;
   if (kind < .5) {
     // Fire: a blob eaten away by drifting noise, white at its hottest and reddening as it thins.
@@ -127,30 +144,35 @@ void main() {
   gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - glow));
 }`;
 
-export function createMuzzleParticles(view: THREE.Scene) {
+/** `world` draws with everything else, for other people's shots, rather than with the gun in the player's hands. */
+export function createMuzzleParticles(view: THREE.Scene, options: { world?: boolean; most?: number } = {}) {
+  const most = options.most ?? MAX_BURST;
   const pool: BurstParticle[] = [], atlas = shapeAtlas(), quad = new THREE.PlaneGeometry(2, 2), geometry = new THREE.InstancedBufferGeometry();
   geometry.index = quad.index; geometry.setAttribute('position', quad.getAttribute('position'));
-  const stream = (name: string, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BURST * size), size); a.setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, a); return a; };
+  const stream = (name: string, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(most * size), size); a.setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, a); return a; };
   const centre = stream('centre', 3), lay = stream('lay', 4), look = stream('look', 4);
-  const color = () => ({ value: new THREE.Color() }), uniforms = { shapes: { value: atlas }, core: color(), star: color(), cone: color(), hot: color(), smoke: color(), cell: { value: 0 } };
-  const material = new THREE.ShaderMaterial({ name: 'Muzzle particles', uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
+  const color = () => ({ value: Array.from({ length: TINTS }, () => new THREE.Color()) }), uniforms = { shapes: { value: atlas }, core: color(), star: color(), cone: color(), hot: color(), smoke: color() };
+  const material = new THREE.ShaderMaterial({ name: 'Muzzle particles', uniforms, defines: { TINTS, ...(options.world ? { IN_WORLD: '' } : {}) }, vertexShader, fragmentShader, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(geometry, material); mesh.name = 'fps-muzzle-particles'; mesh.frustumCulled = false; mesh.userData.fpsEffect = true; mesh.raycast = () => {};
   // Sorted as something at the muzzle, so a scope's glass is drawn over it.
-  mesh.position.z = -1.2; view.add(mesh);
+  if (!options.world) mesh.position.z = -1.2; else mesh.renderOrder = 3; view.add(mesh);
   // One quad of no size until the first shot, so the shader and its pipeline are ready while the game loads.
   geometry.instanceCount = 1;
   const at = new THREE.Vector3(), speed = new THREE.Vector3(), turn = new THREE.Quaternion(), toView = new THREE.Matrix4();
-  let shape: FlareShape | undefined;
+  const tints: string[] = []; let nextTint = 0;
+  const colour = (style: EffectStyle, tint: number) => { uniforms.core.value[tint].set(style.flare.core); uniforms.star.value[tint].set(style.flare.star); uniforms.cone.value[tint].set(style.flare.cone); uniforms.hot.value[tint].set(style.spark.cold); uniforms.smoke.value[tint].set(style.smoke); };
   return {
     mesh, pool: pool as readonly BurstParticle[],
     paint(style: EffectStyle) {
-      uniforms.core.value.set(style.flare.core); uniforms.star.value.set(style.flare.star); uniforms.cone.value.set(style.flare.cone); uniforms.hot.value.set(style.spark.cold); uniforms.smoke.value.set(style.smoke);
-      // Another skin's shapes still in the air would turn into this one's.
-      if (style.flare.shape !== shape) for (let i = pool.length - 1; i >= 0; i--) if (pool[i].kind === 'shape') pool.splice(i, 1);
-      shape = style.flare.shape; uniforms.cell.value = shape ? SHAPES.indexOf(shape) : 0;
+      colour(style, 0);
     },
-    emit(shot: BurstShot) { emitBurst(pool, shot); },
+    /** The slot holding this weapon's colours, taking over the oldest one when all are used. */
+    tint(style: EffectStyle) {
+      let slot = tints.indexOf(style.id); if (slot < 0) { slot = nextTint; nextTint = (nextTint + 1) % TINTS; tints[slot] = style.id; colour(style, slot); }
+      return slot;
+    },
+    emit(shot: BurstShot) { emitBurst(pool, shot, Math.random, most); },
     update(dt: number, camera: THREE.Camera) {
       if (!pool.length) { if (mesh.visible && geometry.instanceCount > 1) mesh.visible = false; return; }
       advanceBurst(pool, dt); toView.copy(camera.matrixWorld).invert(); turn.setFromRotationMatrix(toView);
@@ -165,7 +187,7 @@ export function createMuzzleParticles(view: THREE.Scene) {
           length = p.kind === 'spark' ? Math.max(width * 1.5, fast * .011) : width * (1 + Math.min(1.1, fast * .32));
         } else if (p.tumble) across = width * (.25 + .75 * Math.abs(Math.cos(p.age * p.tumble * 2 + p.seed * 6)));
         // A shape's picture stands on its long axis.
-        centre.setXYZ(n, at.x, at.y, at.z); lay.setXYZW(n, x, y, across, length); look.setXYZW(n, KIND[p.kind], t, p.seed, p.alpha); n++;
+        centre.setXYZ(n, at.x, at.y, at.z); lay.setXYZW(n, x, y, across, length); look.setXYZW(n, KIND[p.kind] + p.cell * 4 + p.tint * 16, t, p.seed, p.alpha); n++;
       }
       geometry.instanceCount = Math.max(2, n); for (let i = n; i < 2; i++) lay.setXYZW(i, 1, 0, 0, 0);
       centre.needsUpdate = lay.needsUpdate = look.needsUpdate = true; mesh.visible = n > 0;

@@ -1350,7 +1350,13 @@ Desktop Enter/Resume requests browser pointer lock directly from the user click.
   gun in one call. Colours are the style's `flare`; a muzzle device scales how much there is. Aimed, there is less of it and it is thinner.
 - What a skin may change about a shot is all optional (`FESTIVE_SHOTS` in `fps-effect-styles`): the flash's colours and `flare.shape`, the
   tracer's `colour` and `stripe`, the spent case (`brass.shape`: candy stick, present or bulb, from `festive-casings.ts`), and the `rounds`
-  seen in a clear magazine. What it does not name stays the weapon's. Only the shooter sees any of it: other players' figures do not wear skins.
+  seen in a clear magazine. What it does not name stays the weapon's. Other
+  players see the skin, the flash and its shapes, but not the spent cases or the magazine rounds.
+- `src/game/figure-guns.ts`: the guns other people are seen holding. Each is the first-person model, dressed in its skin, then reduced to one mesh
+  of a few thousand triangles, with a lighter one for further off. Everyone with the same gun and skin shares it, so a figure costs no more draws
+  than with the plain gun. Making one takes tens of milliseconds, so it is done in short steps: behind the loading screen for whoever is
+  there at the start, and one step a frame for a gun that turns up later, whose holder keeps the last gun until it is ready. `weapon-hands.ts`
+  says where the hands go, for these and for the player's own. An actor's skin travels in the arena snapshot (`ArenaActor.skin`).
 - `src/game/armory-visuals.ts`: shared procedural skins, accents, markers and rig/insert models. Preview resources are disposed on selection changes.
 - `src/game/weapon-hardware.ts`, `weapon-fittings.ts`: what a variant's parts put on the model, and the geometry that puts it there. Both the shop preview and the viewmodel dress through `dressWeapon`, so they agree.
 - `src/components/ArmoryShop.tsx`, `ArmoryPreview.tsx`: catalog, comparisons, preview and saved loadout.
