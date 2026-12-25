@@ -26,11 +26,19 @@ export const WATER_BED = {
   /** Surfaces within this of the ground share one floor, so a strait and the sea beyond it meet. */
   ground: .6,
   clarity: .55,
+  /** The longest side of a piece of an uneven bed (`relief`). */
+  grain: .9,
   /** Ground this close under a ground-level surface means the water was drawn onto it. */
   clearance: .3,
   /** Ground within this, but deeper than that, is a basin the district modelled itself: no bed is added. */
   modelled: 4,
 };
+
+/** A number from nought to one for a place, the same every time. */
+export const lump = (x: number, z: number) => { const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); };
+const swell = (x: number, z: number) => { const i = Math.floor(x), j = Math.floor(z), u = THREE.MathUtils.smoothstep(x - i, 0, 1), v = THREE.MathUtils.smoothstep(z - j, 0, 1); return THREE.MathUtils.lerp(THREE.MathUtils.lerp(lump(i, j), lump(i + 1, j), u), THREE.MathUtils.lerp(lump(i, j + 1), lump(i + 1, j + 1), u), v); };
+/** How far a bed `depth` deep stands up here where its water asks for an uneven one (`relief`, the highest mound in metres). It stays under water. */
+export const bedRelief = (x: number, z: number, depth: number, relief: number) => relief && Math.min((swell(x * .55, z * .55) * .65 + swell(x * 1.6 + 9, z * 1.6) * .35) * relief * Math.min(1, depth / .7), depth * .5);
 
 interface Face { ax: number; az: number; bx: number; bz: number; cx: number; cz: number; y: number; bottom: number; material: WaterMaterial; sheet: string }
 interface Segment { ax: number; az: number; bx: number; bz: number; y: number }
@@ -191,11 +199,11 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     // A district may ask for shallow water (`depth`): a mangrove pool its trees stand in.
     const shallow = face.material.userData.bedDepth;
     const top = face.y - Math.min(WATER_BED.edge, (shallow ?? 1) * .7), bottom = pool ? face.y - WATER_BED.poolDepth : shallow !== undefined ? face.y - shallow : floor;
-    const level = Math.round(face.y * 10);
+    const level = Math.round(face.y * 10), relief: number = pool ? 0 : face.material.userData.bedRelief ?? 0, grain = relief ? WATER_BED.grain : step;
     const point = (x: number, z: number) => {
       const key = `${Math.round(x * 200)}/${Math.round(z * 200)}/${level}/${face.sheet}`, known = shared.get(key); if (known !== undefined) return known;
       const depth = THREE.MathUtils.smoothstep(bankDistance(x, z, face.y, reach) / reach, 0, 1);
-      const made = vertex(x, THREE.MathUtils.lerp(top, bottom, depth), z, depth, pool, tiled); shared.set(key, made); return made;
+      const y = THREE.MathUtils.lerp(top, bottom, depth), made = vertex(x, y + bedRelief(x, z, face.y - y, relief), z, depth, pool, tiled); shared.set(key, made); return made;
     };
     const sloping = (px: number, pz: number, qx: number, qz: number) => {
       const samples = Math.max(1, Math.ceil(Math.hypot(qx - px, qz - pz) / (reach / 2)));
@@ -208,7 +216,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
       if (++pieces % 300 === 0) yield 'water bed';
       const [ax, az, bx, bz, cx, cz, depth] = piece;
       const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz), longest = Math.max(ab, bc, ca);
-      const fine = longest > step && depth < 28 && (longest > FLAT || sloping(ax, az, bx, bz) || sloping(bx, bz, cx, cz) || sloping(cx, cz, ax, az));
+      const fine = longest > grain && depth < 28 && (relief || longest > FLAT || sloping(ax, az, bx, bz) || sloping(bx, bz, cx, cz) || sloping(cx, cz, ax, az));
       if (!fine) {
         const up = edge(ax, az, bx, bz, cx, cz) < 0, i = point(ax, az), j = point(bx, bz), k = point(cx, cz);
         if (i !== j && j !== k && k !== i) indices.push(i, up ? j : k, up ? k : j);

@@ -680,7 +680,7 @@ export function waterOfKind(kind: WaterKind, background?: THREE.ColorRepresentat
  * straits built as slabs, with the sky it sits under in its reflections. Built
  * solid; the district build then lays a bed under it and makes it translucent (water-beds).
  */
-export function createDistrictWater(look: WaterLook, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean; depth?: number }) {
+export function createDistrictWater(look: WaterLook, options: { sun: THREE.Vector3; background: THREE.ColorRepresentation; choppiness?: number; falls?: boolean; depth?: number; relief?: number }) {
   const kind = look in WATER_KINDS ? look as WaterKind : undefined, shared = { sun: options.sun, falls: options.falls, swell: 0, opaque: true };
   let material: WaterMaterial;
   if (kind) { const own = waterOfKind(kind, options.background); material = createWaterMaterial({ ...own, choppiness: options.choppiness ?? own.choppiness, ...shared }); }
@@ -695,6 +695,7 @@ export function createDistrictWater(look: WaterLook, options: { sun: THREE.Vecto
   }
   material.userData.slabs = true; material.userData.waterKind = kind; material.userData.clarity = kind && WATER_KINDS[kind].clarity;
   if (options.depth !== undefined) material.userData.bedDepth = options.depth;
+  if (options.relief) material.userData.bedRelief = options.relief;
   return material;
 }
 

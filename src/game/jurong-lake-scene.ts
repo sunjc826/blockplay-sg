@@ -13,6 +13,9 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint } from './yishun-layout';
+import { bankDistance, createWaterScenery, laidDepth } from './water-scenery';
+import { createKoi } from './koi';
+import { lump } from './water-beds';
 import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
@@ -24,6 +27,8 @@ export { JURONG_LAKE_KERBED, JURONG_LAKE_MAP_ROADS } from './jurong-lake-layout'
 export const JURONG_LAKE_SPAWN = { x: 16, z: -30, yaw: Math.PI / 2 };
 export const JURONG_LAKE_BOUNDS = { minX: -270, maxX: 270, minZ: -230, maxZ: 230, groundHeight: JURONG_LAKE_KERBED.height };
 export { JURONG_LAKE_STAMPS } from '../data/region-stamps.ts';
+/** The koi pond's surface, and how high the mounds on its bed are. */
+const KOI_SURFACE = .02, KOI_RELIEF = .3;
 
 /**
  * An authored, compressed Jurong Lake district, rebuilt in December 2026 from the `lake-town` level plan
@@ -47,7 +52,8 @@ export function* buildJurongLakeSteps() {
   const { scene, box, cylinder, beam, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8'), pale = mat('#ded8c8'), stone = mat('#b6b5ac'), concrete = mat('#a8a79d'), dark = mat('#39464a');
-  const lake = kit.water('lake'), koi = kit.water('garden');
+  let koiFish: ReturnType<typeof createKoi> | undefined;
+  const lake = kit.water('lake'), koi = kit.water('garden', { relief: KOI_RELIEF });
   const wood = mat('#7c6046'), plank = mat('#9c7c57'), lacquer = mat('#a8402f'), gold = mat('#c59a34', .42, .55), tile = mat('#b98b39'), greenTile = mat('#3f6b4c'), greyTile = mat('#5d6462');
   const leaf = mat('#4e7444'), orange = mat('#f0a044'), skin = mat('#b18c71'), teal = mat('#2f6b78'), rust = mat('#a8563a'), blue = mat('#4d7fa8');
   const glass = mat('#6d90a0', .24, .3), steel = roundMetalBars(mat('#adb5b8', .3, .55)), iron = mat('#544a40'), busGreen = mat('#5d9a4a'), cladding = mat('#65808a');
@@ -111,7 +117,7 @@ export function* buildJurongLakeSteps() {
     sheet.name = 'jurong-lake-water'; sheet.receiveShadow = true; sheet.userData.rainContact = 'water'; scene.add(sheet);
     // The koi pond's sheet is a fan from its middle, so that no face lies along the kerb.
     const fan = geo(new THREE.BufferGeometry()), rim = JURONG_KOI_POND_OUTLINE;
-    fan.setAttribute('position', new THREE.Float32BufferAttribute([JURONG_KOI_POND.x, .02, JURONG_KOI_POND.z, ...rim.flatMap(([x, z]) => [x, .02, z])], 3));
+    fan.setAttribute('position', new THREE.Float32BufferAttribute([JURONG_KOI_POND.x, KOI_SURFACE, JURONG_KOI_POND.z, ...rim.flatMap(([x, z]) => [x, KOI_SURFACE, z])], 3));
     fan.setIndex(rim.flatMap((_, i) => [0, (i + 1) % rim.length + 1, i + 1])); fan.computeVertexNormals();
     const pond = new THREE.Mesh(fan, koi); pond.receiveShadow = true; pond.userData.rainContact = 'water'; scene.add(pond);
   }
@@ -419,7 +425,17 @@ export function* buildJurongLakeSteps() {
     pitched(h, 3, 2.4, 'x', greyTile, 1.2);
     const pond = JURONG_KOI_POND;
     JURONG_KOI_POND_OUTLINE.forEach(([x, z], i) => { const [qx, qz] = JURONG_KOI_POND_OUTLINE[(i + 1) % JURONG_KOI_POND_OUTLINE.length]; turned((x + qx) / 2, .3, (z + qz) / 2, Math.hypot(qx - x, qz - z) + .3, .4, .5, Math.atan2(-(qz - z), qx - x), stone); });
-    for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 1.2 + i % 4 * 1.2; cylinder(pond.x + Math.cos(a) * r * .8, .06, pond.z + Math.sin(a) * r, .5 + i % 3 * .2, .04, leaf); if (i % 3 === 0) box(pond.x + Math.cos(a) * r * .8 + .4, .1, pond.z + Math.sin(a) * r + .5, .5, .12, .18, orange); }
+    // Lotus in three clumps, flat stones on the bed and up against the kerb, and the koi.
+    const deep = (x: number, z: number) => laidDepth(bankDistance(JURONG_KOI_POND_OUTLINE, x, z), x, z, KOI_RELIEF), life = createWaterScenery(kit, KOI_SURFACE, 5);
+    for (const [dx, dz] of [[-4, 2], [4.4, .6], [2, 4.6]]) life.lotus(pond.x + dx, pond.z + dz);
+    for (let i = 0; i < 60; i++) {
+      // Two in three lie in heaps under the kerb, the rest anywhere.
+      const heap = i % 3 ? lump(i % 7, 3) * 6.3 + (lump(i, 5) - .5) * .7 : lump(i, 7) * 6.3, out = i % 3 ? .97 - lump(i, 9) ** 2 * .3 : .3 + lump(i, 11) * .6;
+      const x = pond.x + Math.cos(heap) * pond.radius * .8 * out, z = pond.z + Math.sin(heap) * pond.radius * out, r = .1 + .32 * lump(i, 13) ** 2;
+      life.rock(x, KOI_SURFACE - deep(x, z) + r * .15, z, r, .5 + lump(i, 15) * .3);
+    }
+    life.finish('koi-pond-life');
+    koiFish = createKoi(kit, { x: pond.x, z: pond.z, surface: KOI_SURFACE, rx: pond.radius * .8 - 1.5, rz: pond.radius - 1.6, depth: deep }, 30, 3);
     const gr = JURONG_GRAVEL, gc = centre(gr);
     for (let x = gr.minX + 1.5; x < gr.maxX - 1; x += 2) box(x, .03, gc.z, .5, .03, gc.d - 2, pale);
     for (const [dx, dz, w, hh] of [[-6, -3, 2.2, 1.7], [-3.6, -1.6, 1.4, .9], [5, 3, 2.6, 2.1], [7, 1, 1.3, .8], [0, -5, 1.6, 1.2]] as const) { turned(gc.x + dx, hh / 2, gc.z + dz, w, hh, w * .7, dx, stone, true); low(gc.x + dx, gc.z + dz, w * .9, w * .9, hh); }
@@ -892,6 +908,7 @@ export function* buildJurongLakeSteps() {
   const world = withVerticalPlaces(withVerticalRoutes(yield* kit.finishSteps({
     car, stamps,
     animate(time: number) {
+      koiFish?.update(time);
       pedestrians.forEach((person, index) => {
         if (index % 2) { person.position.z = 30 + ((time * 1.1 + index * 13) % 70); person.rotation.y = Math.PI; }
         else { person.position.z = -44 - ((time * 1.2 + index * 9) % 40); person.rotation.y = 0; }

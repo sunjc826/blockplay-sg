@@ -23178,8 +23178,8 @@ a crown shows through the gaps there as it does to the eye.
 - Every body of water is now a pool, beach, strait, lake, pond, creek or garden pond (`WATER_KINDS` in `water.ts`;
   docs/PROJECT-GUIDE.md, "Water"), with its own colour, murk and roughness, on High as well as Ultra. The owner approved the colours
   from a mockup, and it is one shader still. The 25 December note below, that all water takes the bay's settings, no longer holds.
-- The rest of what the owner agreed to: koi and lotus in Jurong Lake's koi pond, then rocks at the water's edge and uneven beds, one
-  map at a time. Small rocks are scenery; only a few big ones are solid, away from the fights.
+- Jurong Lake's koi pond has thirty koi, lotus, stones and an uneven bed (`koi.ts`, `water-scenery.ts`).
+- Still to do of what the owner agreed to: rocks at the water's edge and uneven beds, one map at a time. Small rocks are scenery; only a few big ones are solid, away from the fights.
 
 ## 2026-12-26: signs that keep to their places, and the weapons of War games
 

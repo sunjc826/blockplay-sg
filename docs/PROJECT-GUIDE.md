@@ -582,6 +582,13 @@ The capture is as wide as the screen, so ripples bend it less over the last 6% o
 Refraction requires hardware WebGL2, water in view from above and
 unreduced Ultra detail; lowering detail releases the snapshot.
 
+`water-scenery.ts` makes what stands in and beside water: rocks cut from a ball, dark at the waterline and green below, and
+lotus. A district gathers a pond's or a shore's worth into one mesh in the beds' own kind of material, so it costs one draw and
+no shader. It is scenery that rounds go through; anything meant to stop people needs an obstacle as well. `kit.water(kind,
+{ relief: .3 })` asks for an uneven bed with mounds up to that high, and `laidDepth` says how deep that bed is at a point.
+`koi.ts` swims koi round a pond: one mesh posed on the processor (about .5 ms a frame for thirty on the owner's Mac VM), and
+only while someone within 45 m has the pond in view. Jurong Lake's koi pond has all of these.
+
 District water is authored as solid slabs with nothing beneath. `water-beds.ts`
 (`withWaterBeds`, the last ground step of every district build in `regions.ts`)
 lays a bed under it and switches its material to the bay's translucent surface,

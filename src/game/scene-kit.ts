@@ -129,8 +129,8 @@ export function createSceneKit(options: SceneKitOptions) {
   /** Track a material made some other way (a clone, a basic material) so the district's dispose frees it. */
   const keep = <T extends THREE.Material>(material: T) => { materials.push(material); return material; };
   const waters: WaterMaterial[] = [];
-  /** Water of a kind (`WATER_KINDS`), or of a colour where it is none of them, on the surface shader every district shares (water.ts). `depth` asks water-beds for a shallower bed than its default. */
-  const water = (look: WaterLook, surface: { choppiness?: number; falls?: boolean; depth?: number } = {}) => {
+  /** Water of a kind (`WATER_KINDS`), or of a colour where it is none of them, on the surface shader every district shares (water.ts). `depth` asks water-beds for a shallower bed than its default, `relief` for an uneven one with mounds up to that high. */
+  const water = (look: WaterLook, surface: { choppiness?: number; falls?: boolean; depth?: number; relief?: number } = {}) => {
     const material = createDistrictWater(look, { sun: sun.position, background: options.background, ...surface });
     materials.push(material); waters.push(material); return material;
   };
