@@ -26,8 +26,10 @@ export const WATER_BED = {
   /** Surfaces within this of the ground share one floor, so a strait and the sea beyond it meet. */
   ground: .6,
   clarity: .55,
-  /** The longest side of a piece of an uneven bed (`relief`). */
-  grain: .9,
+  /** The longest side of a piece of an uneven bed (`relief`), in a garden pond and in anything wider than 400 square metres. */
+  grain: .9, broadGrain: 2.2,
+  /** Water wider than this in square metres is uneven only on the shelf by its banks: out in the middle nobody sees it. */
+  broad: 3000,
   /** Ground this close under a ground-level surface means the water was drawn onto it. */
   clearance: .3,
   /** Ground within this, but deeper than that, is a basin the district modelled itself: no bed is added. */
@@ -138,7 +140,10 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     return false;
   };
 
-  const area = beds.reduce((sum, f) => sum + Math.abs(edge(f.ax, f.az, f.bx, f.bz, f.cx, f.cz)) / 2, 0);
+  // Each water's own size, and all of it together.
+  const areas = new Map<THREE.Material, number>();
+  for (const f of beds) areas.set(f.material, (areas.get(f.material) ?? 0) + Math.abs(edge(f.ax, f.az, f.bx, f.bz, f.cx, f.cz)) / 2);
+  const area = [...areas.values()].reduce((sum, own) => sum + own, 0);
   // Fine where the bed slopes, coarse where it lies flat.
   const step = THREE.MathUtils.clamp(Math.sqrt(area / 4000), 2.5, 5), FLAT = 48;
   const divisions = (f: Face) => Math.max(1, Math.ceil(Math.max(Math.hypot(f.bx - f.ax, f.bz - f.az), Math.hypot(f.cx - f.bx, f.cz - f.bz), Math.hypot(f.ax - f.cx, f.az - f.cz)) / step));
@@ -199,11 +204,11 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     // A district may ask for shallow water (`depth`): a mangrove pool its trees stand in.
     const shallow = face.material.userData.bedDepth;
     const top = face.y - Math.min(WATER_BED.edge, (shallow ?? 1) * .7), bottom = pool ? face.y - WATER_BED.poolDepth : shallow !== undefined ? face.y - shallow : floor;
-    const level = Math.round(face.y * 10), relief: number = pool ? 0 : face.material.userData.bedRelief ?? 0, grain = relief ? WATER_BED.grain : step;
+    const level = Math.round(face.y * 10), relief: number = pool ? 0 : face.material.userData.bedRelief ?? 0, own = areas.get(face.material)!, wide = own > WATER_BED.broad, grain = relief ? own > 400 ? WATER_BED.broadGrain : WATER_BED.grain : step;
     const point = (x: number, z: number) => {
       const key = `${Math.round(x * 200)}/${Math.round(z * 200)}/${level}/${face.sheet}`, known = shared.get(key); if (known !== undefined) return known;
       const depth = THREE.MathUtils.smoothstep(bankDistance(x, z, face.y, reach) / reach, 0, 1);
-      const y = THREE.MathUtils.lerp(top, bottom, depth), made = vertex(x, y + bedRelief(x, z, face.y - y, relief), z, depth, pool, tiled); shared.set(key, made); return made;
+      const y = THREE.MathUtils.lerp(top, bottom, depth), made = vertex(x, y + bedRelief(x, z, face.y - y, relief) * (wide ? 1 - depth : 1), z, depth, pool, tiled); shared.set(key, made); return made;
     };
     const sloping = (px: number, pz: number, qx: number, qz: number) => {
       const samples = Math.max(1, Math.ceil(Math.hypot(qx - px, qz - pz) / (reach / 2)));
@@ -216,7 +221,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
       if (++pieces % 300 === 0) yield 'water bed';
       const [ax, az, bx, bz, cx, cz, depth] = piece;
       const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz), longest = Math.max(ab, bc, ca);
-      const fine = longest > grain && depth < 28 && (relief || longest > FLAT || sloping(ax, az, bx, bz) || sloping(bx, bz, cx, cz) || sloping(cx, cz, ax, az));
+      const fine = longest > grain && depth < 28 && (relief && !wide || longest > FLAT || sloping(ax, az, bx, bz) || sloping(bx, bz, cx, cz) || sloping(cx, cz, ax, az));
       if (!fine) {
         const up = edge(ax, az, bx, bz, cx, cz) < 0, i = point(ax, az), j = point(bx, bz), k = point(cx, cz);
         if (i !== j && j !== k && k !== i) indices.push(i, up ? j : k, up ? k : j);

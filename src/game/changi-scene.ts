@@ -11,6 +11,7 @@ import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import { bankProfile, createWaterScenery } from './water-scenery';
 import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast } from './heartland-street-ground';
@@ -321,6 +322,10 @@ export function* buildChangiSteps() {
         turnedSolid(mx, mz, length + .2, 1.8, yaw, .8);
       }
     }
+    // Boulders tumbled down the slope between the wall and the sea, where nobody goes.
+    const tumbled = createWaterScenery(kit, CHANGI_BANK.surface, 9);
+    tumbled.bank(outline, offsetRing(outline, -(CHANGI_BANK.run + 1.2)), { reach: CHANGI_BANK.run + 1.2, height: bankProfile(CHANGI_BANK), tone: '#7c776d', sizes: [.15, .8], skip: (x, z) => Math.abs(x) > 262 || Math.abs(z) > 226 || open(x, z) });
+    tumbled.finish('changi-shore-boulders'); yield;
     // Planting on the rocks' slope, every few metres.
     const slope = offsetRing(outline, -1.9);
     for (let i = 1; i < n; i += 3) { const [x, z] = slope[i]; if (open(x, z) || Math.abs(x) > 256 || Math.abs(z) > 221 || x > -50) continue; kit.plant(i % 2 ? 'heliconia' : 'torch-ginger', x, z, i % 2 ? 1.7 : 2.4, -.4); yield; }

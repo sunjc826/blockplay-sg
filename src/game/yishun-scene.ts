@@ -34,7 +34,7 @@ export function* buildYishunSteps() {
   const concrete = mat('#b9b9ad'), pale = mat('#e5dfcf'), white = mat('#f0ecdd');
   const dark = mat('#34454a'), glass = mat('#72949a', .24, .3), steel = roundMetalBars(mat('#a6b2b1', .4, .45));
   const red = mat('#b44a3d'), ochre = mat('#d1ad69'), wood = mat('#806444'), leaf = mat('#4e7747');
-  const pond = kit.water('pond'), reed = mat('#8caa65');
+  const pond = kit.water('pond', { relief: .3 }), reservoir = kit.water('pond'), reed = mat('#8caa65');
   const panels = ['#d5b37d', '#afc8b4', '#d5a99a', '#acbdc9'].map(c => mat(c));
   const { geo } = kit;
   // Ground. The estate is grass from edge to edge. The streets lie in it at street level (street-ground): the
@@ -256,7 +256,7 @@ export function* buildYishunSteps() {
   // Water. The pond keeps its place and loses its corners; the reservoir lies each side of the dam. Water is outside
   // every road and cannot be walked on.
   for (const outline of YISHUN_WATERS) {
-    const sheet = new THREE.Mesh(geo(new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, .13, 0)), pond);
+    const sheet = new THREE.Mesh(geo(new THREE.ShapeGeometry(shapeOf(outline)).rotateX(-Math.PI / 2).translate(0, .13, 0)), outline === YISHUN_WATERS[0] ? pond : reservoir);
     sheet.receiveShadow = true; scene.add(sheet);
     for (const row of waterRows(outline)) kit.obstacles.push({ ...row, maxY: .2 });
   }

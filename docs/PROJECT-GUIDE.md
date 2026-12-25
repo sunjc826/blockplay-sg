@@ -588,6 +588,9 @@ no shader. It is scenery that rounds go through; anything meant to stop people n
 { relief: .3 })` asks for an uneven bed with mounds up to that high, and `laidDepth` says how deep that bed is at a point.
 `koi.ts` swims koi round a pond: one mesh posed on the processor (about .5 ms a frame for thirty on the owner's Mac VM), and
 only while someone within 45 m has the pond in view. Jurong Lake's koi pond has all of these.
+`bank()` tumbles stones down the bank most districts model (`bankProfile`), in stretches, and cuts them into pieces of about eighty
+metres so that a shore behind you is not drawn. `createBoulders` makes the big solid kind: each is a mesh a round stops at, and the
+district adds its obstacle.
 
 District water is authored as solid slabs with nothing beneath. `water-beds.ts`
 (`withWaterBeds`, the last ground step of every district build in `regions.ts`)

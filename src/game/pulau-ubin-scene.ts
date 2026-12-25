@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import { createSceneKit } from './scene-kit';
 import { mixWater } from './water';
+import { createWaterScenery } from './water-scenery';
 import { withVerticalPlaces, type PlaceFloor, type VerticalPlace } from './vertical-places';
 import { bumboat } from './bumboat';
 import { stageCanopy, stageTree } from './stage-props';
@@ -12,7 +13,7 @@ import { PALM_SPECS } from './palm-species';
 import type { PlanPoint } from './level-plan';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { createUbinKit, hash, pick, type Opening } from './pulau-ubin-props';
-import { SEA_FLOOR, UBIN_WATER, buildUbinGround, ubinGroundHeight as ground, ubinPadLevel, type UbinRibbon } from './pulau-ubin-ground';
+import { SEA_FLOOR, UBIN_WATER, buildUbinGround, ubinBedHeight, ubinGroundHeight as ground, ubinPadLevel, type UbinRibbon } from './pulau-ubin-ground';
 import {
   PEKAN_QUARRY, PEKAN_QUARRY_WATER, PUAKA_TOP, UBIN_BUILDINGS as B, UBIN_DECKS, UBIN_EXTENT, UBIN_HOUSES, UBIN_LANDINGS, UBIN_LANES, UBIN_PLATFORMS as D, UBIN_PONDS, UBIN_QUARRY, UBIN_QUARRY_WATER, UBIN_RANGE, UBIN_SHELTERS, UBIN_SHORE,
   distanceToLanes, inland, inLot, insidePit, insideWater, lanesNear, lineDistance, onDeck, ubinWaterRows, type Lot,
@@ -425,6 +426,14 @@ export function buildPulauUbinScene() {
     const height = 4.4 + hash(x, z, 73) * 2.4; plant('tembusu', px, pz, height, .5); stop(px, pz, .5, .5, -1, height * .6, 0, false, false);
     U.beam([px, -.2, pz], [px, 1.4, pz], .13, M.dark); for (let i = 0; i < 5; i++) { const a = i * 1.257 + hash(x, z, 74) * 6, r = 1 + hash(x + i, z, 75) * .7; U.beam([px, .9 + hash(i, x) * .4, pz], [px + Math.cos(a) * r * .6, .45, pz + Math.sin(a) * r * .6], .05, M.dark); U.beam([px + Math.cos(a) * r * .6, .45, pz + Math.sin(a) * r * .6], [px + Math.cos(a) * r, -1, pz + Math.sin(a) * r], .05, M.dark); }
   }
+  // Their breathing roots, like pencils in the mud along both sides of the creek and the bay's shore.
+  const mud = createWaterScenery(k, UBIN_WATER, 17);
+  for (let x = -154; x <= 200; x += .35) { if (x > -112 && x < 146) continue; for (let z = 22; z <= 156; z += .35) {
+    const px = x + hash(x, z, 91) * .35, pz = z + hash(x, z, 92) * .35, y = ubinBedHeight(px, pz); if (y < UBIN_WATER - .25 || y > UBIN_WATER + .3 || hash(Math.floor(px / 2.5), Math.floor(pz / 2.5), 93) < .35 || hash(x, z, 94) > .6) continue;
+    const d = inland(px, pz); if (d > .5 || d < -5 || onDeck(px, pz, .3)) continue;
+    mud.pencil(px, y, pz);
+  } }
+  mud.finish('mangrove-roots');
   // Rocks and fallen trunks in the trees, then the undergrowth; reeds at the ponds.
   for (let x = -244; x <= 242; x += 13) for (let z = -188; z <= 160; z += 13) {
     const px = x + (hash(x, z, 80) - .5) * 9, pz = z + (hash(x, z, 81) - .5) * 9, w = wood(px, pz); if (hash(x, z, 82) > .3 + w * .5 || !clear(px, pz, .9) || !free(px, pz, 2)) continue;

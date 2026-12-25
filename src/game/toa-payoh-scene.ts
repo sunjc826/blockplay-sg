@@ -47,7 +47,7 @@ export function* buildToaPayohSteps() {
   const { scene, box, cylinder, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8'), paving = mat('#bbb6a9');
-  const water = kit.water('pond'), poolWater = kit.water('pool');
+  const water = kit.water('pond', { relief: .25 }), poolWater = kit.water('pool');
   const concrete = mat('#aaa99f'), pale = mat('#e7e1d3'), stone = mat('#b4b3aa'), dark = mat('#36434a');
   const glass = mat('#6f95a6', 0.22, 0.32), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55)), wood = mat('#7b6148');
   const scale1 = mat('#b8453a'), scale2 = mat('#d8a02a'), scale3 = mat('#e6e0d2');

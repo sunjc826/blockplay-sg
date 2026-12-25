@@ -23179,7 +23179,12 @@ a crown shows through the gaps there as it does to the eye.
   docs/PROJECT-GUIDE.md, "Water"), with its own colour, murk and roughness, on High as well as Ultra. The owner approved the colours
   from a mockup, and it is one shader still. The 25 December note below, that all water takes the bay's settings, no longer holds.
 - Jurong Lake's koi pond has thirty koi, lotus, stones and an uneven bed (`koi.ts`, `water-scenery.ts`).
-- Still to do of what the owner agreed to: rocks at the water's edge and uneven beds, one map at a time. Small rocks are scenery; only a few big ones are solid, away from the fights.
+- Stones at the water's edge: along Bishan's river with broad-leaved plants, Changi's shore, Upper Thomson's reservoir, and root
+  stubs in Ubin's mangrove mud. The small ones are scenery that people and rounds go through. The solid ones are the boulders Bishan
+  and Sentosa's islets already had, now shaped like boulders, with the same obstacles, so cover and bot routes are as they were.
+- The ponds of Toa Payoh, Woodlands, Yishun, Tampines and Upper Thomson's marsh have uneven beds. `relief` on a water that also
+  serves as the sea past the map made Yishun's bed 270,000 triangles; the sea now avoids such a water, and wide water is uneven
+  only near its banks.
 
 ## 2026-12-26: signs that keep to their places, and the weapons of War games
 

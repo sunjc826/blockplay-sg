@@ -98,13 +98,15 @@ function basin(x: number, z: number) {
 const STEP = 2.5, COLUMNS = Math.round((UBIN_EXTENT.maxX - UBIN_EXTENT.minX) / STEP) + 1, ROWS = Math.round((UBIN_EXTENT.maxZ - UBIN_EXTENT.minZ) / STEP) + 1, heights = new Float32Array(COLUMNS * ROWS);
 for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLUMNS; i++) { const x = UBIN_EXTENT.minX + i * STEP, z = UBIN_EXTENT.minZ + j * STEP; heights[j * COLUMNS + i] = authored(x, z) - basin(x, z); }
 
-/** Height of the drawn ground, read off the same triangles the mesh draws. Under water it is the shore's level, which is the decks' too. */
-export function ubinGroundHeight(x: number, z: number) {
+/** Height of the drawn ground, read off the same triangles the mesh draws, down to the bed under the water. */
+export function ubinBedHeight(x: number, z: number) {
   const u = (x - UBIN_EXTENT.minX) / STEP, v = (z - UBIN_EXTENT.minZ) / STEP;
   if (!(u >= 0 && v >= 0 && u < COLUMNS - 1 && v < ROWS - 1)) return 0;
   const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, n = j * COLUMNS + i, a = heights[n], b = heights[n + 1], c = heights[n + COLUMNS], d = heights[n + COLUMNS + 1];
-  return Math.max(0, fu + fv <= 1 ? a + (b - a) * fu + (c - a) * fv : d + (c - d) * (1 - fu) + (b - d) * (1 - fv));
+  return fu + fv <= 1 ? a + (b - a) * fu + (c - a) * fv : d + (c - d) * (1 - fu) + (b - d) * (1 - fv);
 }
+/** The same, but under water it is the shore's level, which is the decks' too. */
+export const ubinGroundHeight = (x: number, z: number) => Math.max(0, ubinBedHeight(x, z));
 /** How steep the drawn ground is, as rise over run. */
 export const ubinSlope = (x: number, z: number) => Math.hypot(ubinGroundHeight(x + 1.2, z) - ubinGroundHeight(x - 1.2, z), ubinGroundHeight(x, z + 1.2) - ubinGroundHeight(x, z - 1.2)) / 2.4;
 

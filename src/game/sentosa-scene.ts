@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { SENTOSA_STAMPS } from '../data/region-stamps.ts';
 import { REGION_SECTORS } from '../data/region-sectors.ts';
 import { createSceneKit } from './scene-kit';
+import { createBoulders } from './water-scenery';
 import { STOREY } from './block-module';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { stageCanopy, stageFlood } from './stage-props';
@@ -730,7 +731,8 @@ export function* buildSentosaSteps() {
   }
   yield;
   // The breakwater islets: rocks round a hump of sand with palms on it.
-  for (const i of SENTOSA_ISLETS) for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, front = Math.sin(a) > (i.id === 'palawan' ? .5 : -.4); if (!front) continue; const x = i.x + Math.cos(a) * i.rx * .96, z = i.z + Math.sin(a) * i.rz * .96; const rock = box(x, .2, z, 2.6 + k % 3 * .6, 1.3, 1.9, rampart, scene, true); rock.rotation.set(.2, k * 1.3, .16); if (z < 212) low(x, z, 2.4, 2, .8); }
+  const boulder = createBoulders(kit, '#8f8a78');
+  for (const i of SENTOSA_ISLETS) for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, front = Math.sin(a) > (i.id === 'palawan' ? .5 : -.4); if (!front) continue; const x = i.x + Math.cos(a) * i.rx * .96, z = i.z + Math.sin(a) * i.rz * .96; const rock = boulder(x, .2, z, 2.6 + k % 3 * .6, 1.3, 1.9, k * 1.3); rock.rotation.set(.2, k * 1.3, .16); if (z < 212) low(x, z, 2.4, 2, .8); }
 
   // The Sentosa Express. The beam comes over the strait and runs down beside the garden walk to the back of the beach.
   // Each station is a platform at the train's floor under a curved roof, with a stair up from its court; a footbridge

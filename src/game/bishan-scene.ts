@@ -12,6 +12,8 @@ import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
 import { slabPoint, waterRows } from './yishun-layout';
+import { createBoulders, createWaterScenery } from './water-scenery';
+import { lump } from './water-beds';
 import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
 import { lazyRaycast, offRoadByCrossings } from './heartland-street-ground';
@@ -369,13 +371,29 @@ export function* buildBishanSteps() {
         kit.standOn(stone1, bed - .2);
       } });
     }
+    const boulder = createBoulders(kit, '#aaa597');
     // Boulders left on the banks and in the bed, the way a restored channel is roughened: something to crouch behind.
     kit.freeform(() => { for (let i = 8; i < BISHAN_RIVER_LINE.length - 8; i += 9) {
       const [ax, az] = BISHAN_RIVER_LINE[i - 1], [bx, bz] = BISHAN_RIVER_LINE[i], length = Math.hypot(bx - ax, bz - az), side = i % 2 ? 1 : -1, reach = BISHAN_VALLEY.bed(bx) + BISHAN_VALLEY.bank(bx) * (i % 3 ? .62 : .1);
       const x = bx - (bz - az) / length * reach * side, z = bz + (bx - ax) / length * reach * side, base = g(x, z);
       if (Math.abs(x) > 250 || base > -.05 || kerbDistance(x, z) < 6 || BISHAN_STONES.some(s => lineDistance([s.from, s.to], x, z) < 5) || BISHAN_FOOTBRIDGES.some(b => Math.abs(b.x - x) < 6)) continue;
-      const w = 2 + i % 4 * .3; turned(x, base + .45, z, w, 1.3, w * .7, i * .7, cobble, true); low(x, z, w * .9, w * .9, 1.1, base);
+      const w = 2 + i % 4 * .3; boulder(x, base + .45, z, w, 1.3, w * .7, i * .7); low(x, z, w * .9, w * .9, 1.1, base);
     } });
+    // Broken stone tipped along the water's edge on both sides, small enough to walk over, and broad leaves among it.
+    const edge = createWaterScenery(kit, BISHAN_VALLEY.water, 7);
+    for (let i = 5; i < BISHAN_RIVER_LINE.length - 5; i++) for (const side of [-1, 1]) {
+      const [ax, az] = BISHAN_RIVER_LINE[i - 1], [bx, bz] = BISHAN_RIVER_LINE[i], length = Math.hypot(bx - ax, bz - az), thick = lump(Math.floor(i / 4), side + 5); if (thick < .3) continue;
+      // The water's edge on this side: how far out the ground comes up through the surface.
+      let out = BISHAN_VALLEY.bed(bx); while (out < 20 && g(bx - (bz - az) / length * out * side, bz + (bx - ax) / length * out * side) < BISHAN_VALLEY.water) out += .2;
+      for (let k = 0; k < length * 5; k++) {
+        const t = lump(i + k * .37, side), reach = out - 1.7 + lump(i, k + side * .3) * 2.7, x = ax + (bx - ax) * t - (bz - az) / length * reach * side, z = az + (bz - az) * t + (bx - ax) / length * reach * side, y = g(x, z), deep = BISHAN_VALLEY.water - y;
+        if (Math.abs(x) > 262 || deep > .2 || deep < -.12 || lump(x, z) > thick || kerbDistance(x, z) < 2 || BISHAN_STONES.some(s => lineDistance([s.from, s.to], x, z) < 2) || BISHAN_FOOTBRIDGES.some(b => Math.abs(b.x - x) < 3)) continue;
+        if (k % 9 === 0) { edge.broadleaf(x, y, z); continue; }
+        const r = .1 + .3 * lump(z, x) ** 2; edge.rock(x, y + r * .15, z, r, .5 + .3 * lump(x, k), '#c4beb0');
+      }
+      yield;
+    }
+    edge.finish('bishan-river-stones');
     // Flowering clumps at the water's edge, in place of a rail.
     for (let i = 5; i < BISHAN_RIVER_LINE.length - 5; i += 6) {
       const [ax, az] = BISHAN_RIVER_LINE[i - 1], [bx, bz] = BISHAN_RIVER_LINE[i], length = Math.hypot(bx - ax, bz - az), side = i % 4 < 2 ? 1 : -1, reach = BISHAN_VALLEY.bed(bx) + BISHAN_VALLEY.bank(bx) * .66;

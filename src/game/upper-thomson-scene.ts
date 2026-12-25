@@ -12,6 +12,7 @@ import { withVerticalRoutes } from './vertical-routes';
 import { withVerticalPlaces } from './vertical-places';
 import { stageCanopy, stageTree } from './stage-props';
 import { planOutline, planPath, planRibbon, streetPavement, type PlanPoint } from './level-plan';
+import { bankProfile, createWaterScenery } from './water-scenery';
 import { slabPoint } from './yishun-layout';
 import { streetGroundSteps } from './street-ground';
 import { streetKeepClear } from './street-furniture';
@@ -47,7 +48,7 @@ export function* buildUpperThomsonSteps() {
   const { scene, box, cylinder, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8'), pale = mat('#e6dfcd'), stone = mat('#b4b3aa'), concrete = mat('#a8a79d'), dark = mat('#36434a');
-  const lakeWater = kit.water('lake'), marshWater = kit.water('pond');
+  const lakeWater = kit.water('lake'), marshWater = kit.water('pond', { relief: .25 });
   const wood = mat('#7a6046'), plank = mat('#9a7a55'), leaf = mat('#4a7242'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const zinc = mat('#9fa6a4', .34, .5), awning = mat('#c4c8c3', .85), steel = roundMetalBars(mat('#adb5b8', .3, .55)), glass = mat('#6d90a0', .24, .3);
   const teal = mat('#2f6b6b'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), gold = mat('#c59a34', .42, .55), safety = gold, brown = mat('#9d5b25');
@@ -292,6 +293,10 @@ export function* buildUpperThomsonSteps() {
     const decks = UPPER_THOMSON_DECKS.map(b => { const r = deckRect(b); return b.axis === 'z' ? { ...r, minX: r.minX - .8, maxX: r.maxX + .8, minZ: r.minZ - 1.5, maxZ: r.maxZ + 4 } : { ...r, minZ: r.minZ - .8, maxZ: r.maxZ + .8, minX: r.minX - 1.5, maxX: r.maxX + 4 }; });
     const open = (x: number, z: number) => decks.some(r => within(r, x, z));
     const top = offsetRing(outline, .3), slope = offsetRing(outline, -1.9);
+    // Stones down the slope below the rail.
+    const down = UPPER_THOMSON_BANK.run + 1.2, stones = createWaterScenery(kit, UPPER_THOMSON_BANK.surface, 13), closed = (ring: readonly PlanPoint[]) => [...ring, ring[0]];
+    stones.bank(closed(outline), closed(offsetRing(outline, -down)), { reach: down, height: bankProfile(UPPER_THOMSON_BANK), tone: '#8b8473', sizes: [.12, .75], cover: .35, skip: open });
+    stones.finish('upper-thomson-bank-stones');
     for (let i = 0; i < n; i++) {
       const [ax, az] = top[i], [bx, bz] = top[(i + 1) % n], mx = (ax + bx) / 2, mz = (az + bz) / 2, length = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
       if (open(mx, mz) || open(ax, az) || open(bx, bz)) continue;
