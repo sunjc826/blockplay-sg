@@ -432,9 +432,12 @@ const fragmentShader = /* glsl */ `
       vec4 projected=uReflectionMatrix*vec4(vWorld,1.0);
       // Resolve the larger angular deflection of nearby interactive crests.
       float distortion=mix(.018,.05+.025*(1.0-facing),uWaveReady);
-      vec2 uv=projected.xy/projected.w + slope*distortion;
-      if(projected.w>0.0 && all(greaterThan(uv,vec2(0.0))) && all(lessThan(uv,vec2(1.0)))) {
-        float edge=smoothstep(0.0,.035,min(min(uv.x,uv.y),min(1.0-uv.x,1.0-uv.y)));
+      vec2 calm=projected.xy/projected.w;
+      float border=min(min(calm.x,calm.y),min(1.0-calm.x,1.0-calm.y));
+      if(projected.w>0.0 && border>-.02) {
+        // The capture ends where the screen does. Bend it less near its edge, so that a
+        // ripple never looks past the end: fading to plain sky there drew a strip down each side.
+        vec2 uv=clamp(calm+slope*distortion*mix(.3,1.0,smoothstep(0.0,.06,border)),.002,.998);
         vec3 captured=texture2D(uReflectionMap,uv).rgb;
         if (uUltra > .5) {
           // Mip filtering removes distant shimmer; the short vertical kernel
@@ -445,7 +448,7 @@ const fragmentShader = /* glsl */ `
           captured+=texture2D(uReflectionMap,clamp(uv+spread,.001,.999),blur).rgb*.25;
           captured+=texture2D(uReflectionMap,clamp(uv-spread,.001,.999),blur).rgb*.25;
         }
-        sky=mix(sky,captured,edge*mix(.9,.95,uUltra));
+        sky=mix(sky,captured,mix(.9,.95,uUltra));
       }
     }
     // Under a bridge or a tree the body loses the sun and keeps the sky.

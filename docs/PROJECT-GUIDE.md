@@ -572,6 +572,7 @@ water of 12 m² or more qualifies, and a pool under 400 m² drops out six times 
 The mirror is a scene capture at half
 resolution, capped at 1024 pixels on Ultra (768 otherwise). Ultra filters its
 mip levels and stretches highlights slightly, with more softening in rain.
+The capture is as wide as the screen, so ripples bend it less over the last 6% of each side and never look past its end.
 Refraction requires hardware WebGL2, water in view from above and
 unreduced Ultra detail; lowering detail releases the snapshot.
 
@@ -654,7 +655,7 @@ sun/rain/night, waves, quality fallbacks, resize and the real FPS engine.
 
 `scripts/shallow-water-smoke.mjs` checks submerged/dry treads, foreground exclusion,
 weather/night, contact transitions, quality fallbacks and costs. Ultra also runs a 512² GPU height/velocity field
-across a 32 m square around the player (`water-waves.ts`). Bullet impacts launch
+across a 32 m square around the player (`water-waves.ts`). It weighs all eight neighbours of a cell, so rings stay round. Bullet impacts launch
 short wave trains, with a dedicated bore-and-power strength scale (~1× for the
 issued rifle, 1.4× FN MAG, 2.7× CIS .50). Heavy rounds displace a wider cavity;
 the 24 cm impulse ceiling preserves their amplitude below the 25 cm field limit.
