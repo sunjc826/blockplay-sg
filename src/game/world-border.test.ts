@@ -39,7 +39,8 @@ describe('physical boardwalk crossing', () => {
       expect(Math.abs(gateway.position[axis] - edges[direction > 0 ? 1 : 0])).toBeLessThanOrEqual(5);
       const movement = createVerticalMovement({ bounds: region.bounds, obstacles: world.obstacles, surfaces: getWalkSurfaces(world.scene), traversalObstacles: getTraversalObstacles(world.scene) });
       const targetMovement = createVerticalMovement({ bounds: destination.bounds, obstacles: target.obstacles, surfaces: getWalkSurfaces(target.scene), traversalObstacles: getTraversalObstacles(target.scene) });
-      const wide = Math.min(gateway.border!.halfWidth, 7.4);
+      // Five centimetres in from the edge: some roads' kerbs run exactly along it, and there rounding alone decides which side of the kerb is read.
+      const wide = Math.min(gateway.border!.halfWidth, 7.4) - .05;
       for (const offset of [-wide, 0, wide]) {
         const at = { x: 0, z: 0, [axis]: gateway.position[axis] - direction * 2, [across]: gateway.position[across] + offset };
         const under = (bounds: typeof region.bounds, q: { x: number; z: number }) => bounds.groundHeight?.(q.x, q.z) ?? 0;
