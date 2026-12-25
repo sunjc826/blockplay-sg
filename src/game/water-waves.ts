@@ -3,7 +3,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { waterSurfaceLevel, type WaterMaterial } from './water';
 import { createWaterFocus, type WaterBody, type WaterFocus } from './water-focus';
 import { downwashes } from './airflow';
-import { createWaterCoverageMap, waterShoreShader } from './water-shore';
+import { createWaterCoverageMap, ownWaterOutline, waterShoreShader } from './water-shore';
 import { boatWakeCoverage, boatWaveFade, createBoatWake, type WaterBoat } from './boat-wake';
 import { WATER_WAVES, createSwimmerWake, waterImpactPulse, waterWaveOrigin, waterWaveSteps, type WaterImpulse, type WaterSwimmer } from './water-wave-state';
 
@@ -84,6 +84,9 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
   let level = 0;
   /** The outline of each water visited, kept while Ultra is on: walking back to a pond does not draw it again. */
   const masks = new Map<WaterMaterial, { map: THREE.DataTexture; bounds: THREE.Vector4 }>();
+  /** The same for waters with a mesh of their own. Several share a material, so each is worn only while it is current. */
+  const outlines = new Map<WaterBody, THREE.DataTexture | undefined>();
+  let unworn: (() => void) | undefined;
   const origin = new THREE.Vector2(), bounds = new THREE.Vector4();
   const wake = createSwimmerWake(), pending: (WaterImpulse & { at: number })[] = [];
   const boatWakes = new Map<string, ReturnType<typeof createBoatWake>>();
@@ -141,6 +144,7 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     if (water?.userData.waveImpulse===onRipple) water.userData.waveImpulse=originalHook;
     if (water?.userData.waveCoverage===coverage) water.userData.waveCoverage=originalCoverage;
     if (water?.uniforms.uWaveMap) water.uniforms.uWaveMap.value = null;
+    unworn?.(); unworn = undefined;
     bay = water = undefined;
   }
   function release() {
@@ -148,7 +152,7 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     solver?.dispose(); solver = undefined; quad?.dispose(); quad = undefined;
     patch?.removeFromParent(); patch?.geometry.dispose(); patch = undefined;
     for (const [{ uniforms }, { map }] of masks) { map.dispose(); uniforms.uWaterDepthMap.value = null; uniforms.uWaterDepthReady.value = 0; uniforms.uWaterMask.value = 0; }
-    masks.clear();
+    masks.clear(); outlines.forEach(map => map?.dispose()); outlines.clear();
     pending.length = 0; lastTime = undefined; remainder = 0; wake.reset(); boatWakes.clear();
   }
   function build(water: WaterMaterial) {
@@ -178,6 +182,14 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     patch!.material = water; patch!.renderOrder = next.meshes[0].renderOrder;
     for (const key of ['uWaterDepthMap', 'uWaterDepthReady', 'uWaterDepthBounds']) solver!.uniforms[key] = water.uniforms[key];
     level = next.height; bounds.copy(next.bounds);
+    if (!water.userData.slabs) {
+      if (!outlines.has(next)) outlines.set(next, ownWaterOutline(next));
+      const map = outlines.get(next); if (!map) return;
+      const u = water.uniforms, before = { map: u.uWaterDepthMap.value, ready: u.uWaterDepthReady.value, bounds: u.uWaterDepthBounds.value.clone() };
+      unworn = () => { u.uWaterDepthMap.value = before.map; u.uWaterDepthReady.value = before.ready; u.uWaterDepthBounds.value.copy(before.bounds); u.uWaterMask.value = 0; };
+      u.uWaterDepthMap.value = map; u.uWaterDepthBounds.value.copy(bounds); u.uWaterDepthReady.value = 1; u.uWaterMask.value = 1;
+      return;
+    }
     const known = masks.get(water); if (known) { bounds.copy(known.bounds); return; }
     // Slab water is cut around islands, banks and bridge gaps, and one material
     // may lie at more than one height: the patch draws only over its real outline.

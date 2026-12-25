@@ -25,7 +25,8 @@ try{
    assert(results.day.changed>1000,'Visible caustics on the shallow sand');
    await evaluate('window.move(-120,9,178,-70,0,201)');await screenshot('beach-overview');await evaluate('window.move(-80,4,200,-60,1,182)');await screenshot('beach-shore');
    await evaluate('window.move(-80,1.4,197,-80,-0.4,200)');await screenshot('wading');
-   const warm=await evaluate('window.draw()');for(let i=0;i<3;i++){assert.equal((await evaluate('window.draw({detail:"high"})')).refraction,0);assert.equal((await evaluate('window.draw({detail:"ultra"})')).refraction,1);}assert.equal((await evaluate('window.draw()')).textures,warm.textures);
+   await evaluate('window.draw({detail:"high"})'); // The sand's own depth map loads here; Ultra wears the sea's outline over it.
+   const warm=await evaluate('window.draw({detail:"ultra"})');for(let i=0;i<3;i++){assert.equal((await evaluate('window.draw({detail:"high"})')).refraction,0);assert.equal((await evaluate('window.draw({detail:"ultra"})')).refraction,1);}assert.equal((await evaluate('window.draw()')).textures,warm.textures);
    assert.equal((await evaluate('window.draw({reduced:true})')).refraction,0);await evaluate('window.draw({reduced:false})');
    await evaluate('window.waveReset();window.waveImpact(-80,197,1.5);window.waveAdvance(.3)');results.waves=await evaluate('window.waveRead(-80,197)');assert(results.waves.energy>0);assert.equal(results.waves.glError,0);await screenshot('shelf-ripple');
    await evaluate('window.density(2)');assert.equal((await evaluate('window.draw()')).glError,0);await screenshot('shelf-retina');await evaluate('window.density(1)');

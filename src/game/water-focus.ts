@@ -14,6 +14,8 @@ export interface WaterBody {
   meshes: THREE.Mesh[];
   /** minX, minZ, maxX, maxZ of the surface. */
   bounds: THREE.Vector4;
+  /** World x,z triangles of each mesh's upward faces. */
+  faces: Float32Array[];
 }
 export const WATER_FOCUS = {
   /** Square metres: a basin smaller than this is never worth a mirror. */
@@ -26,7 +28,7 @@ export const WATER_FOCUS = {
   step: .5,
 };
 
-interface Candidate extends WaterBody { faces: Float32Array[]; distance: number }
+interface Candidate extends WaterBody { distance: number }
 
 const shown = (object: THREE.Object3D | null) => { for (; object; object = object.parent) if (!object.visible) return false; return true; };
 
