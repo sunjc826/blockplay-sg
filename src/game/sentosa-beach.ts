@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SceneKit } from './scene-kit';
-import { createWaterMaterial } from './water';
+import { createWaterMaterial, waterOfKind } from './water';
 import { createWaterDepthMap } from './water-shore';
 import type { PlanPoint } from './level-plan';
 import { SENTOSA_MARINA, SENTOSA_SOUTH_SHORE } from './sentosa-layout';
@@ -10,7 +10,8 @@ export { SENTOSA_BEACH, sentosaBeachHeight } from './sentosa-ground';
 /** The sea off Sentosa's beaches: one sheet that laps the sand and fills the marina, and one that carries it on past
  * the fog. The sand under it is in sentosa-ground.ts, which keeps the two landing lanes as deeper channels. */
 export function buildSentosaSea(kit: SceneKit) {
-  const M = SENTOSA_MARINA, water = createWaterMaterial({ deep: '#1c6677', shallow: '#68bdb6', sky: '#9cc4d8', horizon: '#5f97a4', sun: new THREE.Vector3(110, 215, 150), clarity: .32, choppiness: .7 });
+  const M = SENTOSA_MARINA, water = createWaterMaterial({ ...waterOfKind('beach'), sun: new THREE.Vector3(110, 215, 150) });
+  water.userData.waterKind = 'beach';
   const sheet = (outline: readonly PlanPoint[], name: string) => {
     const shape = new THREE.Shape(); outline.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
     const mesh = new THREE.Mesh(kit.geo(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2)), water);

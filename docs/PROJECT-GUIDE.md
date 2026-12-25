@@ -545,7 +545,7 @@ other browser smokes need.
 **Water.** A shot into water is resolved differently from one into concrete.
 Anything tagged water — the Marina bay and museum pond, and every district's
 water, which all wear the one surface shader in `water.ts` (districts get it from
-scene-kit's `water(color)`; pass `{ falls: true }` for a waterfall or water stair) —
+scene-kit's `water(kind)`; pass `{ falls: true }` for a waterfall or water stair) —
 ends a shot's list of
 struck surfaces, so nothing behind or beneath it is reached. `fps-splashes`
 decides what happens there. Below a critical grazing angle of 6° the round skips:
@@ -557,8 +557,14 @@ and two foam rings. Droplets are integrated in fixed 1/60 s substeps so a slow
 renderer doesn't lose them in one long step. Every body of water uses one shader surface
 (`createWaterMaterial`): travelling-wave normals, Schlick Fresnel against a
 two-colour sky, a sun glint, and up to twelve shot ripples written straight into
-its uniforms. The bay is the standard: district water keeps its own hue but takes the bay's
-brightness, sky colours, clarity and ripple strength (`BAY_WATER` in `water.ts`). The bay has quay walls and a bed 1.56 m below its mean surface.
+its uniforms. Every body of water is one of the kinds in `WATER_KINDS` (`water.ts`): `pool`, `beach`, `strait` (harbours
+and river mouths, Marina Bay too), `lake` (reservoirs, quarries, slow rivers), `pond` (streams, marshes), `creek` (mangrove
+mud) and `garden` (the koi pond). A kind sets the colour, how fast it hides what is under it (`absorb` on Ultra, `clarity`
+below it), how rough it is and how much of its own colour is in the sky it mirrors where no reflection is drawn. The colours
+were matched to photographs, the pool's excepted; the owner approved them on 2026-12-26. They are uniforms of the one
+shader, so a new kind costs no pipeline. `mixWater` turns a water into another kind inside up to two ovals and fades between
+them: Pulau Ubin's creek and mangrove bay are muddy and run out into a green sea. A colour in place of a kind is for falls
+and floods. A `pool` gets a pale tiled bed, other water silt. The bay has quay walls and a bed 1.56 m below its mean surface.
 Ultra water adds two moving scales of procedural wind normals, depth-dependent
 absorption and refraction on every water with a bed under it. `water-surface-pass.ts` draws opaque
 materials, copies their resolved HDR colour/depth, then draws transparent

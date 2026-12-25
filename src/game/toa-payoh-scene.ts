@@ -47,7 +47,7 @@ export function* buildToaPayohSteps() {
   const { scene, box, cylinder, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8'), paving = mat('#bbb6a9');
-  const water = kit.water('#4a879c');
+  const water = kit.water('pond'), poolWater = kit.water('pool');
   const concrete = mat('#aaa99f'), pale = mat('#e7e1d3'), stone = mat('#b4b3aa'), dark = mat('#36434a');
   const glass = mat('#6f95a6', 0.22, 0.32), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55)), wood = mat('#7b6148');
   const scale1 = mat('#b8453a'), scale2 = mat('#d8a02a'), scale3 = mat('#e6e0d2');
@@ -761,7 +761,7 @@ export function* buildToaPayohSteps() {
   {
     const d = TOA_PAYOH_POOL_DECK, s = TOA_PAYOH_POOL_STAND, sx = (s.minX + s.maxX) / 2;
     for (const pool of TOA_PAYOH_POOLS) {
-      const sheet = new THREE.Mesh(geo(new THREE.ShapeGeometry(shapeOf(rectOutline(pool))).rotateX(-Math.PI / 2).translate(0, .13, 0)), water);
+      const sheet = new THREE.Mesh(geo(new THREE.ShapeGeometry(shapeOf(rectOutline(pool))).rotateX(-Math.PI / 2).translate(0, .13, 0)), poolWater);
       sheet.receiveShadow = true; scene.add(sheet);
       for (const row of waterRows(rectOutline(pool), 2, TOA_PAYOH_BOUNDS)) kit.obstacles.push({ ...row, maxY: .2 });
       const px = (pool.minX + pool.maxX) / 2, pz = (pool.minZ + pool.maxZ) / 2;

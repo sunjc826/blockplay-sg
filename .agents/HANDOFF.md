@@ -23173,6 +23173,14 @@ a crown shows through the gaps there as it does to the eye.
 - Fixed on the way, in every mode: a grenade bursting on a match's last step made guests refuse the final snapshot, since its clock
   and the match's differ in the last digits (`validGrenadeEvent`).
 
+## 2026-12-26: kinds of water
+
+- Every body of water is now a pool, beach, strait, lake, pond, creek or garden pond (`WATER_KINDS` in `water.ts`;
+  docs/PROJECT-GUIDE.md, "Water"), with its own colour, murk and roughness, on High as well as Ultra. The owner approved the colours
+  from a mockup, and it is one shader still. The 25 December note below, that all water takes the bay's settings, no longer holds.
+- The rest of what the owner agreed to: koi and lotus in Jurong Lake's koi pond, then rocks at the water's edge and uneven beds, one
+  map at a time. Small rocks are scenery; only a few big ones are solid, away from the fights.
+
 ## 2026-12-26: signs that keep to their places, and the weapons of War games
 
 - The HUD goes to React ten times a second. Anything on screen that must stay with the view takes its place from `hud.view`

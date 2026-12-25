@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { createSceneKit } from './scene-kit';
+import { mixWater } from './water';
 import { withVerticalPlaces, type PlaceFloor, type VerticalPlace } from './vertical-places';
 import { bumboat } from './bumboat';
 import { stageCanopy, stageTree } from './stage-props';
@@ -69,7 +70,9 @@ export function buildPulauUbinScene() {
 
   // Water. The sea lies over the terrain's own bed as far as the map goes and over a bed of its own beyond; the quarries
   // and the ponds have their own colours. The land is cut out of the sea's sheet.
-  const sea = k.water('#4f8c93'), far = k.water('#4f8c93'), deep = k.water('#3f7f78', { choppiness: .7 }), pond = k.water('#6f8266', { choppiness: .5 });
+  const sea = k.water('strait'), far = k.water('strait'), deep = k.water('lake'), pond = k.water('pond');
+  // The creek and the bay of the mangroves are brown with mud, which runs a little way out into the sea.
+  for (const m of [sea, far]) mixWater(m, 'creek', [{ x: -134, z: 90, rx: 45, rz: 102 }, { x: 195, z: 102, rx: 76, rz: 76 }]);
   for (const m of [sea, far, deep, pond]) m.userData.modelledBed = true;
   const outline = (line: readonly PlanPoint[]) => new THREE.Path(line.map(([x, z]) => new THREE.Vector2(x, -z)));
   const sheet = (shape: THREE.Shape, m: THREE.Material) => { const mesh = new THREE.Mesh(k.geo(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2)), m); mesh.position.y = UBIN_WATER; mesh.receiveShadow = true; scene.add(mesh); };

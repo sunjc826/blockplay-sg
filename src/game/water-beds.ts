@@ -79,6 +79,8 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
   // Water drawn straight onto modelled ground (a pool over graded lawn) has no room
   // for a bed: seen through, it would be a film over grass. It stays solid. Water over
   // a basin the district carved itself (the Botanic Gardens' lakes) is translucent as it is.
+  /** A swimming pool, whose floor is pale tile where other water has silt. */
+  const isTiled = (face: Face) => face.material.userData.waterKind === 'pool';
   const raised = (y: number) => Math.abs(y) > WATER_BED.ground;
   const cover: THREE.Mesh[] = [], reach = new THREE.Box3(), ray = new THREE.Raycaster();
   ray.far = WATER_BED.modelled;
@@ -136,7 +138,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
   const floor = groundLevels.length ? groundLevels.reduce((low, y) => Math.min(low, y)) - WATER_BED.depth : 0;
 
   // The outline: every stretch of a face's edge with no water just beyond it.
-  const SEGMENT_CELL = WATER_BED.shelf, segmentCells = new Map<number, Segment[]>(), outline: (Segment & { nx: number; nz: number; bottom: number; sheet: string })[] = [];
+  const SEGMENT_CELL = WATER_BED.shelf, segmentCells = new Map<number, Segment[]>(), outline: (Segment & { nx: number; nz: number; bottom: number; sheet: string; tiled: boolean })[] = [];
   let edges = 0;
   for (const face of beds) {
     if (++edges % 200 === 0) yield 'water edges';
@@ -150,7 +152,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
       for (let i = 0; i < n; i++) {
         const sx = px + (qx - px) * i / n, sz = pz + (qz - pz) * i / n, tx = px + (qx - px) * (i + 1) / n, tz = pz + (qz - pz) * (i + 1) / n;
         if (wet((sx + tx) / 2 - nx * .05, (sz + tz) / 2 - nz * .05, face.y)) continue;
-        const segment = { ax: sx, az: sz, bx: tx, bz: tz, y: face.y, nx, nz, bottom: face.bottom, sheet: face.sheet };
+        const segment = { ax: sx, az: sz, bx: tx, bz: tz, y: face.y, nx, nz, bottom: face.bottom, sheet: face.sheet, tiled: isTiled(face) };
         outline.push(segment);
         const reach = raised(face.y) ? WATER_BED.poolShelf : WATER_BED.shelf;
         cellsOf(Math.min(sx, tx) - reach, Math.min(sz, tz) - reach, Math.max(sx, tx) + reach, Math.max(sz, tz) + reach, SEGMENT_CELL,
@@ -174,9 +176,9 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     let sheet = sheets.get(name); if (!sheet) { sheet = { positions: [], colors: [], depths: [], indices: [], surface: height }; sheets.set(name, sheet); }
     ({ positions, colors, depths, indices } = sheet); surface = height;
   };
-  const bank = new THREE.Color('#9a9278'), silt = new THREE.Color('#3d4b43'), tile = new THREE.Color('#aab9b8'), color = new THREE.Color();
-  const vertex = (x: number, y: number, z: number, depth: number, pool: boolean) => {
-    if (pool) color.copy(tile).multiplyScalar(1 - depth * .25); else color.lerpColors(bank, silt, depth);
+  const bank = new THREE.Color('#9a9278'), silt = new THREE.Color('#3d4b43'), tile = new THREE.Color('#aab9b8'), pale = new THREE.Color('#d5ebee'), blue = new THREE.Color('#b2d6de'), color = new THREE.Color();
+  const vertex = (x: number, y: number, z: number, depth: number, pool: boolean, tiled: boolean) => {
+    if (tiled) color.lerpColors(pale, blue, depth); else if (pool) color.copy(tile).multiplyScalar(1 - depth * .25); else color.lerpColors(bank, silt, depth);
     // Broad mottling, so a flat floor is not one flat colour.
     color.multiplyScalar(.94 + .06 * Math.sin(x * .31 + z * .17) * Math.sin(z * .23 - x * .11));
     positions.push(x, y, z); colors.push(color.r, color.g, color.b); depths.push(surface - y);
@@ -185,7 +187,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
   const shared = new Map<string, number>(); let pieces = 0;
   for (const face of beds) {
     draw(face.sheet, face.y);
-    const pool = raised(face.y), reach = pool ? WATER_BED.poolShelf : WATER_BED.shelf;
+    const pool = raised(face.y), tiled = isTiled(face), reach = pool ? WATER_BED.poolShelf : WATER_BED.shelf;
     // A district may ask for shallow water (`depth`): a mangrove pool its trees stand in.
     const shallow = face.material.userData.bedDepth;
     const top = face.y - Math.min(WATER_BED.edge, (shallow ?? 1) * .7), bottom = pool ? face.y - WATER_BED.poolDepth : shallow !== undefined ? face.y - shallow : floor;
@@ -193,7 +195,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     const point = (x: number, z: number) => {
       const key = `${Math.round(x * 200)}/${Math.round(z * 200)}/${level}/${face.sheet}`, known = shared.get(key); if (known !== undefined) return known;
       const depth = THREE.MathUtils.smoothstep(bankDistance(x, z, face.y, reach) / reach, 0, 1);
-      const made = vertex(x, THREE.MathUtils.lerp(top, bottom, depth), z, depth, pool); shared.set(key, made); return made;
+      const made = vertex(x, THREE.MathUtils.lerp(top, bottom, depth), z, depth, pool, tiled); shared.set(key, made); return made;
     };
     const sloping = (px: number, pz: number, qx: number, qz: number) => {
       const samples = Math.max(1, Math.ceil(Math.hypot(qx - px, qz - pz) / (reach / 2)));
@@ -218,7 +220,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     }
     // Pieces meet their neighbours at different points along a shared side, which
     // can leave hairline slits on the slope. A flat sheet under the floor fills them.
-    const under = bottom - .08, first = vertex(face.ax, under, face.az, 1, pool); vertex(face.bx, under, face.bz, 1, pool); vertex(face.cx, under, face.cz, 1, pool);
+    const under = bottom - .08, first = vertex(face.ax, under, face.az, 1, pool, tiled); vertex(face.bx, under, face.bz, 1, pool, tiled); vertex(face.cx, under, face.cz, 1, pool, tiled);
     const up = edge(face.ax, face.az, face.bx, face.bz, face.cx, face.cz) < 0;
     indices.push(first, first + (up ? 1 : 2), first + (up ? 2 : 1));
   }
@@ -229,7 +231,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
     draw(s.sheet, s.y);
     const pool = raised(s.y), top = s.y - .006, bottom = Math.min(s.bottom, s.y - WATER_BED.edge) - .05;
     const ax = s.ax + s.nx * .01, az = s.az + s.nz * .01, bx = s.bx + s.nx * .01, bz = s.bz + s.nz * .01;
-    const first = vertex(ax, top, az, 0, pool); vertex(bx, top, bz, 0, pool); vertex(bx, bottom, bz, .3, pool); vertex(ax, bottom, az, .3, pool);
+    const first = vertex(ax, top, az, 0, pool, s.tiled); vertex(bx, top, bz, 0, pool, s.tiled); vertex(bx, bottom, bz, .3, pool, s.tiled); vertex(ax, bottom, az, .3, pool, s.tiled);
     indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
   const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .96, vertexColors: true, side: THREE.DoubleSide });
@@ -248,7 +250,7 @@ export function* waterBedSteps<T extends RegionWorld>(world: T): Steps<T> {
   for (const [water, users] of meshes) {
     if (solid.has(water)) continue;
     const clarity = water.uniforms.uClarity.value, orders = users.map(mesh => mesh.renderOrder);
-    water.transparent = true; water.depthWrite = false; water.uniforms.uClarity.value = WATER_BED.clarity; water.userData.bedded = true; water.needsUpdate = true;
+    water.transparent = true; water.depthWrite = false; water.uniforms.uClarity.value = water.userData.clarity ?? WATER_BED.clarity; water.userData.bedded = true; water.needsUpdate = true;
     for (const mesh of users) mesh.renderOrder = 1;
     restore.push(() => {
       water.transparent = false; water.depthWrite = true; water.uniforms.uClarity.value = clarity; water.userData.bedded = false; water.needsUpdate = true;

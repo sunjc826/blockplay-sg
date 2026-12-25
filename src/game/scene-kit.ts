@@ -7,7 +7,7 @@ import type { PalmSpecies } from './palm-species';
 import { createPlantKit, type PlantKit } from './plant-models';
 import type { PlantSpecies } from './plant-species';
 import * as THREE from 'three';
-import { createDistrictWater, isWaterObject, type WaterMaterial } from './water';
+import { createDistrictWater, isWaterObject, type WaterLook, type WaterMaterial } from './water';
 import type { Obstacle } from './region-collision';
 import type { RegionStamp, RegionWorld } from './regions';
 import { districtLook, surfaceHash, type DistrictLook, type LookPresetId } from './district-look';
@@ -129,9 +129,9 @@ export function createSceneKit(options: SceneKitOptions) {
   /** Track a material made some other way (a clone, a basic material) so the district's dispose frees it. */
   const keep = <T extends THREE.Material>(material: T) => { materials.push(material); return material; };
   const waters: WaterMaterial[] = [];
-  /** Water in the district's colour, on the surface shader every district shares (water.ts). `depth` asks water-beds for a shallower bed than its default. */
-  const water = (color: string, surface: { choppiness?: number; falls?: boolean; depth?: number } = {}) => {
-    const material = createDistrictWater(color, { sun: sun.position, background: options.background, ...surface });
+  /** Water of a kind (`WATER_KINDS`), or of a colour where it is none of them, on the surface shader every district shares (water.ts). `depth` asks water-beds for a shallower bed than its default. */
+  const water = (look: WaterLook, surface: { choppiness?: number; falls?: boolean; depth?: number } = {}) => {
+    const material = createDistrictWater(look, { sun: sun.position, background: options.background, ...surface });
     materials.push(material); waters.push(material); return material;
   };
   const unit = geo(new THREE.BoxGeometry(1, 1, 1));

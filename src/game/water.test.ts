@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { createDistrictWater, createWaterMaterial, isWaterObject, markWater, MAX_WATER_RIPPLES, primaryWaterSurface, rippleWater, waterSurfaceLevel } from './water';
+import { createDistrictWater, createWaterMaterial, mixWater, WATER_KINDS, isWaterObject, markWater, MAX_WATER_RIPPLES, primaryWaterSurface, rippleWater, waterSurfaceLevel } from './water';
 import { createWaterCoverageMap } from './water-shore';
 import { createWaterSurfacePass } from './water-surface-pass';
 import { REGIONS } from './regions';
@@ -84,6 +84,20 @@ describe('water surfaces', () => {
     const bay = createWaterMaterial(options);
     expect([bay.transparent, bay.depthWrite, bay.uniforms.uSwell.value]).toEqual([true, false, 1]);
     for (const material of [lake, fall, bay]) { expect(material.lights).toBe(true); material.dispose(); }
+  });
+  it('makes each kind of water its own colour and murk, and mixes a second kind in where asked', () => {
+    const made = (look: Parameters<typeof createDistrictWater>[0]) => createDistrictWater(look, { sun: new THREE.Vector3(0, 1, 0), background: '#b9dcea' });
+    const pool = made('pool'), creek = made('creek'), plain = made('#5d93a4'), sea = made('strait');
+    // Mud hides the bed within a metre; a pool does not.
+    const through = (m: typeof pool) => Math.exp(-m.uniforms.uAbsorb.value.y);
+    expect(through(pool)).toBeGreaterThan(.9); expect(through(creek)).toBeLessThan(.06);
+    expect([pool.userData.waterKind, plain.userData.waterKind]).toEqual(['pool', undefined]);
+    expect(plain.uniforms.uAbsorb.value.toArray()).toEqual([.85, .38, .29]);
+    expect(sea.uniforms.uMixAt.value.every((v: THREE.Vector4) => v.z === 0)).toBe(true);
+    mixWater(sea, 'creek', [{ x: 5, z: 6, rx: 7, rz: 8 }]);
+    expect(sea.uniforms.uMixAt.value[0].toArray()).toEqual([5, 6, 7, 8]); expect(sea.uniforms.uMixAbsorb.value.w).toBe(WATER_KINDS.creek.clarity);
+    expect(() => mixWater(sea, 'creek', Array(3).fill({ x: 0, z: 0, rx: 1, rz: 1 }))).toThrow();
+    for (const m of [pool, creek, plain, sea]) m.dispose();
   });
   it('recognises water by its mesh or by its material, instanced or not', () => {
     const plain = new THREE.MeshStandardMaterial(), wet = markWater(new THREE.MeshStandardMaterial());

@@ -34,7 +34,7 @@ export function* buildYishunSteps() {
   const concrete = mat('#b9b9ad'), pale = mat('#e5dfcf'), white = mat('#f0ecdd');
   const dark = mat('#34454a'), glass = mat('#72949a', .24, .3), steel = roundMetalBars(mat('#a6b2b1', .4, .45));
   const red = mat('#b44a3d'), ochre = mat('#d1ad69'), wood = mat('#806444'), leaf = mat('#4e7747');
-  const pond = kit.water('#4c8d89'), reed = mat('#8caa65');
+  const pond = kit.water('pond'), reed = mat('#8caa65');
   const panels = ['#d5b37d', '#afc8b4', '#d5a99a', '#acbdc9'].map(c => mat(c));
   const { geo } = kit;
   // Ground. The estate is grass from edge to edge. The streets lie in it at street level (street-ground): the
@@ -314,7 +314,7 @@ export function* buildYishunSteps() {
     box(x, 1.6, z - 1.5, 10, 3.2, 4, pale, scene, true); solid(x, z - 1.5, 10, 4);
     sign('YISHUN STADIUM', x, deck + 4.2, z + depth / 2 + 2.2, 26, 2, '#a33e34');
     const pool = YISHUN_POOL, midX = (pool.minX + pool.maxX) / 2, midZ = (pool.minZ + pool.maxZ) / 2;
-    box(midX, .03, midZ, pool.maxX - pool.minX, .2, pool.maxZ - pool.minZ, kit.water('#5aa7b5')); kit.obstacles.push({ ...pool, maxY: .2 });
+    box(midX, .03, midZ, pool.maxX - pool.minX, .2, pool.maxZ - pool.minZ, kit.water('pool')); kit.obstacles.push({ ...pool, maxY: .2 });
     box(-198, 2, 175.5, 30, 4, 4, pale, scene, true); solid(-198, 175.5, 30, 4);
   }
 

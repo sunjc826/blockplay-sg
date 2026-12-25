@@ -15,7 +15,7 @@ export function buildBoardwalkConnection(kit: ReturnType<typeof createSceneKit>,
   // own boardwalk, which is drawn from there on (far-shore.ts).
   const from = side === 'harbourfront' ? 193 : -207, to = side === 'harbourfront' ? 225.3 : -222;
   if (options.sea !== false) {
-    const water = kit.water('#3f88a4');
+    const water = kit.water('strait');
     box(x, -.08, (from + to) / 2, 100, .08, Math.abs(to - from), water);
     for (const dx of [-28.5, 28.5]) solid(x + dx, (from + to) / 2, 43, Math.abs(to - from));
   }

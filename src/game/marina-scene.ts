@@ -14,7 +14,7 @@ import { type VerticalRoute } from './vertical-routes';
 import { withVerticalPlaces, type VerticalPlace } from './vertical-places';
 import { MARINA_STAMPS } from '../data/region-stamps.ts';
 import { MARINA_BOUNDS, type Obstacle } from './marina-collision';
-import { BAY_WATER, createWaterMaterial } from './water';
+import { createWaterMaterial, waterOfKind } from './water';
 import { captureRainReceivers } from './rain-receivers';
 import { MARINA_GARDEN_PAVILIONS, MARINA_GARDEN_WALLS, MARINA_GARDEN_KIOSKS } from './marina-combat';
 import { buildMarinaCamp } from './marina-camp';
@@ -126,7 +126,7 @@ export function* buildMarinaSteps(options: { batchFlyer?: boolean } = {}) {
   const cream = mat('#cbc9c1'), pale = mat('#efefeb'), glass = mat('#6287ab', { roughness: 0.3, metalness: 0.08 }), dark = mat('#424e53');
   const sand = mat('#92938f'), white = mat('#eeeeea'), leaf = mat('#316c35'), trunk = mat('#83776a');
   const orange = mat('#ed8e42'), mint = mat('#5dafa6');
-  const water = keep(createWaterMaterial({ ...BAY_WATER, sun: sun.position }));
+  const water = keep(createWaterMaterial({ ...waterOfKind('strait'), sun: sun.position }));
   const steel = roundMetalBars(mat('#a6afb2', { roughness: 0.24, metalness: 0.7, envMapIntensity: 1.4 })), wood = mat('#766257'), hedge = mat('#466b2d');
   const detail = (source: THREE.MeshStandardMaterial, width: number, backing?: THREE.Color) => {
     return keep(filterThinDetail(source, width * S, backing));

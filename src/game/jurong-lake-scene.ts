@@ -47,7 +47,7 @@ export function* buildJurongLakeSteps() {
   const { scene, box, cylinder, beam, solid, sign, walker, stampRings, mat, geo } = kit;
 
   const white = mat('#e9e7d8'), pale = mat('#ded8c8'), stone = mat('#b6b5ac'), concrete = mat('#a8a79d'), dark = mat('#39464a');
-  const lake = kit.water('#5d93a4'), koi = kit.water('#5d8f86');
+  const lake = kit.water('lake'), koi = kit.water('garden');
   const wood = mat('#7c6046'), plank = mat('#9c7c57'), lacquer = mat('#a8402f'), gold = mat('#c59a34', .42, .55), tile = mat('#b98b39'), greenTile = mat('#3f6b4c'), greyTile = mat('#5d6462');
   const leaf = mat('#4e7444'), orange = mat('#f0a044'), skin = mat('#b18c71'), teal = mat('#2f6b78'), rust = mat('#a8563a'), blue = mat('#4d7fa8');
   const glass = mat('#6d90a0', .24, .3), steel = roundMetalBars(mat('#adb5b8', .3, .55)), iron = mat('#544a40'), busGreen = mat('#5d9a4a'), cladding = mat('#65808a');
