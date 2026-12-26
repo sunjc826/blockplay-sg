@@ -51,10 +51,10 @@ is as small as the joke needs.
 ## Match announcer (TDM, FFA, Hardpoint, Stock take, killstreaks)
 
 In shared matches Encik also calls the match itself. `src/game/match-callout-lines.ts`
-holds **116 recorded lines** over 46 events: a start line per mode, lead taken/lost
+holds **140 recorded lines** over 58 events: a start line per mode, lead taken/lost
 (team or personal), one minute left, overtime, Black Kite's commander on his way (the first time only), nearly at the limit (yours or theirs), the result
 (win/loss/draw, or FFA first/top three/out), Hardpoint preview per site, rotation,
-capture, contest and loss, and for each of the six streaks: earned, deployed by you,
+capture, contest and loss, and for each of the ten streaks: earned, deployed by you,
 and deployed by the enemy, plus your kit destroyed and theirs shot down.
 
 He addresses the whole section here, so the lines are gruff but never insult the
@@ -95,6 +95,9 @@ is a roof.
 
 Three opening lines for Stock take were added on **2026-12-27** (220 characters; the account read 574 of 45,007 before and after).
 They quote no score, since a large arena plays to a higher one. They have not been confirmed by ear.
+
+The same day, 24 lines for Supply Drop, Blackout, Rolling Barrage and Warden Gunship (1,110 characters; the account read 656
+before and after). They have not been confirmed by ear.
 
 ## Game playback
 

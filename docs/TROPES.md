@@ -506,7 +506,7 @@ with them.
 
 After those: small habits for the ordinary bots, being down but not dead, and music in layers. Encik has his opening lines for
 Stock take, and bots shoot the gas cylinder somebody is hiding beside ([how](BOT-AI-PLAN.md#the-gas-cylinder)); both
-2026-12-27. His lines for the newer killstreaks are drafted in the handoff log and not recorded.
+2026-12-27, as are his lines for the four newer killstreaks.
 
 Two things the owner has left for later: [sizing the world and its props](LEVEL-DESIGN.md#for-later-sizing-the-world-and-its-props-together),
 and why one side's bots nearly always win. In 30 bot-only team matches on ten maps, Bravo won 28, both before and after

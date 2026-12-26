@@ -23340,6 +23340,6 @@ a crown shows through the gaps there as it does to the eye.
   night vision of three generations. Aim, health and damage are untouched. `src/game/bot-night.ts`; docs/BOT-AI-PLAN.md, "Night,
   weather and night vision". The engine tells the host with `setConditions`; tests get a clear day unless they call it.
 - A bot that loses somebody beside a gas cylinder may shoot it. `src/game/bot-gas.ts`; same document, "The gas cylinder".
-- Encik opens Stock take with three recorded lines (not yet confirmed by ear). The lines for the newer killstreaks above are
-  still drafts.
+- Encik opens Stock take with three recorded lines, and has the 24 drafted for Supply Drop, Blackout, Rolling Barrage and Warden
+  Gunship recorded too. None confirmed by ear yet.
 - Not done: night vision is not drawn on the soldiers; that wants a mockup first.

@@ -590,6 +590,60 @@
       "sha256": "a9b5b61cc5c1b6977eb90638ffb1eb89ee21403530e54374d028868f67588d7a"
     },
     {
+      "id": "match-streak-enemy-barrage-1-e4371871",
+      "event": "streak-enemy-barrage",
+      "index": 0,
+      "text": "Enemy barrage incoming! Get under a roof!",
+      "file": "match-streak-enemy-barrage-1-e4371871-0baf808e28.mp3",
+      "bytes": 48526,
+      "sha256": "0baf808e28db63c72b3ff15c296a3d0870adc940d52ab5f3206377b365b6fcac"
+    },
+    {
+      "id": "match-streak-enemy-barrage-2-5e74c138",
+      "event": "streak-enemy-barrage",
+      "index": 1,
+      "text": "Shells walking this way! Move sideways, not back!",
+      "file": "match-streak-enemy-barrage-2-5e74c138-c8ab290da1.mp3",
+      "bytes": 53541,
+      "sha256": "c8ab290da168a6f66bd0ce3a3f9f16d14397067f4dd3286a312ea20b882c8c40"
+    },
+    {
+      "id": "match-streak-enemy-blackout-1-14fb81df",
+      "event": "streak-enemy-blackout",
+      "index": 0,
+      "text": "Enemy Blackout! Our kit is down, no rewards for now.",
+      "file": "match-streak-enemy-blackout-1-14fb81df-6ed6657399.mp3",
+      "bytes": 69006,
+      "sha256": "6ed6657399a7b116484cdd88d57f4d4ddbc58d4f0dc76527419e8eb41b0a30be"
+    },
+    {
+      "id": "match-streak-enemy-blackout-2-60d08ecf",
+      "event": "streak-enemy-blackout",
+      "index": 1,
+      "text": "Blackout on us! Fight with your rifle.",
+      "file": "match-streak-enemy-blackout-2-60d08ecf-57e2f153d9.mp3",
+      "bytes": 57303,
+      "sha256": "57e2f153d93c173607f995790c7c268714d2549893c3176a72d99781f410a161"
+    },
+    {
+      "id": "match-streak-enemy-gunship-1-0775c36b",
+      "event": "streak-enemy-gunship",
+      "index": 0,
+      "text": "Enemy gunship overhead! Get inside or shoot it down!",
+      "file": "match-streak-enemy-gunship-1-0775c36b-94455a13dc.mp3",
+      "bytes": 61065,
+      "sha256": "94455a13dc8a64e2c7d35ad178500b7d5ffb0557b18b517915b064c7d2f434ba"
+    },
+    {
+      "id": "match-streak-enemy-gunship-2-c148166f",
+      "event": "streak-enemy-gunship",
+      "index": 1,
+      "text": "Enemy Warden up! Stay under cover, bring it down!",
+      "file": "match-streak-enemy-gunship-2-c148166f-811e9d8b84.mp3",
+      "bytes": 65244,
+      "sha256": "811e9d8b84deacb60fb6576299cd93c1ecf2fb189f890a5969363d5ff5939bc5"
+    },
+    {
       "id": "match-streak-enemy-hunter-1-89c3d002",
       "event": "streak-enemy-hunter",
       "index": 0,
@@ -698,6 +752,24 @@
       "sha256": "65c2f5a06014b4309bfa3596093ee2c30c13b0d37ae2ad817eb9fc125877b73a"
     },
     {
+      "id": "match-streak-enemy-supply-1-93a04b8b",
+      "event": "streak-enemy-supply",
+      "index": 0,
+      "text": "Enemy supply crate coming down! Go and steal it.",
+      "file": "match-streak-enemy-supply-1-93a04b8b-de300beae1.mp3",
+      "bytes": 61065,
+      "sha256": "de300beae15b7b0929f2f92ccc2616efc548361d826cfe1ab2b8019fe4a2f489"
+    },
+    {
+      "id": "match-streak-enemy-supply-2-883640d2",
+      "event": "streak-enemy-supply",
+      "index": 1,
+      "text": "They called a Supply Drop! First one there keeps it.",
+      "file": "match-streak-enemy-supply-2-883640d2-e9cd45ecd6.mp3",
+      "bytes": 51034,
+      "sha256": "e9cd45ecd68ebc1db8d5d940fd49ac90186f568afceaa9fdc2c9aa336eedc11c"
+    },
+    {
       "id": "match-streak-killed-1-4e4592a9",
       "event": "streak-killed",
       "index": 0,
@@ -723,6 +795,60 @@
       "file": "match-streak-killed-3-8c128010-1d671c687d.mp3",
       "bytes": 38077,
       "sha256": "1d671c687d438850ae57e4e60e543bc3b893cf5051c3a922e959d57f788cac02"
+    },
+    {
+      "id": "match-streak-ready-barrage-1-32c4ff72",
+      "event": "streak-ready-barrage",
+      "index": 0,
+      "text": "Rolling Barrage ready! Pick a line and walk it through them.",
+      "file": "match-streak-ready-barrage-1-32c4ff72-4c800c976c.mp3",
+      "bytes": 66498,
+      "sha256": "4c800c976caf7a58379a60486420b64d8e3b021aec42b51f5bf1524e9e40a008"
+    },
+    {
+      "id": "match-streak-ready-barrage-2-050b4c9e",
+      "event": "streak-ready-barrage",
+      "index": 1,
+      "text": "Barrage available! Mark the start, shells do the rest.",
+      "file": "match-streak-ready-barrage-2-050b4c9e-d8ae11db4d.mp3",
+      "bytes": 56049,
+      "sha256": "d8ae11db4d55785df99f15d0be6ea38669fe5c74fc776a04b6df44dbadc064a9"
+    },
+    {
+      "id": "match-streak-ready-blackout-1-c67925e4",
+      "event": "streak-ready-blackout",
+      "index": 0,
+      "text": "Blackout ready! Switch off their toys.",
+      "file": "match-streak-ready-blackout-1-c67925e4-a88d7650c9.mp3",
+      "bytes": 66498,
+      "sha256": "a88d7650c9db68d0b46f066e8b311be3c81502bc42282e96cad0b86ddc23e1a6"
+    },
+    {
+      "id": "match-streak-ready-blackout-2-a4e925d3",
+      "event": "streak-ready-blackout",
+      "index": 1,
+      "text": "Blackout available! Use it when their kit is up.",
+      "file": "match-streak-ready-blackout-2-a4e925d3-3b282ba56b.mp3",
+      "bytes": 67752,
+      "sha256": "3b282ba56bd4ee0709f188b3298b9d80cff8776514739890849c88f1c8637b13"
+    },
+    {
+      "id": "match-streak-ready-gunship-1-1aca9271",
+      "event": "streak-ready-gunship",
+      "index": 0,
+      "text": "Warden Gunship ready! Find open sky and call it.",
+      "file": "match-streak-ready-gunship-1-1aca9271-dde89fbdf5.mp3",
+      "bytes": 66498,
+      "sha256": "dde89fbdf5651e51ad9ad7da457a82101a51d5178166df018d63aa94e64c7f94"
+    },
+    {
+      "id": "match-streak-ready-gunship-2-b3459cee",
+      "event": "streak-ready-gunship",
+      "index": 1,
+      "text": "Gunship available! Don’t waste it indoors.",
+      "file": "match-streak-ready-gunship-2-b3459cee-976a42beb7.mp3",
+      "bytes": 51034,
+      "sha256": "976a42beb70960933b328a609a525ab7bfef8576dbf78191dfa059562de50257"
     },
     {
       "id": "match-streak-ready-hunter-1-e8f1b0df",
@@ -833,6 +959,78 @@
       "sha256": "030affc221cb4da89a3acbd1a854805d693938397cc61c90877e94bcc96ad69b"
     },
     {
+      "id": "match-streak-ready-supply-1-0c863e87",
+      "event": "streak-ready-supply",
+      "index": 0,
+      "text": "Supply Drop ready! Mark a safe spot.",
+      "file": "match-streak-ready-supply-1-0c863e87-df7ce20ea1.mp3",
+      "bytes": 49780,
+      "sha256": "df7ce20ea1f00eb0abd721e64eda0e501f4d9c6d765074e290ea2b46534545bb"
+    },
+    {
+      "id": "match-streak-ready-supply-2-85fc6679",
+      "event": "streak-ready-supply",
+      "index": 1,
+      "text": "Supply crate available! Call it somewhere you can reach.",
+      "file": "match-streak-ready-supply-2-85fc6679-48c6d12670.mp3",
+      "bytes": 59811,
+      "sha256": "48c6d12670ef3fe80cd7c1a80974226daaf9074e3c95bcde1fb53af464853722"
+    },
+    {
+      "id": "match-streak-up-barrage-1-5cf273e9",
+      "event": "streak-up-barrage",
+      "index": 0,
+      "text": "Barrage called! Shells walking, stay behind the line!",
+      "file": "match-streak-up-barrage-1-5cf273e9-1c12866184.mp3",
+      "bytes": 59811,
+      "sha256": "1c1286618424993946105cec8b8d608bce8efff4d0be4ec0dac0d1f621fb4c10"
+    },
+    {
+      "id": "match-streak-up-barrage-2-f67cfd73",
+      "event": "streak-up-barrage",
+      "index": 1,
+      "text": "Rolling Barrage inbound! Don’t run ahead of it!",
+      "file": "match-streak-up-barrage-2-f67cfd73-45041f09ee.mp3",
+      "bytes": 53541,
+      "sha256": "45041f09ee89a225f5041959b8e5a250403fba65a255b67e234b76ee3b11f373"
+    },
+    {
+      "id": "match-streak-up-blackout-1-7ef0df22",
+      "event": "streak-up-blackout",
+      "index": 0,
+      "text": "Blackout on! Their kit is dead.",
+      "file": "match-streak-up-blackout-1-7ef0df22-7aa14db4b3.mp3",
+      "bytes": 47272,
+      "sha256": "7aa14db4b34a1c3c3f7531f218e84eca69e5cfbcf2bc768ffb12220a4dc281de"
+    },
+    {
+      "id": "match-streak-up-blackout-2-4805d299",
+      "event": "streak-up-blackout",
+      "index": 1,
+      "text": "Blackout running! They see nothing, call nothing.",
+      "file": "match-streak-up-blackout-2-4805d299-b7e3df026b.mp3",
+      "bytes": 51034,
+      "sha256": "b7e3df026bf865d1ffcb2d6a1472c1ad3de5f800bc80605adb3bcae8728a33eb"
+    },
+    {
+      "id": "match-streak-up-gunship-1-ea02a990",
+      "event": "streak-up-gunship",
+      "index": 0,
+      "text": "Warden overhead! It’s covering you.",
+      "file": "match-streak-up-gunship-1-ea02a990-b47f27dc2d.mp3",
+      "bytes": 49780,
+      "sha256": "b47f27dc2dc3851a308850e7b615b5e3e18bef32fefd6ce5d0cf46b714ac2f8d"
+    },
+    {
+      "id": "match-streak-up-gunship-2-319d1f2c",
+      "event": "streak-up-gunship",
+      "index": 1,
+      "text": "Gunship on station! Push while it shoots.",
+      "file": "match-streak-up-gunship-2-319d1f2c-3e78fa5f21.mp3",
+      "bytes": 46018,
+      "sha256": "3e78fa5f213d8d504b3f95b0627fff0ba6bdba0f740668fed1739212359344b3"
+    },
+    {
       "id": "match-streak-up-hunter-1-6b343b2b",
       "event": "streak-up-hunter",
       "index": 0,
@@ -939,6 +1137,24 @@
       "file": "match-streak-up-strike-2-487c2aad-7327dcb01e.mp3",
       "bytes": 53541,
       "sha256": "7327dcb01efc9b1d4969e0939a12e13d715fefc1a179908e8da8eb5aab0d5329"
+    },
+    {
+      "id": "match-streak-up-supply-1-bdc47944",
+      "event": "streak-up-supply",
+      "index": 0,
+      "text": "Crate inbound! Guard it till you get there.",
+      "file": "match-streak-up-supply-1-bdc47944-d8475825b9.mp3",
+      "bytes": 48526,
+      "sha256": "d8475825b9f42c94ac79d6670fe54258acb9816b8d4be94d7d4f42a73b71d8b5"
+    },
+    {
+      "id": "match-streak-up-supply-2-8faff5b9",
+      "event": "streak-up-supply",
+      "index": 1,
+      "text": "Supply Drop coming down! Grab it before they do.",
+      "file": "match-streak-up-supply-2-8faff5b9-8181878f19.mp3",
+      "bytes": 53541,
+      "sha256": "8181878f19c3bcab78cdcc2dcb1569e4142e540251b38180071b977043e8686b"
     },
     {
       "id": "match-tdm-start-1-76d2353e",

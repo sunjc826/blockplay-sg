@@ -19,7 +19,7 @@ export type MatchMode = 'tdm' | 'ffa' | 'hardpoint' | 'stock-take';
 
 const PRIORITY: Partial<Record<MatchCallEvent, number>> = {
   'win': 10, 'loss': 10, 'draw': 10, 'ffa-win': 10, 'ffa-podium': 10, 'ffa-loss': 10,
-  'tdm-start': 8, 'ffa-start': 8, 'hp-start': 8, 'stock-start': 8, 'streak-enemy-strike': 8, 'streak-enemy-hunter': 8,
+  'tdm-start': 8, 'ffa-start': 8, 'hp-start': 8, 'stock-start': 8, 'streak-enemy-strike': 8, 'streak-enemy-hunter': 8, 'streak-enemy-barrage': 8, 'streak-enemy-gunship': 8,
   'overtime': 9, 'commander-inbound': 8,
   'hp-lost': 7, 'near-loss': 7,
   'hp-online': 6, 'one-minute': 6, 'near-win': 6, 'hp-next-market': 6, 'hp-next-east': 6, 'hp-next-south': 6,
@@ -92,7 +92,7 @@ export function createMatchAnnouncer() {
       const self = snapshot.actors.find(a => a.id === selfId);
       if (!self || (mode !== 'ffa' && !self.team)) return [];
       const out: MatchCallEvent[] = [];
-      // A reward Encik has no lines for yet passes without comment.
+      // A reward Encik has no lines for passes without comment.
       const say = (event: MatchCallEvent) => { if (primed && Object.hasOwn(MATCH_LINES, event)) out.push(event); };
       if (snapshot.finished) { finished = true; return []; }
 
