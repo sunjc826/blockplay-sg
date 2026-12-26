@@ -15,6 +15,8 @@ const mix = (a: readonly number[], b: readonly number[], t: number) => a.map((v,
 const over = (rgb: readonly number[], a: number): Paint => [rgb[0], rgb[1], rgb[2], clamp(a)];
 const WHITE = [255, 255, 255], ICE = [150, 214, 255], RED = [226, 28, 44], GOLD = [255, 190, 60], PALE = [255, 240, 190];
 
+/** The paisley's middle line, and how thick it is at each point. */
+const COMMA = [[-.1, -.32, .52], [-.24, .06, .4], [-.26, .36, .29], [-.14, .6, .2], [.06, .74, .13], [.27, .74, .085], [.42, .62, .05], [.45, .48, .02]] as const;
 const SHAPES: Record<FlareShape, (x: number, y: number) => Paint> = {
   snowflake(x, y) {
     // Fold the six arms onto one lying along +x.
@@ -98,6 +100,28 @@ const SHAPES: Record<FlareShape, (x: number, y: number) => Paint> = {
     // A shirt off the bamboo pole, red with a white band.
     const u = Math.abs(x), body = Math.max(u - .42, Math.abs(y + .1) - .68), sleeve = Math.max(Math.abs((u - .58) * .8 + (y - .36) * .6) - .24, Math.abs((u - .58) * -.6 + (y - .36) * .8) - .2), neck = .2 - Math.hypot(x, y - .62), shape = Math.max(Math.min(body, sleeve), neck);
     return over(mix(mix([214, 44, 52], WHITE, inside(Math.abs(y + .12) - .12)), [120, 16, 28], clamp(1 + shape * 14) * .6), inside(shape));
+  },
+  coil(x, y) {
+    // A murukku: one ridged string of dough wound round itself.
+    const r = Math.hypot(x, y), a = Math.atan2(y, x) / (Math.PI * 2), gap = .235, turn = r / gap - a, off = (turn - Math.round(turn)) * gap, wound = a + Math.round(turn), body = Math.max(Math.abs(off) - .098, r - .86, wound > 3.3 ? 1 : -1), ridge = Math.abs(Math.sin(wound * 58 / Math.max(.5, wound)));
+    return over(mix(mix([170, 84, 20], [246, 178, 84], clamp(1.15 - Math.abs(off) * 11)), [255, 226, 160], ridge * .45 * inside(Math.abs(off) - .05)), Math.max(inside(body, .04), inside(r - .12)));
+  },
+  marigold(x, y) {
+    // A flower head: rings of ruffled petals, each paler at its tip.
+    const r = Math.hypot(x, y), turn = Math.atan2(y, x), edge = .78 + .06 * Math.cos(turn * 13), ring = Math.floor(r / .2), f = r / .2 - ring, ruffle = .5 + .5 * Math.cos(turn * (13 - ring) + ring * 1.7);
+    return over(mix(mix([196, 62, 4], [255, 142, 20], clamp(f * 1.3 * (.5 + ruffle * .6))), [255, 214, 84], clamp((f - .6) * 2.4) * ruffle), inside(r - edge));
+  },
+  paisley(x, y) {
+    // A gold paisley with a pink heart: a round foot, narrowing to a tip that curls right over.
+    let edge = 1; for (let i = 1; i < COMMA.length; i++) { const [ax, ay, ar] = COMMA[i - 1], [bx, by, br] = COMMA[i], dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)); edge = Math.min(edge, Math.hypot(x - ax - dx * t, y - ay - dy * t) - ar - (br - ar) * t); }
+    const seed = Math.hypot(x + .1, y + .32), line = Math.abs(edge + .13) - .026;
+    return over(mix(mix(mix(mix(GOLD, PALE, clamp(.3 + y * .5)), [170, 88, 10], inside(line) * .75), [232, 34, 126], inside(seed - .2)), PALE, inside(seed - .08)), inside(edge));
+  },
+  feather(x, y) {
+    // A peacock's feather, eye up.
+    const v = (y + .92) / 1.84, half = v > 0 && v < 1 ? .46 * Math.sqrt(Math.sin(Math.PI * v ** 1.5)) : 0, barb = .05 * Math.abs(Math.sin((y - Math.abs(x) * .8) * 17)), edge = half ? Math.abs(x) - half + barb : 1, e = Math.hypot(x / .9, y - .3);
+    let c = mix([20, 120, 84], [120, 200, 80], clamp(.5 + .5 * Math.sin((y - Math.abs(x) * .8) * 34))); c = mix(c, [240, 178, 50], inside(e - .33)); c = mix(c, [40, 208, 216], inside(e - .24)); c = mix(c, [36, 52, 190], inside(Math.hypot(x, y - .27) - .14));
+    return over(mix(c, [226, 240, 190], inside(Math.abs(x) - .02) * (y < -.05 ? 1 : 0)), Math.max(inside(edge), inside(Math.max(Math.abs(x) - .03, Math.abs(y + .4) - .5))));
   },
   star(x, y) {
     // A tall four-pointed star, a small one turned between its points, and a ring of bulbs.

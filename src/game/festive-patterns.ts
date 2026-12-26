@@ -4,7 +4,7 @@ import * as THREE from 'three';
  * Printed patterns for weapon skins and vehicle wraps, where a palette alone gives digital camouflage. Each is one square
  * that repeats without a seam. They are looks only: nothing here, or in the items that use them, touches a stat.
  */
-export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh' | 'packet' | 'mandarin' | 'tart' | 'cracker' | 'ketupat' | 'songket' | 'lapis' | 'pelita' | 'fireworks' | 'playground' | 'vanda' | 'flats';
+export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh' | 'packet' | 'mandarin' | 'tart' | 'cracker' | 'ketupat' | 'songket' | 'lapis' | 'pelita' | 'fireworks' | 'playground' | 'vanda' | 'flats' | 'murukku' | 'marigold' | 'saree' | 'peacock';
 /** Metres one repeat covers on a weapon, and the finish it has. A vehicle's repeat is `VEHICLE_PATTERN_SCALE` times as large. */
 export const FESTIVE_PATTERNS: Readonly<Record<FestivePattern, { tile: number; roughness: number; metalness: number }>> = {
   knit: { tile: .13, roughness: .96, metalness: 0 }, candy: { tile: .09, roughness: .3, metalness: 0 }, wrap: { tile: .16, roughness: .34, metalness: .1 },
@@ -12,6 +12,7 @@ export const FESTIVE_PATTERNS: Readonly<Record<FestivePattern, { tile: number; r
   packet: { tile: .15, roughness: .42, metalness: .18 }, mandarin: { tile: .13, roughness: .5, metalness: 0 }, tart: { tile: .12, roughness: .7, metalness: 0 }, cracker: { tile: .11, roughness: .6, metalness: .05 },
   ketupat: { tile: .1, roughness: .62, metalness: 0 }, songket: { tile: .15, roughness: .46, metalness: .22 }, lapis: { tile: .1, roughness: .3, metalness: 0 }, pelita: { tile: .16, roughness: .55, metalness: .08 },
   fireworks: { tile: .17, roughness: .42, metalness: .12 }, playground: { tile: .16, roughness: .34, metalness: 0 }, vanda: { tile: .13, roughness: .5, metalness: 0 }, flats: { tile: .15, roughness: .7, metalness: 0 },
+  murukku: { tile: .13, roughness: .66, metalness: 0 }, marigold: { tile: .15, roughness: .8, metalness: 0 }, saree: { tile: .15, roughness: .4, metalness: .2 }, peacock: { tile: .15, roughness: .36, metalness: .16 },
 };
 export const VEHICLE_PATTERN_SCALE = 9;
 const SIZE = 512;
@@ -208,6 +209,54 @@ const PATTERNS: Record<FestivePattern, Draw> = {
         if ((b + f) % 2) { ctx.fillStyle = '#d9c9a0'; ctx.fillRect(x + 10, y + tall * .66, 108, 4); for (let k = 0; k < 4; k++) { ctx.fillStyle = [colors[2], '#ffffff', colors[3], '#f3c13a'][(k + b + f) % 4]; const w = 17 + rng() * 5, h = 22 + rng() * 14; ctx.fillRect(x + 15 + k * 26, y + tall * .66 + 3, w, h); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(x + 15 + k * 26 + w * .7, y + tall * .66 + 3, w * .3, h); } }
       }
     }
+  },
+  murukku(ctx, colors, rng) {
+    // Coils of fried dough, ridged as they leave the press, on banana leaf.
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE); ctx.lineWidth = 3; for (let i = 0; i < 32; i++) { ctx.strokeStyle = i % 4 ? 'rgba(170,215,110,.16)' : 'rgba(10,35,10,.4)'; ctx.beginPath(); ctx.moveTo(0, i * 16); ctx.lineTo(SIZE, i * 16); ctx.stroke(); }
+    const coil = (x: number, y: number, r: number, start: number) => wrapped(ctx, x, y, () => {
+      const turns = 3.15, n = 150, at = (i: number): [number, number, number] => { const t = i / n, a = start + t * turns * Math.PI * 2, k = r * (.1 + .8 * t); return [Math.cos(a) * k, Math.sin(a) * k, a]; }, band = r * .235;
+      const run = (width: number, color: string, dy = 0) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); for (let i = 0; i <= n; i++) { const [a, b] = at(i); ctx.lineTo(a, b + dy); } ctx.stroke(); };
+      run(band * 1.25, 'rgba(8,20,6,.55)', 5); run(band * 1.08, colors[3]); run(band * .84, colors[1]); run(band * .34, colors[2]);
+      // The ridges run along the dough and are nicked all the way round.
+      ctx.strokeStyle = colors[3]; ctx.lineWidth = 2.4; for (let i = 3; i < n; i += 2) { const [a, b, t] = at(i), c = Math.cos(t), d = Math.sin(t); ctx.beginPath(); ctx.moveTo(a - c * band * .44, b - d * band * .44); ctx.lineTo(a - c * band * .16 - d * 3, b - d * band * .16 + c * 3); ctx.moveTo(a + c * band * .44, b + d * band * .44); ctx.lineTo(a + c * band * .16 - d * 3, b + d * band * .16 + c * 3); ctx.stroke(); }
+      for (let i = 0; i < 16; i++) { const [a, b] = at(Math.floor(rng() * n)); ctx.fillStyle = i % 3 ? '#4a2a0c' : '#fff0c4'; ctx.beginPath(); ctx.ellipse(a + (rng() - .5) * band * .5, b + (rng() - .5) * band * .5, 3.4, 1.9, rng() * 3, 0, Math.PI * 2); ctx.fill(); }
+    });
+    coil(128, 130, 122, 0); coil(384, 128, 116, 2.1); coil(256, 352, 124, 4); coil(0, 368, 118, 1.2);
+  },
+  marigold(ctx, colors, rng) {
+    // Two garlands of marigold heads threaded side by side on dark leaves, with a string of jasmine between.
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE);
+    const head = (x: number, y: number, r: number, tones: readonly string[]) => wrapped(ctx, x, y, () => {
+      ctx.fillStyle = 'rgba(6,16,4,.6)'; ctx.beginPath(); ctx.arc(0, 5, r * 1.03, 0, Math.PI * 2); ctx.fill(); ctx.rotate(rng() * 6);
+      // Ruffled petals in rings, each ring lighter than the shade it throws on the one outside it.
+      for (let ring = 0; ring < 4; ring++) { const k = r * (.8 - ring * .23), n = 13 - ring * 3, w = r * (.25 - ring * .02); ctx.fillStyle = tones[0]; ctx.beginPath(); ctx.arc(0, 0, k + w * .5, 0, Math.PI * 2); ctx.fill(); for (let i = 0; i < n; i++) { const a = (i + ring * .5) / n * Math.PI * 2, px = Math.cos(a) * k, py = Math.sin(a) * k; ctx.fillStyle = tones[0]; ctx.beginPath(); ctx.arc(px, py, w, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = tones[1]; ctx.beginPath(); ctx.arc(px * 1.03, py * 1.03, w * .74, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = tones[2]; ctx.beginPath(); ctx.arc(px * 1.12, py * 1.12, w * .34, 0, Math.PI * 2); ctx.fill(); } }
+    });
+    for (let i = 0; i < 18; i++) wrapped(ctx, (i * 151) % SIZE, [18, 150, 274, 406][i % 4], () => { ctx.rotate(rng() * 6); ctx.fillStyle = i % 2 ? '#3f7a26' : '#2a5a1c'; ctx.beginPath(); ctx.ellipse(0, 0, 34, 11, 0, 0, Math.PI * 2); ctx.fill(); });
+    for (let i = 0; i < 4; i++) { head(i * 128 + 64, 84, 66, ['#8a2402', '#d84a04', colors[1]]); head(i * 128, 340, 66, ['#9a4c02', '#dc8204', colors[2]]); }
+    for (const y of [212, 468]) for (let i = 0; i < 8; i++) wrapped(ctx, i * 64 + 32, y, () => { ctx.rotate(i % 2 ? .4 : -.3); for (let p = 0; p < 5; p++) { ctx.save(); ctx.rotate(p * Math.PI * .4); ctx.fillStyle = '#a9ad84'; ctx.beginPath(); ctx.ellipse(0, -17, 11, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = colors[3]; ctx.beginPath(); ctx.ellipse(-1, -18, 8.5, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } ctx.fillStyle = '#a8b04a'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill(); });
+  },
+  saree(ctx, colors) {
+    // Silk shot with a darker thread, gold paisleys scattered over it, and one broad border with a row of points each side.
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE); for (let i = 0; i < SIZE; i += 4) { ctx.fillStyle = i % 8 ? 'rgba(255,170,215,.1)' : 'rgba(40,0,30,.18)'; ctx.fillRect(0, i, SIZE, 2); }
+    const gold = (x: number, y: number, r: number, flip: number) => wrapped(ctx, x, y, () => {
+      ctx.scale(flip, 1); const drop = (k: number) => { ctx.beginPath(); ctx.moveTo(r * .5 * k, -r * .98 * k); ctx.bezierCurveTo(-r * .2 * k, -r * 1.02 * k, -r * .84 * k, -r * .3 * k, -r * .6 * k, r * .36 * k); ctx.bezierCurveTo(-r * .4 * k, r * .9 * k, r * .5 * k, r * .84 * k, r * .62 * k, r * .24 * k); ctx.bezierCurveTo(r * .72 * k, -r * .3 * k, r * .02 * k, -r * .42 * k, r * .5 * k, -r * .98 * k); };
+      ctx.fillStyle = colors[2]; drop(1); ctx.fill(); ctx.fillStyle = colors[1]; drop(.74); ctx.fill(); ctx.fillStyle = colors[2]; ctx.beginPath(); ctx.arc(0, r * .2, r * .24, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = colors[0]; ctx.beginPath(); ctx.arc(0, r * .2, r * .1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = colors[2]; for (let i = 0; i < 9; i++) { const a = .5 + i * .42; ctx.beginPath(); ctx.arc(Math.cos(a) * r * .86, Math.sin(a) * r * .8 + r * .16, r * .07, 0, Math.PI * 2); ctx.fill(); }
+    });
+    for (const [x, y, f] of [[64, 62, 1], [320, 62, 1], [192, 176, -1], [448, 176, -1], [64, 290, 1], [320, 290, 1]] as const) gold(x, y, 50, f); ctx.fillStyle = colors[2]; for (const [x, y] of [[192, 62], [448, 62], [64, 176], [320, 176], [192, 290], [448, 290]] as const) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * 11, y + Math.sin(a) * 11, 9, 5, a, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = colors[1]; ctx.fillRect(0, 366, SIZE, 146); ctx.fillStyle = colors[2]; for (const y of [366, 380, 494, 506]) ctx.fillRect(0, y, SIZE, 6);
+    for (let i = 0; i < 16; i++) { const x = i * 32; ctx.beginPath(); ctx.moveTo(x, 366); ctx.lineTo(x + 16, 338); ctx.lineTo(x + 32, 366); ctx.fill(); } for (let i = 0; i < 8; i++) { const x = i * 64 + 32; ctx.fillStyle = colors[2]; ctx.beginPath(); ctx.moveTo(x, 396); ctx.lineTo(x + 27, 440); ctx.lineTo(x, 484); ctx.lineTo(x - 27, 440); ctx.fill(); ctx.fillStyle = colors[0]; ctx.beginPath(); ctx.moveTo(x, 412); ctx.lineTo(x + 17, 440); ctx.lineTo(x, 468); ctx.lineTo(x - 17, 440); ctx.fill(); ctx.fillStyle = colors[3]; ctx.beginPath(); ctx.arc(x, 440, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = colors[2]; ctx.beginPath(); ctx.arc(x + 32, 440, 5, 0, Math.PI * 2); ctx.fill(); }
+  },
+  peacock(ctx, colors) {
+    // Feathers laid in rows like tiles, each with its eye. Drawn from the bottom up, so no row covers the eyes of the one below.
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE); const wide = SIZE / 3, tall = SIZE / 4;
+    const feather = (x: number, y: number) => {
+      const r = wide * .62; ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(0, -r * 1.5); ctx.bezierCurveTo(r * 1.1, -r * 1.1, r * 1.02, r * .1, 0, r * .62); ctx.bezierCurveTo(-r * 1.02, r * .1, -r * 1.1, -r * 1.1, 0, -r * 1.5);
+      const g = ctx.createLinearGradient(0, -r, 0, r * .62); g.addColorStop(0, colors[0]); g.addColorStop(.6, colors[1]); g.addColorStop(1, '#3f8a2c'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(4,20,34,.75)'; ctx.lineWidth = 3; ctx.stroke(); ctx.clip();
+      ctx.lineWidth = 2; for (let i = -11; i <= 11; i++) { ctx.strokeStyle = i % 2 ? 'rgba(170,240,150,.34)' : 'rgba(2,24,34,.45)'; ctx.beginPath(); ctx.moveTo(0, -r * 1.2); ctx.quadraticCurveTo(i * r * .1, -r * .3, i * r * .1, r * .8); ctx.stroke(); }
+      for (const [k, c] of [[.5, '#7a4a12'], [.43, colors[2]], [.32, '#19b8c8'], [.22, '#1a2f9e']] as const) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, r * .02, r * k * .84, r * k, 0, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#19b8c8'; ctx.beginPath(); ctx.moveTo(-r * .07, -r * .26); ctx.lineTo(r * .07, -r * .26); ctx.lineTo(0, -r * .04); ctx.fill(); ctx.restore();
+    };
+    for (let row = 5; row >= -1; row--) for (let i = -1; i <= 3; i++) feather((i + (row & 1 ? .5 : 0)) * wide, (row + .3) * tall);
   },
 };
 export function festiveTexture(pattern: FestivePattern, colors: readonly string[]) {

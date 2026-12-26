@@ -27,7 +27,7 @@ import type { EquippedWeapon } from './armory-state';
  * multipliers, so the whole resolution is testable without a renderer.
  */
 /** Small shapes the flash throws out with its fire (festive-flash.ts, muzzle-particles.ts). */
-export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper' | 'ketupat' | 'lapis' | 'songket' | 'flame' | 'shell' | 'mosaic' | 'vanda' | 'washing';
+export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper' | 'ketupat' | 'lapis' | 'songket' | 'flame' | 'shell' | 'mosaic' | 'vanda' | 'washing' | 'coil' | 'marigold' | 'paisley' | 'feather';
 export interface FlareStyle {
   /** The near-white heart of the flash, the petals around it and the cone down the bore. */
   core: string; star: string; cone: string;
@@ -40,7 +40,7 @@ export interface FlareStyle {
 export interface SparkStyle { hot: string; cold: string; streak: number }
 export interface RingStyle { surface: string; target: string }
 /** What leaves the port in place of a brass case (festive-casings.ts). */
-export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker' | 'ketupat' | 'lapis' | 'spool' | 'lamp' | 'rocket' | 'tile' | 'bud' | 'peg';
+export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker' | 'ketupat' | 'lapis' | 'spool' | 'lamp' | 'rocket' | 'tile' | 'bud' | 'peg' | 'crumb' | 'marigold' | 'bangle' | 'diya';
 export interface BrassStyle { colour: string; metalness: number; roughness: number; shape?: CaseShape }
 /** `stripe` is a second colour the streak is banded with. */
 export interface TracerStyle { colour: string; opacity: number; stripe?: string }
@@ -214,6 +214,11 @@ const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
   'skin-playground': { flare: { shape: 'mosaic', core: '#fff4da', star: '#ffb04a', cone: '#ff7a34', light: '#ffc48a' }, tracer: { colour: '#ff8a3c', stripe: '#3fa8b0' }, brass: { shape: 'tile' }, rounds: { cases: ['#d8541e'], tips: ['#2f7f86', '#f2c14e'] } },
   'skin-vanda': { flare: { shape: 'vanda', core: '#fff4fd', star: '#eaa0e6', cone: '#c968c6', light: '#efc0ec' }, tracer: { colour: '#e07ad8' }, brass: { shape: 'bud' }, rounds: { cases: ['#2f7a44'], tips: ['#c964c0'] } },
   'skin-fireworks': { flare: { shape: 'shell', core: '#fff8ea', star: '#ff8a5a', cone: '#ff4a3c', light: '#ffc0a0' }, tracer: { colour: '#ff5a48', stripe: '#ffd878' }, brass: { shape: 'rocket' }, rounds: { cases: ['#1a2452'], tips: ['#ff5348', '#ffd06a'] } },
+  // Deepavali's.
+  'skin-murukku': { flare: { shape: 'coil', core: '#fff4da', star: '#ffcf78', cone: '#f0a040', light: '#ffd698' }, brass: { shape: 'crumb' }, rounds: { cases: ['#d8963c'], tips: ['#3c7a2c'] } },
+  'skin-marigold': { flare: { shape: 'marigold', core: '#fff6dc', star: '#ffb63a', cone: '#ff8418', light: '#ffc67a' }, tracer: { colour: '#ff9a24', stripe: '#fff2d8' }, brass: { shape: 'marigold' }, rounds: { cases: ['#f07a14', '#f6b41e'], tips: ['#fff6e0'] } },
+  'skin-saree': { flare: { shape: 'paisley', core: '#fff4e2', star: '#ffc85c', cone: '#f04a94', light: '#ffc0b0' }, tracer: { colour: '#ff4a9c', stripe: '#ffd060' }, brass: { shape: 'bangle' }, rounds: { cases: ['#b01462'], tips: ['#f0c04e'] } },
+  'skin-peacock': { flare: { shape: 'feather', core: '#eefcff', star: '#5cdcd0', cone: '#2aa8c8', light: '#a8ecec' }, tracer: { colour: '#38d0c8', stripe: '#3a58ff' }, brass: { shape: 'diya' }, rounds: { cases: ['#0f6a66'], tips: ['#2a48c8', '#e6a42a'] } },
 };
 const registry = new Map<string, EffectStylePatch>(Object.entries(FESTIVE_SHOTS));
 /**

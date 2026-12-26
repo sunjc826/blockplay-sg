@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { advanceBurst, burstWidth, emitBurst, MAX_BURST, type BurstParticle, type BurstShot } from './muzzle-particles';
+import { advanceBurst, burstWidth, emitBurst, MAX_BURST, PICTURES, SHAPE_MOTION, type BurstParticle, type BurstShot } from './muzzle-particles';
 
 const shot = (over: Partial<BurstShot> = {}): BurstShot => ({ at: new THREE.Vector3(1, 1.5, -2), right: new THREE.Vector3(1, 0, 0), up: new THREE.Vector3(0, 1, 0), ahead: new THREE.Vector3(0, 0, -1), carry: { x: 0, y: 0, z: 0 }, power: 1.1, size: 1, aimed: 0, reduced: false, ...over });
 const seeded = (seed = 7) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -21,10 +21,13 @@ describe('what a shot throws from the muzzle', () => {
     const still = fire(), walking = fire({ carry: { x: 3, y: 0, z: 0 } }); walking.forEach((p, i) => expect(p.vx - still[i].vx).toBeCloseTo(3, 6));
   });
   it('is small through a suppressor, and gets out of the way when aimed', () => {
-    for (const shape of [undefined, 'snowflake', 'peppermint', 'bow', 'star', 'coin', 'orange', 'tart', 'paper', 'ketupat', 'lapis', 'songket', 'flame', 'shell', 'mosaic', 'vanda', 'washing'] as const) {
+    for (const shape of [undefined, 'snowflake', 'peppermint', 'bow', 'star', 'coin', 'orange', 'tart', 'paper', 'ketupat', 'lapis', 'songket', 'flame', 'shell', 'mosaic', 'vanda', 'washing', 'coil', 'marigold', 'paisley', 'feather'] as const) {
       const mean = (over: Partial<BurstShot>) => { let n = 0; for (let s = 1; s <= 40; s++) n += cover(fire({ shape, ...over }, s * 31)); return n / 40; }, open = mean({});
       expect(mean({ size: .1 }), shape).toBeLessThan(open * .25); expect(mean({ aimed: 1 }), shape).toBeLessThan(open * .5); expect(mean({ reduced: true }), shape).toBeLessThan(open * .8);
     }
+  });
+  it('has a picture for every shape, within the room its code has for them', () => {
+    const cells = (Object.keys(SHAPE_MOTION) as (keyof typeof SHAPE_MOTION)[]).map(shape => of(fire({ shape }), 'shape')[0].cell); expect(new Set(cells).size).toBe(cells.length); expect(Math.min(...cells)).toBe(0); expect(Math.max(...cells)).toBeLessThan(PICTURES);
   });
   it('never holds more than its pool, however long the trigger is held', () => {
     const pool: BurstParticle[] = [], random = seeded(); for (let i = 0; i < 200; i++) { emitBurst(pool, shot({ shape: 'star', size: 1.3 }), random); advanceBurst(pool, .02); expect(pool.length).toBeLessThanOrEqual(MAX_BURST); }

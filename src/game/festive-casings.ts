@@ -78,6 +78,23 @@ const SHAPES: Record<CaseShape, () => THREE.BufferGeometry> = {
   peg() {
     return join([...[-1, 1].map(side => paint(new THREE.BoxGeometry(.2, 1.1, .3).rotateZ(side * .1).translate(side * .17, 0, 0), (_x, y) => y > .3 ? '#d9a86a' : '#e8c08a')), paint(new THREE.CylinderGeometry(.15, .15, .36, 8).rotateX(Math.PI / 2).translate(0, .1, 0), () => '#9aa0a8')]);
   },
+  // A broken bit of murukku: a third of a coil, ridged.
+  crumb() {
+    const g = new THREE.TorusGeometry(.5, .19, 6, 9, Math.PI * .95); g.translate(0, -.2, 0); return paint(g, (_x, _y, z, face) => Math.floor(face / 2) % 2 ? '#d8963c' : z > 0 ? '#f0ba62' : '#b06a20');
+  },
+  // A marigold bud, just opening, on its green cup.
+  marigold() {
+    return join([paint(new THREE.IcosahedronGeometry(.4, 1).scale(1, .9, 1).translate(0, .12, 0), (_x, y, _z, face) => y > .3 ? '#ffc23a' : face % 2 ? '#ff8f1a' : '#e8660a'), paint(new THREE.CylinderGeometry(.26, .1, .34, 8).translate(0, -.32, 0), () => '#4f8a34')]);
+  },
+  // Two glass bangles, one in gold.
+  bangle() {
+    return join([paint(new THREE.TorusGeometry(.5, .07, 5, 18).translate(0, 0, .09), (_x, _y, _z, face) => Math.floor(face / 30) % 2 ? '#e0287e' : '#f05a9e'), paint(new THREE.TorusGeometry(.5, .07, 5, 18).rotateX(.22).translate(0, 0, -.08), () => '#f2c24e')]);
+  },
+  // A little clay lamp, burnt out, with a painted lip.
+  diya() {
+    const bowl = new THREE.LatheGeometry([[0, -.24], [.24, -.24], [.46, .06], [.5, .16], [.4, .14], [.2, -.04], [0, -.08]].map(([x, y]) => new THREE.Vector2(x, y)), 12), p = bowl.getAttribute('position'); for (let i = 0; i < p.count; i++) if (p.getX(i) > .3 && Math.abs(p.getZ(i)) < .3) p.setX(i, p.getX(i) * 1.35); bowl.computeVertexNormals();
+    return join([paint(bowl, (x, y, z) => y > .1 ? '#f2c24e' : Math.hypot(x, z) < .3 && y > -.12 ? '#6a3a1c' : '#b85a2e'), paint(new THREE.CylinderGeometry(.04, .04, .26, 5).rotateZ(-1).translate(.44, .16, 0), () => '#3a2a20')]);
+  },
 };
 export function createFestiveCasings(shape: CaseShape, count: number) {
   const geometry = SHAPES[shape](), material = shape === 'bulb' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: 0 });
