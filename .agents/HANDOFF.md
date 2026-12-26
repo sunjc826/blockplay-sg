@@ -23328,3 +23328,8 @@ a crown shows through the gaps there as it does to the eye.
 - Each set has its own explosion on the frag (all optional), and all three throw out the festival's shapes. The smoke cloud stays white.
 - Coloured sparks are drawn with the debris rather than as added light, so that they keep their colour by day; the debris limit went from 96 to 176 for it.
 - Not done: the belt picture on the HUD still shows the issued grenade.
+
+## 2026-12-27: Festive gun sounds
+
+- Every festive gun skin adds a recorded sound to its shots (ElevenLabs, 415 credits); eight play a tune, a note a shot. Nearby players hear them, and
+  silencers quieten them. docs/SOUND-EFFECTS.md, "Festive gun skins".

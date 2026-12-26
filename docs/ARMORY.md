@@ -1351,7 +1351,8 @@ Desktop Enter/Resume requests browser pointer lock directly from the user click.
 - What a skin may change about a shot is all optional (`FESTIVE_SHOTS` in `fps-effect-styles`): the flash's colours and `flare.shape`, the
   tracer's `colour` and `stripe`, the spent case (`brass.shape`: candy stick, present, bulb, gold ingot, mandarin, firecracker, ketupat, slice of kueh lapis, reel of gold thread, oil lamp, rocket, chip of tile, orchid bud, clothes peg, bit of murukku, marigold bud, pair of bangles, clay lamp, sweet, finger bone, toy spider or frangipani flower, from `festive-casings.ts`), and the `rounds`
   seen in a clear magazine. What it does not name stays the weapon's. Other
-  players see the skin, the flash and its shapes, but not the spent cases or the magazine rounds.
+  players see the skin, the flash and its shapes, but not the spent cases or the magazine rounds. Each festive skin also adds a sound to the shot,
+  which others hear close by (`festive-shot-audio.ts`; docs/SOUND-EFFECTS.md, "Festive gun skins").
 - Grenade skins (`grenadeSkin`, worn as `profile.grenadeSkin`) are one item for each festival, and dress the frag, smoke and stun together: 600 credits,
   level 3, rented like the gun skins. Looks only. How they are built and how they reach other players is in `docs/GRENADES.md`, "Festival skins".
 - `src/game/figure-guns.ts`: the guns other people are seen holding. Each is the first-person model, dressed in its skin, then reduced to one mesh

@@ -267,6 +267,7 @@ import { createAmbientSky } from './ambient-sky-visuals';
 import { COASTAL_SEA, type AmbientKind } from './ambient-sky';
 import { gunfireReports } from './gunfire-reports';
 import { createGunshotAudio, gunshotTone } from './gunshot-audio';
+import { createFestiveShots } from './festive-shot-audio';
 import { createSceneGunshotAcoustics, OPEN_GUNSHOT_ACOUSTICS } from './gunshot-acoustics';
 import { combatOutput, disposeCombatOutput } from './combat-output';
 import { createEmptyFireAudio, canDryFire } from './empty-fire-audio';
@@ -879,6 +880,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const combatAudio = createCombatAudio(() => audio, () => hud.muted);
   const streakVisuals = createStreakVisuals(world.scene, at => { combatVisuals.blast(at, 1); combatAudio.boom(at.distanceTo(camera.position), 1); });
   const sfx = createSfxBank();
+  const festiveShots = createFestiveShots();
   const gunshots = createGunshotAudio(() => audio, () => hud.muted || hud.phase !== 'playing', sfx, combatOutput);
   const gunshotSpaces = createSceneGunshotAcoustics(world.scene);
   const emptyFireAudio = createEmptyFireAudio(() => audio, () => hud.muted || hud.phase !== 'playing', sfx);
@@ -1546,16 +1548,20 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         const samples = soundBuffer.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / (samples.length * 0.16));
       }
-      sfx.load(audio);
+      sfx.load(audio); fetchFestiveShots();
       void audio.resume().catch(() => {});
     } catch { hud.muted = true; }
   }
+  /** Our own festive skins' sounds, ahead of the first shot. Other people's are fetched as they are first seen. */
+  function fetchFestiveShots() { if (audio) for (const family of equipment.carriedFamilies) void festiveShots.load(audio, specs[family]?.equipment.skin); }
   /** Our own shot, at the ear: the gun in hand, or the vehicle's when seated. */
-  function shotSound(gun: { id?: string; caliberMm: number; damage: number; accessories?: WeaponSpec['accessories'] }, at?: { x: number; y: number; z: number }) {
+  function shotSound(gun: { id?: string; caliberMm: number; damage: number; accessories?: WeaponSpec['accessories']; equipment?: { skin?: string } }, at?: { x: number; y: number; z: number }) {
     const source = at ?? (vehicles.mounted && vehicles.canUseFirearm ? seatPoint(vehicles.mounted, vehicles.seat!) : camera.position);
     const space = !hud.muted && audio?.state === 'running' ? gunshotSpaces.at('own', source, true) : OPEN_GUNSHOT_ACOUSTICS;
     canvas.dataset.gunshotAcoustics = space.kind;
-    gunshots.fire(gunshotTone(gun.caliberMm, gun.damage, 0, true, gun.accessories?.muzzle, space, gun.id));
+    const tone = gunshotTone(gun.caliberMm, gun.damage, 0, true, gun.accessories?.muzzle, space, gun.id);
+    if (audio && !hud.muted) tone.festive = festiveShots.next(audio, gun.equipment?.skin, 'own');
+    gunshots.fire(tone);
   }
   /** Where a sound sits between the ears, from -1 (left) to 1 (right). */
   function panTo(at: { x: number; y: number; z: number }) {
@@ -1563,13 +1569,14 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const length = toward.length(); return length < .5 ? 0 : toward.dot(right) / length * .8;
   }
   /** Someone else's shot from `at`, heard after its travel time and `after` seconds more. */
-  function otherShot(at: { x: number; y: number; z: number }, calibre: number, power: number, after = 0, muzzle?: MuzzleDevice, emitter?: string, weaponId?: string) {
+  function otherShot(at: { x: number; y: number; z: number }, calibre: number, power: number, after = 0, muzzle?: MuzzleDevice, emitter?: string, weaponId?: string, skin?: string) {
     const distance = camera.position.distanceTo(new THREE.Vector3(at.x, at.y, at.z));
     if (distance <= 80) pilotGunfireUntil = Math.max(pilotGunfireUntil, performance.now() / 1000 + Math.max(0, after) + .25);
     if (distance <= 45) loudUntil = Math.max(loudUntil, performance.now() / 1000 + Math.max(0, after) + .45);
     const key = emitter ?? `world:${Math.round(at.x)}:${Math.round(at.y)}:${Math.round(at.z)}`;
     const tone = gunshotTone(calibre, power, distance, false, muzzle, undefined, weaponId);
     tone.acoustics = !hud.muted && audio?.state === 'running' && tone.level >= .002 ? gunshotSpaces.at(key, at) : OPEN_GUNSHOT_ACOUSTICS;
+    if (skin && audio && !hud.muted && tone.nearMix > .3) tone.festive = festiveShots.next(audio, skin, key);
     canvas.dataset.remoteGunshotAcoustics = tone.acoustics.kind;
     gunshots.fire(tone, panTo(at), after, key);
   }
@@ -1891,7 +1898,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function wearEquipment() {
     grenadeHands.wear(grenadeSet('grenade-frag', equipment.grenadeSkin));
     vehicles.setSkins(equipment.vehicleSkins);
-    hud.weapon = equipment.carriedFamilies[0];
+    hud.weapon = equipment.carriedFamilies[0]; fetchFestiveShots();
     keepShadersLinked(); undress.splice(0).forEach(dispose => dispose());
     weapons.forEach((model, family) => { undress.push(dressCarriedWeapon(model, specs[family])); model.visible = family === hud.weapon; weaponStyles[family] = effectStyleForWeapon(specs[family]); });
     effects.attachMuzzle(muzzleSocket(weapons[hud.weapon], FPS_WEAPONS[hud.weapon].id)); effects.setStyles(weaponStyles, hud.weapon);
@@ -4488,7 +4495,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function drawOthersShot(muzzle: THREE.Object3D, actor: ArenaActor) {
     muzzle.updateWorldMatrix(true, false); muzzle.matrixWorld.extractBasis(muzzleRight, muzzleUp, muzzleAhead); muzzleAhead.negate(); shotAt.setFromMatrixPosition(muzzle.matrixWorld);
     const away = camera.position.distanceTo(shotAt), variant = actor.variant ?? DEFAULT_VARIANTS[actor.weapon], key = `${variant}|${actor.skin ?? ''}`;
-    let style = othersStyles.get(key); if (!style) { style = resolveEffectStyle({ variant, skin: actor.skin }); othersStyles.set(key, style); }
+    let style = othersStyles.get(key); if (!style) { style = resolveEffectStyle({ variant, skin: actor.skin }); othersStyles.set(key, style); if (audio) void festiveShots.load(audio, actor.skin); }
     if (away > 220 || figureDetail(shotAt) === FIGURE_POSE.none) return true;
     othersShots.emit({ at: shotAt, right: muzzleRight, up: muzzleUp, ahead: muzzleAhead, carry: STILL, power: 1.1, size: style.flare.size, shape: away < 45 ? style.flare.shape : undefined, aimed: 0,
       reduced: !!getEnvironmentSettings().reducedEffects, tint: othersShots.tint(style), share: away < 12 ? .7 : away < 40 ? .45 : .25, swell: Math.min(2.6, Math.max(1, away / 32)) });
@@ -4655,7 +4662,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         otherGunBlast(round.origin, round.direction, key, roundCalibre(round), round.ballistics.velocity, muzzle);
       }
     }
-    if (options.arena && frame.snapshot) for (const shot of gunfireReports(frame.snapshot.actors, heardShots, options.arena.session.id, camera.position)) otherShot(shot.from, shot.calibre, shot.power, shot.after, shot.muzzle, shot.emitter, shot.weaponId);
+    if (options.arena && frame.snapshot) for (const shot of gunfireReports(frame.snapshot.actors, heardShots, options.arena.session.id, camera.position)) otherShot(shot.from, shot.calibre, shot.power, shot.after, shot.muzzle, shot.emitter, shot.weaponId, shot.skin);
     if (frame.snapshot && frame.self?.alive && hud.phase === 'playing' && !conditions.deafened && !vehicles.active) {
       const clock = performance.now() / 1000;
       for (const step of actorSteps.advance(frame.snapshot.actors, frame.self, { x: position.x, y: frame.self.y, z: position.z }, frame.snapshot.elapsed)) {
@@ -6465,7 +6472,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); figureGuns.dispose(); othersShots.dispose(); yield 'put away'; if (onScreen) reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); yield 'put away'; undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); yield 'put away'; nightLights.dispose(); yield 'put away'; atmosphere.dispose(); yield 'put away'; playerBody.dispose(); yield 'put away'; world.dispose(); yield 'put away';
       proxyVisuals.dispose();
       stageView?.dispose();
-      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
+      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); festiveShots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
       effects.dispose(); yield 'put away';

@@ -194,7 +194,7 @@ export function patchStyle(style: EffectStyle, patch?: EffectStylePatch): Effect
  * What the Christmas skins change about a shot. A skin says only what it wants its own way, and the rest stays the weapon's:
  * the jumper keeps its brass, the gift wrap its tracer. Looks only: no flash is larger, no tracer more solid, no case falls differently.
  */
-const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
+export const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
   'skin-jumper': { flare: { shape: 'snowflake', core: '#f4fbff', star: '#a9dcff', cone: '#8fd0ff', light: '#cfeaff' }, tracer: { colour: '#a9dcff' } },
   'skin-candy': { flare: { shape: 'peppermint', core: '#fff2f0', star: '#ff9a94', cone: '#ff6a68', light: '#ffc2b8' }, tracer: { colour: '#ff3a44', stripe: '#fff4ec' }, brass: { shape: 'candy' }, rounds: { cases: ['#c8202e', '#f8f1e6'], tips: ['#f8f1e6', '#c8202e'] } },
   'skin-giftwrap': { flare: { shape: 'bow', core: '#fff3d2', star: '#ffcf70', cone: '#ffb63e', light: '#ffd08a' }, brass: { shape: 'gift' } },

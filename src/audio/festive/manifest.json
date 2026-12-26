@@ -1,0 +1,539 @@
+{
+  "version": 1,
+  "provider": "ElevenLabs",
+  "model": "eleven_text_to_sound_v3",
+  "processing": "44100 Hz mono, trimmed to 1 ms before the attack, loudest 50 ms at -12 dBFS RMS, 96 kbps MP3",
+  "skins": {
+    "skin-jumper": [
+      {
+        "file": "festive-jumper-1-879c8236d6.mp3",
+        "seconds": 0.55
+      },
+      {
+        "file": "festive-jumper-2-b482864621.mp3",
+        "seconds": 0.55
+      }
+    ],
+    "skin-candy": [
+      {
+        "file": "festive-candy-1-18f0f53e73.mp3",
+        "seconds": 0.365
+      },
+      {
+        "file": "festive-candy-2-c320968a04.mp3",
+        "seconds": 0.4
+      }
+    ],
+    "skin-giftwrap": [
+      {
+        "file": "festive-giftwrap-1-9745e627c7.mp3",
+        "seconds": 0.407
+      },
+      {
+        "file": "festive-giftwrap-2-fdcb1bc692.mp3",
+        "seconds": 0.5
+      }
+    ],
+    "skin-lightup": [
+      {
+        "file": "festive-lightup-2-bb650d85ff.mp3",
+        "seconds": 0.6
+      }
+    ],
+    "skin-mandarin": [
+      {
+        "file": "festive-mandarin-1-4318a33113.mp3",
+        "seconds": 0.4
+      },
+      {
+        "file": "festive-mandarin-2-305b7bd03e.mp3",
+        "seconds": 0.4
+      }
+    ],
+    "skin-tart": [
+      {
+        "file": "festive-tart-1-4c1b9c1e31.mp3",
+        "seconds": 0.4
+      },
+      {
+        "file": "festive-tart-2-f08266b5a1.mp3",
+        "seconds": 0.4
+      }
+    ],
+    "skin-redpacket": [
+      {
+        "file": "festive-redpacket-1-23bc9072a4.mp3",
+        "seconds": 0.408
+      },
+      {
+        "file": "festive-redpacket-2-9100335688.mp3",
+        "seconds": 0.352
+      }
+    ],
+    "skin-ketupat": [
+      {
+        "file": "festive-ketupat-2-54995c91bd.mp3",
+        "seconds": 0.424
+      }
+    ],
+    "skin-lapis": [
+      {
+        "file": "festive-lapis-1-f9ba0ae042.mp3",
+        "seconds": 0.188
+      },
+      {
+        "file": "festive-lapis-2-0d8bc905d8.mp3",
+        "seconds": 0.279
+      }
+    ],
+    "skin-songket": [
+      {
+        "file": "festive-songket-2-36e48ee911.mp3",
+        "seconds": 0.6
+      }
+    ],
+    "skin-pelita": [
+      {
+        "file": "festive-pelita-1-dcebb92991.mp3",
+        "seconds": 0.245
+      },
+      {
+        "file": "festive-pelita-2-d5bf6141ba.mp3",
+        "seconds": 0.244
+      }
+    ],
+    "skin-flats": [
+      {
+        "file": "festive-flats-1-a4d5738244.mp3",
+        "seconds": 0.6
+      },
+      {
+        "file": "festive-flats-2-6eb5db50dc.mp3",
+        "seconds": 0.6
+      }
+    ],
+    "skin-playground": [
+      {
+        "file": "festive-playground-2-4753e11def.mp3",
+        "seconds": 0.35
+      }
+    ],
+    "skin-vanda": [
+      {
+        "file": "festive-vanda-1-c10075a9b0.mp3",
+        "seconds": 0.6
+      }
+    ],
+    "skin-murukku": [
+      {
+        "file": "festive-murukku-1-865786997d.mp3",
+        "seconds": 0.4
+      },
+      {
+        "file": "festive-murukku-2-8d9a03ddf8.mp3",
+        "seconds": 0.4
+      }
+    ],
+    "skin-marigold": [
+      {
+        "file": "festive-marigold-2-ee69a8bb63.mp3",
+        "seconds": 0.5
+      }
+    ],
+    "skin-saree": [
+      {
+        "file": "festive-saree-1-84ced138c9.mp3",
+        "seconds": 0.359
+      },
+      {
+        "file": "festive-saree-2-2882f79d68.mp3",
+        "seconds": 0.295
+      }
+    ],
+    "skin-peacock": [
+      {
+        "file": "festive-peacock-2-0191a115d6.mp3",
+        "seconds": 0.6
+      }
+    ],
+    "skin-lantern": [
+      {
+        "file": "festive-lantern-1-0d0fae83f0.mp3",
+        "seconds": 0.182
+      },
+      {
+        "file": "festive-lantern-2-22aaa8be60.mp3",
+        "seconds": 0.266
+      }
+    ],
+    "skin-bones": [
+      {
+        "file": "festive-bones-2-ef2c7c9464.mp3",
+        "seconds": 0.35
+      }
+    ],
+    "skin-widow": [
+      {
+        "file": "festive-widow-2-4e43378841.mp3",
+        "seconds": 0.45
+      }
+    ],
+    "skin-pontianak": [
+      {
+        "file": "festive-pontianak-1-2d7167b989.mp3",
+        "seconds": 0.6
+      },
+      {
+        "file": "festive-pontianak-2-d5e3a5068c.mp3",
+        "seconds": 0.6
+      }
+    ],
+    "skin-firecracker": [
+      {
+        "file": "festive-firecracker-4-05c3740f6e.mp3",
+        "seconds": 0.55
+      }
+    ],
+    "skin-fireworks": [
+      {
+        "file": "festive-fireworks-3-b0678031e8.mp3",
+        "seconds": 0.6
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "festive-jumper-1",
+      "file": "festive-jumper-1-879c8236d6.mp3",
+      "sourceSha256": "cc389d7609d77db8ad791f217cebc6b93d58a1a81a3748725a5d4f5875451d15",
+      "outputSha256": "879c8236d61f670fca876de31f9d7d754334c9acea24c6b4d87d60e21cf05f74",
+      "seconds": 0.55,
+      "gain": 1.006,
+      "sourcePeak": 0.944
+    },
+    {
+      "id": "festive-jumper-2",
+      "file": "festive-jumper-2-b482864621.mp3",
+      "sourceSha256": "60c14cfeb7b67465e91f8b8b713d739118b83f203576989de77fc92fb7d9b057",
+      "outputSha256": "b48286462121d9ceb590c47b23ce05dd3debbd75f734d95bab2f3387339d80f4",
+      "seconds": 0.55,
+      "gain": 1.367,
+      "sourcePeak": 0.689
+    },
+    {
+      "id": "festive-candy-1",
+      "file": "festive-candy-1-18f0f53e73.mp3",
+      "sourceSha256": "6707be8a65087012813152ae5b55bca3c6724bc289beaab023d952a5d2570b1b",
+      "outputSha256": "18f0f53e7312c7fcdfde386182ed6d90a02cf43710157942336e27fd44fd51d4",
+      "seconds": 0.365,
+      "gain": 1.785,
+      "sourcePeak": 0.532
+    },
+    {
+      "id": "festive-candy-2",
+      "file": "festive-candy-2-c320968a04.mp3",
+      "sourceSha256": "850a910cee117014fa81810e6cbbe7dbcbbbd06a440d037ef2a5642db58115c1",
+      "outputSha256": "c320968a0421b6ba6724a9111985fc9760ddd240d937183192df99b15e0a8ae5",
+      "seconds": 0.4,
+      "gain": 1.74,
+      "sourcePeak": 0.546
+    },
+    {
+      "id": "festive-giftwrap-1",
+      "file": "festive-giftwrap-1-9745e627c7.mp3",
+      "sourceSha256": "3593ebf68cbff2ad059d92536b290c7f7e723234506db49db7b5aa953298c515",
+      "outputSha256": "9745e627c7891ce5e07d087c4ef788133775c3f69edbf056e7db8e3900d7dab7",
+      "seconds": 0.407,
+      "gain": 1.698,
+      "sourcePeak": 0.56
+    },
+    {
+      "id": "festive-giftwrap-2",
+      "file": "festive-giftwrap-2-fdcb1bc692.mp3",
+      "sourceSha256": "b27c5dee7ba72e3b1011ea39e523350a28df44e9bc56f30c08f3b07ea1744f93",
+      "outputSha256": "fdcb1bc6920806e1be22c7a99c837ecb4e658597d5397aabcad0bca06159fb56",
+      "seconds": 0.5,
+      "gain": 1.584,
+      "sourcePeak": 0.556
+    },
+    {
+      "id": "festive-lightup-2",
+      "file": "festive-lightup-2-bb650d85ff.mp3",
+      "sourceSha256": "c03d110b88a9f0baf6411efddd3b1a4808f56e2843409a60033f748af2c50b7f",
+      "outputSha256": "bb650d85ff269b0e442b8a6a8752df8d5c0f6f3e8bd422e54d7b8d0669e16a21",
+      "seconds": 0.6,
+      "gain": 1.218,
+      "sourcePeak": 0.78
+    },
+    {
+      "id": "festive-mandarin-1",
+      "file": "festive-mandarin-1-4318a33113.mp3",
+      "sourceSha256": "a70587f0bcfe4bad9eb7bafeb1d229b19e8f9f1882876e22eea150025ff6b824",
+      "outputSha256": "4318a33113b4034d6a86695d2ab7531ec17ff1b3a9a525e29bb647742169dfd0",
+      "seconds": 0.4,
+      "gain": 3.518,
+      "sourcePeak": 0.27
+    },
+    {
+      "id": "festive-mandarin-2",
+      "file": "festive-mandarin-2-305b7bd03e.mp3",
+      "sourceSha256": "752d44f4ebdd02aeb17da6a77ebe372303d0e88962b9a9a29e02e40f3be1bade",
+      "outputSha256": "305b7bd03eea7a25f48b6ccbdc49e3e8f3d81b306d98b77b2eaa796694a74ef3",
+      "seconds": 0.4,
+      "gain": 4.118,
+      "sourcePeak": 0.231
+    },
+    {
+      "id": "festive-tart-1",
+      "file": "festive-tart-1-4c1b9c1e31.mp3",
+      "sourceSha256": "95a011768095db13646c4df361bac9a440080c42bee2a372fe9183c3de9330a7",
+      "outputSha256": "4c1b9c1e3161be677436c27eee1b27290dd1765a51650d3f76d1c5752c4dc19c",
+      "seconds": 0.4,
+      "gain": 2.602,
+      "sourcePeak": 0.365
+    },
+    {
+      "id": "festive-tart-2",
+      "file": "festive-tart-2-f08266b5a1.mp3",
+      "sourceSha256": "7f1c742a916132ca28043a3990f15015e5613d778c76e1b484f02e9a601b2a27",
+      "outputSha256": "f08266b5a1ba2e7a822416a64cec6336bc6e631d6a0d870cda47156a5eee9a21",
+      "seconds": 0.4,
+      "gain": 3.072,
+      "sourcePeak": 0.309
+    },
+    {
+      "id": "festive-redpacket-1",
+      "file": "festive-redpacket-1-23bc9072a4.mp3",
+      "sourceSha256": "30f894874f9676a4481327e1e4afadc0c80af9b0b2f8fad63c3a11ca56b1aa6c",
+      "outputSha256": "23bc9072a41282b61f7529119aff8a1c45d7757638747ea87d42cec2add1490e",
+      "seconds": 0.408,
+      "gain": 1.208,
+      "sourcePeak": 0.786
+    },
+    {
+      "id": "festive-redpacket-2",
+      "file": "festive-redpacket-2-9100335688.mp3",
+      "sourceSha256": "7225928a5a242cc6456aa7a4145a57dd6c0c0aae5e848cc04a3f535b5ac6c134",
+      "outputSha256": "910033568887f3998caaec21f17103a7d39c30f59ce61b85ebc83c65ea6e3c51",
+      "seconds": 0.352,
+      "gain": 1.099,
+      "sourcePeak": 0.864
+    },
+    {
+      "id": "festive-ketupat-2",
+      "file": "festive-ketupat-2-54995c91bd.mp3",
+      "sourceSha256": "93b9b6f1beeef5ca54d0617e081400619f1ff06512d779e6a7db3d3408b99866",
+      "outputSha256": "54995c91bdccb8918bbe7dc214704c98f38834fe18ba3cabac5eb4742ce9b60c",
+      "seconds": 0.424,
+      "gain": 4.738,
+      "sourcePeak": 0.18
+    },
+    {
+      "id": "festive-lapis-1",
+      "file": "festive-lapis-1-f9ba0ae042.mp3",
+      "sourceSha256": "a18c295a88b8e8b936c0401cb5a1840c8496f82e7b73ad94a28832b569b09f41",
+      "outputSha256": "f9ba0ae0424e3a100a4371997e232f9d670a23b6fb51c80e8ab7063c41d43a9c",
+      "seconds": 0.188,
+      "gain": 0.788,
+      "sourcePeak": 1.205
+    },
+    {
+      "id": "festive-lapis-2",
+      "file": "festive-lapis-2-0d8bc905d8.mp3",
+      "sourceSha256": "d343d51d7caa3b2dfdb671073191bf436c798689faabdbbef009f82b7845379f",
+      "outputSha256": "0d8bc905d86cedc963bc51dbc2cb5563cc3dfc5f1d09f010a936ff87a06142ca",
+      "seconds": 0.279,
+      "gain": 1.412,
+      "sourcePeak": 0.498
+    },
+    {
+      "id": "festive-songket-2",
+      "file": "festive-songket-2-36e48ee911.mp3",
+      "sourceSha256": "aedb79c031d9196393038b1e3a6d8bc9d4eab785bccd424273bfcc7de21e4d2b",
+      "outputSha256": "36e48ee91110a0b4d7c612c5b7f392f552591c43a2ece92142576843b4dbde32",
+      "seconds": 0.6,
+      "gain": 9.736,
+      "sourcePeak": 0.057
+    },
+    {
+      "id": "festive-pelita-1",
+      "file": "festive-pelita-1-dcebb92991.mp3",
+      "sourceSha256": "6ab8cd27ab41440156f721fb3d71b4d84014b981bbd6edf754095dd8d346b6a9",
+      "outputSha256": "dcebb929918baa2830f790842a285105c605966cb45a57e9384a98fe31543c61",
+      "seconds": 0.245,
+      "gain": 1.683,
+      "sourcePeak": 0.532
+    },
+    {
+      "id": "festive-pelita-2",
+      "file": "festive-pelita-2-d5bf6141ba.mp3",
+      "sourceSha256": "9a1bcba1ef32e687a2b4ce9d045c2632aafcbd9d33dcf81ca1cda927b9bef47c",
+      "outputSha256": "d5bf6141ba9c19c69d2a2386506f8adc2685d9df8755e85969f9c663be234e30",
+      "seconds": 0.244,
+      "gain": 1.734,
+      "sourcePeak": 0.515
+    },
+    {
+      "id": "festive-flats-1",
+      "file": "festive-flats-1-a4d5738244.mp3",
+      "sourceSha256": "33621a1f3f96fb5ba97d512cd40cd179f1bd6d6325d974905c5a86193e353da3",
+      "outputSha256": "a4d57382448223a91fff39f4cddfa102b6f55d0b9af13f4d38c0699422e54a4f",
+      "seconds": 0.6,
+      "gain": 1.432,
+      "sourcePeak": 0.663
+    },
+    {
+      "id": "festive-flats-2",
+      "file": "festive-flats-2-6eb5db50dc.mp3",
+      "sourceSha256": "f6bb967f0fd9d8f07826c14796b83a34891d22ec03ac000ef92bfc7e41e3b9dc",
+      "outputSha256": "6eb5db50dc2d4c8731b52336f075278302917c2320e1807a78fd9229e569a065",
+      "seconds": 0.6,
+      "gain": 1.468,
+      "sourcePeak": 0.647
+    },
+    {
+      "id": "festive-playground-2",
+      "file": "festive-playground-2-4753e11def.mp3",
+      "sourceSha256": "507bf54122f677d0b064c1c4d7d194ef151b6a27d8e7ba9623f2033b3e02854a",
+      "outputSha256": "4753e11def4744a81e6c581fcce3f7aa2c5d638b9cbc12b98ec86342f0c7bef2",
+      "seconds": 0.35,
+      "gain": 0.884,
+      "sourcePeak": 1.074
+    },
+    {
+      "id": "festive-vanda-1",
+      "file": "festive-vanda-1-c10075a9b0.mp3",
+      "sourceSha256": "32123fe31ece078b849724c70bdf4e1605be9ad5a1b8b88ab4c1802900f3aff7",
+      "outputSha256": "c10075a9b09c25883f9e8adc48f589a55933044f0fc745db05682708e5c52ead",
+      "seconds": 0.6,
+      "gain": 7.492,
+      "sourcePeak": 0.09
+    },
+    {
+      "id": "festive-murukku-1",
+      "file": "festive-murukku-1-865786997d.mp3",
+      "sourceSha256": "fd2b5a9ec4dca436e4d4897fcf12f772d0ac404e5cf7df144e8c463f27dbfb14",
+      "outputSha256": "865786997d3c3d23ce55d8c8a007a90e407d2210140899da4cf934dffb9a5f2b",
+      "seconds": 0.4,
+      "gain": 2.427,
+      "sourcePeak": 0.391
+    },
+    {
+      "id": "festive-murukku-2",
+      "file": "festive-murukku-2-8d9a03ddf8.mp3",
+      "sourceSha256": "ba711c073a0d9997e2cd43d06780244cec9d0f37b03b97e3d2bb0deb9813566b",
+      "outputSha256": "8d9a03ddf810f3efb5fa10fa01fda1a749a0caeff396f6fbdb93417f7b332844",
+      "seconds": 0.4,
+      "gain": 0.997,
+      "sourcePeak": 0.953
+    },
+    {
+      "id": "festive-marigold-2",
+      "file": "festive-marigold-2-ee69a8bb63.mp3",
+      "sourceSha256": "1d632fc9d6b18f975924395e2574ebb292dc6bcd4c9d2d101fd97d12bb7e3273",
+      "outputSha256": "ee69a8bb637ff2c4e749eecdf2c01fbe76e7e2312603db8ce5333035434be1d3",
+      "seconds": 0.5,
+      "gain": 2.79,
+      "sourcePeak": 0.22
+    },
+    {
+      "id": "festive-saree-1",
+      "file": "festive-saree-1-84ced138c9.mp3",
+      "sourceSha256": "419548c8a5ca3d3eff2f2e8db280dc027a0157b0be10009bfd50d2e946b849c5",
+      "outputSha256": "84ced138c9704084d5fbeb3e428d47b916c3d67886ca0ab74e23e82a571ebec7",
+      "seconds": 0.359,
+      "gain": 0.937,
+      "sourcePeak": 1.014
+    },
+    {
+      "id": "festive-saree-2",
+      "file": "festive-saree-2-2882f79d68.mp3",
+      "sourceSha256": "3e9ff00ffe49d26d1a03b6fd6e7541f28d0e89bc33a2f9d3f3ff947650cfccd2",
+      "outputSha256": "2882f79d681151f1ff4693940f8208117c2619f19af95f24d157e27d2c9c5570",
+      "seconds": 0.295,
+      "gain": 1.279,
+      "sourcePeak": 0.743
+    },
+    {
+      "id": "festive-peacock-2",
+      "file": "festive-peacock-2-0191a115d6.mp3",
+      "sourceSha256": "d62428feec047ef1fc6a46a36bcbee6303a04fc5eae0401495e62f50a15ee3b9",
+      "outputSha256": "0191a115d6497d0074cd3365bdeac5594e33bce2860013c5e1c20da7ac66dbf9",
+      "seconds": 0.6,
+      "gain": 13.162,
+      "sourcePeak": 0.063
+    },
+    {
+      "id": "festive-lantern-1",
+      "file": "festive-lantern-1-0d0fae83f0.mp3",
+      "sourceSha256": "cb96980aaa740ad35008d49a56c20469702e4bbf5fd5b9050976bd169d0d9aff",
+      "outputSha256": "0d0fae83f0c46a3e366a2e3831042431010c58de1ab744b3fb07bd3a57d53c7f",
+      "seconds": 0.182,
+      "gain": 0.812,
+      "sourcePeak": 1.17
+    },
+    {
+      "id": "festive-lantern-2",
+      "file": "festive-lantern-2-22aaa8be60.mp3",
+      "sourceSha256": "ccf2e9b8c7b6ef4c16e9ab51e6017a71d3c419c870a85927486200ff3165cecc",
+      "outputSha256": "22aaa8be60358d40ea264570afe697140aa68b5d9c8051c5f90aefc7002e01b8",
+      "seconds": 0.266,
+      "gain": 5.192,
+      "sourcePeak": 0.183
+    },
+    {
+      "id": "festive-bones-2",
+      "file": "festive-bones-2-ef2c7c9464.mp3",
+      "sourceSha256": "a9b88402e77a21c0146e78b9b5c494e5a6127672de35ffc130d6e95b3c8c4889",
+      "outputSha256": "ef2c7c94641dbbd5fc7e47f3cc27a83c8e25906d7eb6230f876de156ba82738d",
+      "seconds": 0.35,
+      "gain": 4.776,
+      "sourcePeak": 0.157
+    },
+    {
+      "id": "festive-widow-2",
+      "file": "festive-widow-2-4e43378841.mp3",
+      "sourceSha256": "384099c767ec64739fb7a5bbee1a0e10c7769ce607d415d33af657e215ae9369",
+      "outputSha256": "4e43378841c9b43cfb73ed193e8da255c67392a81458f38a8dcc260810a4dc54",
+      "seconds": 0.45,
+      "gain": 11.683,
+      "sourcePeak": 0.07
+    },
+    {
+      "id": "festive-pontianak-1",
+      "file": "festive-pontianak-1-2d7167b989.mp3",
+      "sourceSha256": "3cf9529f156b679b453b6ba645c45ca2b4812987f00f7cd4b70dc826ff309473",
+      "outputSha256": "2d7167b989ec302d36edd5e21f75770784acab9ec76862a4525f33ca6272ac2a",
+      "seconds": 0.6,
+      "gain": 0.937,
+      "sourcePeak": 0.576
+    },
+    {
+      "id": "festive-pontianak-2",
+      "file": "festive-pontianak-2-d5e3a5068c.mp3",
+      "sourceSha256": "53b51f4ca5c6504279adf5fbfcbca6b5b005acde8812b58284c948151dbfa866",
+      "outputSha256": "d5e3a5068cd072e5d41b123603b300e689939d6378f09c8041593cd868f8583f",
+      "seconds": 0.6,
+      "gain": 1.134,
+      "sourcePeak": 0.53
+    },
+    {
+      "id": "festive-firecracker-4",
+      "file": "festive-firecracker-4-05c3740f6e.mp3",
+      "sourceSha256": "5240687fa6090e27b6a4991a0f54daad42f86ac389c5e7b0055e2dfd668fe64a",
+      "outputSha256": "05c3740f6ebaf149196fbb00693cf455117ffdd754f1463f908ca39c7b8dd16e",
+      "seconds": 0.55,
+      "gain": 1.875,
+      "sourcePeak": 0.507
+    },
+    {
+      "id": "festive-fireworks-3",
+      "file": "festive-fireworks-3-b0678031e8.mp3",
+      "sourceSha256": "9f235d932bbc47bc0262b5ba3a2fef8bc8fbf71a1ead53a1f6464028de0f3b64",
+      "outputSha256": "b0678031e8c6f5020c7161390a395b7fee86a02ac9d82b98b974dbbf10523c60",
+      "seconds": 0.6,
+      "gain": 0.711,
+      "sourcePeak": 0.755
+    }
+  ]
+}

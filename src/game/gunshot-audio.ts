@@ -3,6 +3,7 @@ import { distanceGain, soundDelay } from './combat-event-audio';
 import type { SfxBank, SfxGroup } from './sfx-bank';
 import { muzzleSignature, type MuzzleDevice } from './weapon-accessories';
 import type { GunshotAcoustics } from './gunshot-acoustics';
+import type { FestiveShot } from './festive-shot-audio';
 
 /**
  * Gunshots. Once the recorded takes have loaded (see sfx-bank), a shot uses its calibre's reference take,
@@ -29,6 +30,8 @@ export interface GunshotTone {
   /** Low-shelf weight and reflected copies of the actual heavy-gun recording. */
   sampleBassDb: number; sampleEcho: number;
   acoustics?: GunshotAcoustics;
+  /** A festive skin's own sound, laid over the report (festive-shot-audio): what to play and how loud against it. */
+  festive?: FestiveShot;
 }
 /** The recorded group for a calibre: 9 mm is the pistol, 5.56 the rifles, 7.62 the GPMGs, 12.7 the heavy guns. */
 export function gunshotSample(calibre: number, weaponId?: string): { near: SfxGroup; far: SfxGroup } {
@@ -134,6 +137,8 @@ function roomImpulse(context: BaseAudioContext, space: GunshotAcoustics) {
   }
   cache.set(key, buffer); return buffer;
 }
+/** Seconds a skin's sound takes to die away once the next round is fired. */
+const FESTIVE_RING = .2;
 export interface GunshotVoice { start: number; end: number; fade: (at: number) => void; stop: () => void }
 /** Schedules one shot at context time `at` (before its travel delay), panned -1 (left) to 1 (right). */
 export function playGunshot(context: BaseAudioContext, bus: AudioNode, noise: AudioBuffer, tone: GunshotTone, at: number, pan = 0, samples?: Pick<SfxBank, 'get'>, onEnd?: () => void): GunshotVoice | undefined {
@@ -141,12 +146,20 @@ export function playGunshot(context: BaseAudioContext, bus: AudioNode, noise: Au
   const t = at + tone.delay, out = context.createGain(), panner = context.createStereoPanner(), nodes: AudioNode[] = [out, panner];
   out.gain.setValueAtTime(tone.level, t); panner.pan.value = Math.max(-1, Math.min(1, pan)); out.connect(panner).connect(bus);
   const sources: AudioScheduledSourceNode[] = [];
-  let released = false;
+  let released = false, reportOver = false, festive: { source: AudioBufferSourceNode; gain: GainNode; level: number; end: number } | undefined;
   const release = () => { if (released) return; released = true; nodes.forEach(n => n.disconnect()); onEnd?.(); };
-  const stop = () => { if (released) return; sources.forEach(s => { s.onended = null; s.stop(); }); release(); };
+  /** The report is over; the skin's sound may have a moment to go. */
+  const reportEnded = () => { reportOver = true; if (!festive) release(); };
+  const stop = () => { if (released) return; [...sources, ...(festive ? [festive.source] : [])].forEach(s => { s.onended = null; s.stop(); }); release(); };
   const voice = (end: number): GunshotVoice => ({ start: t, end, stop,
     fade(at) {
-      if (released || at >= end) return;
+      if (released) return;
+      if (festive && at < festive.end) {
+        const start = Math.max(t, at), level = festive.level;
+        festive.gain.gain.cancelScheduledValues(start); festive.gain.gain.setValueAtTime(level, start); festive.gain.gain.linearRampToValueAtTime(0, start + FESTIVE_RING);
+        festive.source.stop(start + FESTIVE_RING);
+      }
+      if (at >= end) return;
       // Ease the previous echo under the new attack; the final round keeps its natural tail.
       const from = Math.max(t, at);
       out.gain.cancelScheduledValues(from); out.gain.setValueAtTime(tone.level, from);
@@ -155,6 +168,15 @@ export function playGunshot(context: BaseAudioContext, bus: AudioNode, noise: Au
       sources.forEach(s => s.stop(from + .065));
     },
   });
+  // Close by only: from across a street the gun is all that carries.
+  const extra = tone.festive ? tone.festive.level * tone.sampleGain * tone.nearMix ** 4 : 0;
+  if (tone.festive && extra > .01) {
+    // Beside the report rather than through it, so a note can ring on for a moment under the next round.
+    const source = context.createBufferSource(), gain = context.createGain(), level = tone.level * extra; source.buffer = tone.festive.buffer; source.playbackRate.value = tone.festive.rate;
+    gain.gain.setValueAtTime(level, t); source.connect(gain).connect(panner); nodes.push(source, gain); source.start(t);
+    festive = { source, gain, level, end: t + tone.festive.buffer.duration / tone.festive.rate };
+    source.onended = () => { festive = undefined; if (reportOver) release(); };
+  }
   const near = samples?.get(tone.sample, REFERENCE_TAKES[tone.sample] ?? 0) ?? null;
   const distant = near && tone.nearMix < .98 ? samples!.get(tone.distantSample) : null;
   if (near) {
@@ -206,7 +228,7 @@ export function playGunshot(context: BaseAudioContext, bus: AudioNode, noise: Au
         source.start(start); source.stop(start + length); ends.push([source, start - t + length]);
       }
     }
-    if (!ends.length) { nodes.forEach(n => n.disconnect()); return; }
+    if (!ends.length) { festive?.source.stop(); nodes.forEach(n => n.disconnect()); return; }
     if (reverb && space) {
       // A silent scheduled source owns cleanup through the convolution tail.
       // It also makes pause/mute and the existing burst handoff cancel it.
@@ -216,7 +238,7 @@ export function playGunshot(context: BaseAudioContext, bus: AudioNode, noise: Au
       clock.start(t + end, 0, .001); nodes.push(clock, silent); sources.push(clock); ends.push([clock, end + .001]);
     }
     const longest = ends.reduce((a, b) => b[1] > a[1] ? b : a);
-    longest[0].onended = release;
+    longest[0].onended = reportEnded;
     return voice(t + longest[1]);
   }
   /** One layer: a source through a filter into an envelope that rises over `attack` and dies over `length`. */
@@ -254,7 +276,7 @@ export function playGunshot(context: BaseAudioContext, bus: AudioNode, noise: Au
   tail.push([layer(rumble.source, rumble.filter, tone.tail * tailLevel, from, .012, tailLength), from + tailLength]);
   // Whichever of them ends last takes the whole shot's nodes down with it.
   const longest = tail.reduce((a, b) => b[1] > a[1] ? b : a);
-  longest[0].onended = release;
+  longest[0].onended = reportEnded;
   return voice(longest[1] + .021);
 }
 

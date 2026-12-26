@@ -227,6 +227,22 @@ Inventory, Settings and multiplayer lobbies now play the menu's hover and click 
 by delegation (`plainScreenSounds` in `GameMenu.tsx`). In play, pausing clicks and the wheels and
 map tick. `node scripts/world-audio-smoke.mjs` drives a car through a thunderstorm in a real match.
 
+## Festive gun skins
+
+Each of the 24 festive gun skins lays a sound of its own over the shot: sleigh bells, coins, a tabla (`src/game/festive-shot-audio.ts`). The gun's
+report is untouched, so it still says which gun is firing. The owner chose recordings over synthesis and approved them on 2026-12-27.
+
+- **Tunes.** Eight skins have a `tune`: one recorded note, played at a different pitch for each shot. Each shooter keeps their own place in it.
+- **Who hears it.** The shooter, and anyone close by. It fades out between about 30 and 150 m, well before the gun does, and a silencer quietens
+  it along with the shot, so a skin never makes anyone easier to hear.
+- **Bursts.** It rings on for 0.2 s under the next round instead of being cut with the report.
+- **Loading.** A skin's one or two files are fetched when someone is first seen with it. Until then the shot is the plain gun's.
+
+`scripts/festive-shot-sfx.mjs` generates (`--generate`) and prepares (`--publish`) them, in the same once-only way as the others. The batch and its
+six replacements cost 415 credits on 2026-12-27. The firecrackers and the tiles are each one good recording laid down several times, because no
+take of a whole string was usable. To add a skin: a prompt there, and a `name` and `level` in `FESTIVE_SHOT_SOUNDS`. A test fails if a skin in
+`FESTIVE_SHOTS` has no sound.
+
 ## Combat feedback, pickups and footsteps
 
 `scripts/combat-sfx.mjs` holds these ElevenLabs v3 recordings, published to
