@@ -18,6 +18,7 @@ export const CELEBRATIONS = {
   'lunar-new-year': { name: 'Lunar New Year', colors: ['#ff5345', '#ffd36b'], fireworks: false },
   'hari-raya': { name: 'Hari Raya Puasa', colors: ['#3fd98a', '#ffc85a'], fireworks: false },
   'national-day': { name: 'National Day', colors: ['#ff5050', '#ffffff'], fireworks: true },
+  deepavali: { name: 'Deepavali', colors: ['#ff9a2e', '#d04bff'], fireworks: false },
 } as const;
 export type CelebrationId = keyof typeof CELEBRATIONS;
 /**
@@ -49,6 +50,8 @@ export const LUNAR_NEW_YEAR_STARTS: Readonly<Record<number, string>> = {
  * It depends on the moon, so add a year once its holidays are announced; an unlisted year is still there to be chosen by hand.
  */
 export const HARI_RAYA_PUASA: Readonly<Record<number, string>> = { 2027: '03-10' };
+/** Deepavali, from the same list. It goes by the moon too, so it is added a year at a time as well. */
+export const DEEPAVALI: Readonly<Record<number, string>> = { 2027: '10-28' };
 /** The year whose Lunar New Year is on, or is the next to come: past its fifteen days, people are getting ready for the one after. */
 export function lunarYear(now: number) {
   const year = singaporeDate(now).getUTCFullYear(), start = LUNAR_NEW_YEAR_STARTS[year];
@@ -67,6 +70,9 @@ export function seasonalCelebration(now: number): CelebrationId {
   // The lights are up through the fasting month, from when Lunar New Year's come down, and for a fortnight after the day.
   const raya = HARI_RAYA_PUASA[year], day0 = raya ? Date.parse(`${year}-${raya}T00:00:00+08:00`) : NaN;
   if (now >= day0 - 17 * 86400_000 && now < day0 + 15 * 86400_000) return 'hari-raya';
+  // Up from five weeks before Deepavali, as Serangoon Road's are, until a fortnight after it.
+  const lamps = DEEPAVALI[year], day1 = lamps ? Date.parse(`${year}-${lamps}T00:00:00+08:00`) : NaN;
+  if (now >= day1 - 35 * 86400_000 && now < day1 + 15 * 86400_000) return 'deepavali';
   return 'none';
 }
 /**

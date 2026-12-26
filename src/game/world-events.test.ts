@@ -35,6 +35,10 @@ describe('Singapore event calendar', () => {
     const shells = (d: string, celebration: 'auto' | 'national-day' | 'christmas' = 'auto') => resolveEnvironment({ ...DEFAULT_ENVIRONMENT, celebration }, at(d)).fireworks;
     expect([shells('2027-08-01T12:00:00Z'), shells('2027-08-09T15:59:59Z'), shells('2027-08-09T16:00:00Z'), shells('2027-08-20T12:00:00Z', 'national-day'), shells('2027-12-31T12:00:00Z'), shells('2027-08-05T12:00:00Z', 'christmas')]).toEqual([true, true, false, true, true, false]);
   });
+  it('has Deepavali up from five weeks before it to a fortnight after', () => {
+    expect(['2027-09-22T15:59:59Z', '2027-09-22T16:00:00Z', '2027-10-28T04:00:00Z', '2027-11-11T15:59:59Z', '2027-11-11T16:00:00Z'].map(d => seasonalCelebration(at(d)))).toEqual(['none', 'deepavali', 'deepavali', 'deepavali', 'none']);
+    expect(seasonalCelebration(at('2028-10-20T04:00:00Z'))).toBe('none'); expect(resolveEnvironment({ ...DEFAULT_ENVIRONMENT, celebration: 'deepavali' }, at('2028-06-01'))).toMatchObject({ celebration: 'deepavali', fireworks: false });
+  });
   it('uses the national flag only from July to September', () => {
     expect(['2027-06-30T15:59:59Z', '2027-06-30T16:00:00Z', '2027-09-30T15:59:59Z', '2027-09-30T16:00:00Z'].map(d => flagSeason(at(d)))).toEqual([false, true, true, false]);
   });

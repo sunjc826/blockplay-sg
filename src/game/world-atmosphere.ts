@@ -3,6 +3,7 @@ import { CHRISTMAS_LAYOUTS, createChristmasLights, type ChristmasLights } from '
 import { LUNAR_LAYOUTS } from './lunar-layouts';
 import { createLunarLights } from './lunar-lights';
 import { createFireworks, FIREWORK_COLOURS, showOver } from './fireworks';
+import { createDeepavaliLights, DEEPAVALI_LAYOUTS } from './deepavali-lights';
 import { createNationalLights, NATIONAL_LAYOUTS } from './national-lights';
 import { createRayaLights, RAYA_LAYOUTS } from './raya-lights';
 import { takeAllSteps } from './district-standby';
@@ -154,11 +155,12 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   bulbs.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); });
   cordGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3)); celebrationRoot.add(new THREE.LineSegments(cordGeometry, cordMaterial));
   /** A district with a light-up of its own for a celebration puts it up the first time that comes round, in place of the strings above. */
-  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district], rayaLayout = RAYA_LAYOUTS[district], nationalLayout = NATIONAL_LAYOUTS[district];
+  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district], rayaLayout = RAYA_LAYOUTS[district], nationalLayout = NATIONAL_LAYOUTS[district], deepavaliLayout = DEEPAVALI_LAYOUTS[district];
   const ownLights: Partial<Record<CelebrationId, () => ChristmasLights>> = {
     ...(christmasLayout ? { christmas: () => createChristmasLights(scene, christmasLayout, groundHeight, obstacles) } : {}),
     ...(lunarLayout ? { 'lunar-new-year': () => createLunarLights(scene, lunarLayout, groundHeight, obstacles) } : {}),
     ...(nationalLayout ? { 'national-day': () => createNationalLights(scene, nationalLayout, groundHeight, obstacles, flagSeason(Date.now())) } : {}),
+    ...(deepavaliLayout ? { deepavali: () => createDeepavaliLights(scene, deepavaliLayout, groundHeight, obstacles) } : {}),
     ...(rayaLayout ? { 'hari-raya': () => createRayaLights(scene, rayaLayout, groundHeight, obstacles) } : {}),
   };
   const put = new Map<CelebrationId, ChristmasLights>();

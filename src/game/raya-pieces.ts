@@ -7,9 +7,9 @@ import { silks, type Silks } from './lunar-pieces';
  * same from both sides. No writing and nothing off a mosque.
  */
 const GOLD = '#ffc24a', DEEP = '#6e4310', PINK = '#ff4fa3', WINE = '#5c1240', VIOLET = '#a259ff', INDIGO = '#2c1660', BLUE = '#5b7dff', GREEN = '#3fe08a', WARM = '#ffe0a0';
-type P = readonly [x: number, y: number];
+export type P = readonly [x: number, y: number];
 /** Rope light laid along a line of points, with a soft glow every so often. */
-function rope(s: Silks, pts: readonly P[], color: string, { closed = false, r = .035, glow = .6, z = 0 } = {}) {
+export function rope(s: Silks, pts: readonly P[], color: string, { closed = false, r = .035, glow = .6, z = 0 } = {}) {
   let since = 0; const n = pts.length - (closed ? 0 : 1);
   for (let i = 0; i < n; i++) {
     const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length], length = Math.hypot(bx - ax, by - ay); if (length < 1e-4) continue;
@@ -17,9 +17,9 @@ function rope(s: Silks, pts: readonly P[], color: string, { closed = false, r = 
     since += length; if (since > .3) { s.glows.push({ x: bx, y: by, z, size: glow, color }); since = 0; }
   }
 }
-const panel = (s: Silks, pts: readonly P[], color: string, z = 0) => s.add(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))).translate(0, 0, z), color);
+export const panel = (s: Silks, pts: readonly P[], color: string, z = 0) => s.add(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))).translate(0, 0, z), color);
 /** A shape with a dark panel in it and rope light round its edge. */
-const edged = (s: Silks, pts: readonly P[], line: string, fill: string, r = .035) => { panel(s, pts, fill); rope(s, pts, line, { closed: true, r }); };
+export const edged = (s: Silks, pts: readonly P[], line: string, fill: string, r = .035) => { panel(s, pts, fill); rope(s, pts, line, { closed: true, r }); };
 const ring = (x: number, y: number, r: number, n = 12): P[] => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * r, y + Math.sin(i / n * Math.PI * 2) * r]);
 
 /** Five petals, a second line inside them and a lit eye. */

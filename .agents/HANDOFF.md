@@ -23300,3 +23300,12 @@ a crown shows through the gaps there as it does to the eye.
   (`code / 64.0` and `code / 4.0`), or must share a picture.
 - Not measured: frame rate with the lights and fireworks up.
 - Next: Deepavali, with a mockup first.
+
+## 2026-12-26: Deepavali
+
+- Little India's light-up and the eight HDB towns' void decks (`deepavali-lights.ts`; docs/WORLD-EVENTS.md), and four skins: Murukku,
+  Marigold garland, Kanchipuram silk and Peacock. The owner approved the look, the dates (23 September to 11 November 2027), no fireworks,
+  and plain orange and purple strings elsewhere.
+- The flash's pictures now have room for 32 (`PICTURES` in `muzzle-particles.ts`); twenty are used.
+- Little India's draws about 310,000 triangles, twice Geylang's Hari Raya. Not measured: frame rate with it up.
+- That is the last of the four festivals agreed on 26 December. Hari Raya's and Deepavali's dates need adding each year.

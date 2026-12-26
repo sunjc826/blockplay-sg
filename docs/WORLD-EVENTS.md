@@ -17,6 +17,7 @@ the legacy reconstructed panorama, or the generic Joyride scene.
 | Lunar New Year | First 15 days, dates supplied for 2025–2034 | Red/gold lights and lanterns |
 | Hari Raya Puasa | February 21–March 24, 2027; later years once announced | Green/gold lights |
 | National Day | August; fireworks to the 9th | Red/white lights, flags, and fireworks after dark |
+| Deepavali | September 23–November 11, 2027; later years once announced | Orange/purple lights |
 
 These are game event windows, not public-holiday claims or real event schedules.
 Decorations hang around up to eight existing landmark/stamp anchors per district.
@@ -79,6 +80,18 @@ game at all is not something we know, so this is the cautious reading. `national
 a wall and are not covered.
 
 The lights are up all of August; the last fireworks are on the 9th, unless National Day was picked by hand, when there are always some.
+
+Deepavali (`deepavali-lights.ts`, `deepavali-pieces.ts`) is a big show in Little India, and a few decorated void decks in the eight HDB
+towns, by the owner's choice. Everywhere else has plain orange and purple strings.
+
+After photographs of Serangoon Road in 2026: the frames over the road (an oil lamp in a ring of gold petals, elephants, paisley curls) and
+the lamps on their posts. The peacock and the kolam follow one resident's handmade ones. Made up: the gateway's design, the garlands strung
+over Campbell Lane and Kerbau Road (the photographs show them only on the stalls), the lights along the district's own three arches, and
+where each thing stands. The real gateways carry figures of Krishna; those are left out, and there is no writing.
+
+It runs from five weeks before Deepavali, as the 2026 lights did, to a fortnight after. The date is in `DEEPAVALI`, from the Ministry of
+Manpower's list: add each year once it is out. It has no fireworks. `deepavali-lights.test.ts` checks that no frame runs through anything
+and that every kolam lies on level ground.
 
 These festivals are put up with `light-up-kit.ts`, which the next ones should use too.
 
