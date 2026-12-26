@@ -23271,3 +23271,13 @@ a crown shows through the gaps there as it does to the eye.
 - Other people's spent cases are left out. A bright skin makes its owner easier to spot.
 - A second camera drawn from the page shows people outside the player's view with their bodies away from their gear. It is only the
   camera: bodies are not re-posed off screen, and are right from the first frame they come into view.
+
+## 2026-12-26: Lunar New Year
+
+- Chinatown's light-up (`lunar-lights.ts`, `lunar-goat.ts`; docs/WORLD-EVENTS.md) and four skins: Red packet, Mandarin orange, Pineapple
+  tart and Firecracker. The owner approved both from a mockup. Other districts keep the plain strings and lanterns: they were asked
+  whether those should have their own too, and have not said.
+- The festivals agreed after this one: Hari Raya Puasa, National Day, Deepavali, each with a mockup first. Only one celebration
+  shows at a time, and Geylang's Ramadan bazaar overlaps Lunar New Year in 2027.
+- Not built, only suggested: a lion dance and firecrackers at midnight.
+- The flash's picture strip now holds eight shapes and is full: a ninth needs `code / 32.0` in `muzzle-particles.ts` widened.

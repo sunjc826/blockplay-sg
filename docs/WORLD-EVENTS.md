@@ -33,6 +33,14 @@ and a thin tree under a few blocks in the estates; and one small tree in Tuas, B
 only where both its posts can stand clear of a road, a crossing and a wall. Pass `groundHeight` to the atmosphere, or a tree on
 a slope sinks into it.
 
+Chinatown has a Lunar New Year of its own (`lunar-lights.ts`, `LUNAR_LAYOUTS`); every other district keeps the strings and
+lanterns. After photographs of the 2024 and 2026 light-ups: red beams with flowers and pale cube lanterns over New Bridge
+Road, a lit red column at each end of them, curtains of fairy lights over the stall streets, and the year's animal as one great
+lantern in Kreta Ayer square. Made up: the goat's own design (`lunar-goat.ts`; 2027 is the Year of the Goat), the lantern strings on
+South Bridge Road and where each thing stands. The red lanterns the streets have all year are lit too
+(`scene.userData.lanterns`). The same rules hold as for Christmas: no colliders, and nothing within reach that would pass for
+cover, which is why the goat stands on thin legs. The goat is always the goat: 2028 needs a monkey.
+
 Christmas does not produce snow. “No celebration” disables decorations.
 
 Lunar start dates come from [Hong Kong Observatory Table 1](https://www.hko.gov.hk/en/Observatorys-Blog/109092/).

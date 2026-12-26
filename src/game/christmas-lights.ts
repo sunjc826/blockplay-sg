@@ -73,10 +73,10 @@ export const CHRISTMAS_LAYOUTS: Readonly<Record<string, ChristmasLayout>> = {
 };
 
 const WARM = '#ffe2ae', GOLD = '#ffc457', PALE = '#fff4dc', ROSE = '#ffb59a';
-type Glow = { x: number; y: number; z: number; size: number; color: string };
+export type Glow = { x: number; y: number; z: number; size: number; color: string };
 
 /** Lines of light as thin square tubes, gathered into one coloured piece, with the soft glows that go with them. */
-function strokes() {
+export function strokes() {
   const parts: THREE.BufferGeometry[] = [], glows: Glow[] = [];
   const paint = (geometry: THREE.BufferGeometry, color: string) => {
     const c = new THREE.Color(color), n = geometry.getAttribute('position').count, colors = new Float32Array(n * 3);
@@ -219,6 +219,31 @@ function trunkLights(scene: THREE.Scene, near: (x: number, z: number) => boolean
   return { lights: out, feet };
 }
 
+/** Every bulb and glow of a light-up as one draw: points that keep a small bright heart and lose their skirt by day. */
+export function lightPoints(glows: readonly Glow[]) {
+  const points = new THREE.BufferGeometry(), place = new Float32Array(glows.length * 3), tint = new Float32Array(glows.length * 3), size = new Float32Array(glows.length), beat = new Float32Array(glows.length), c = new THREE.Color();
+  glows.forEach((g, i) => { place.set([g.x, g.y, g.z], i * 3); c.set(g.color); tint.set([c.r, c.g, c.b], i * 3); size[i] = g.size; beat[i] = (i * .618034) % 1; });
+  points.setAttribute('position', new THREE.BufferAttribute(place, 3)); points.setAttribute('tint', new THREE.BufferAttribute(tint, 3)); points.setAttribute('size', new THREE.BufferAttribute(size, 1)); points.setAttribute('beat', new THREE.BufferAttribute(beat, 1));
+  const glow = new THREE.ShaderMaterial({
+    uniforms: { level: { value: 0 }, clock: { value: 0 }, scale: { value: 700 }, fogNear: { value: 150 }, fogFar: { value: 700 } },
+    vertexShader: `uniform float scale, clock; attribute float size, beat; attribute vec3 tint; varying vec3 vTint; varying float vDepth;
+      void main() { vec4 view = modelViewMatrix * vec4(position, 1.0); vDepth = -view.z; gl_Position = projectionMatrix * view;
+        float px = scale * size / max(1.0, vDepth); gl_PointSize = clamp(px, 1.5, 150.0);
+        vTint = tint * (.78 + .22 * sin(clock * 1.7 + beat * 6.2832)) * min(1.0, px / 1.5); }`,
+    fragmentShader: `uniform float level, fogNear, fogFar; varying vec3 vTint; varying float vDepth;
+      void main() { float r = length(gl_PointCoord - .5) * 2.0; if (r > 1.0) discard;
+        float light = pow(1.0 - r, 2.4) * .5 + exp(-r * r * 26.0) * 1.1;
+        vec3 c = vTint * light * level * (1.0 - smoothstep(fogNear, fogFar, vDepth)); gl_FragColor = vec4(c, 1.0); }`,
+    ...LIGHT_BLENDING,
+  });
+  const lights = new THREE.Points(points, glow); lights.frustumCulled = false; lights.renderOrder = 2;
+  return {
+    lights,
+    update(time: number, night: number, reduced: boolean, fog: THREE.Fog) { glow.uniforms.level.value = .12 + 1.1 * night; glow.uniforms.clock.value = reduced ? 0 : time; glow.uniforms.fogNear.value = fog.near; glow.uniforms.fogFar.value = fog.far; },
+    dispose() { points.dispose(); glow.dispose(); },
+  };
+}
+
 export interface ChristmasLights { root: THREE.Group; /** The warm pools it throws on the ground, for the night's light map. */ lamps: StreetLamp[]; counts: { strings: number; lights: number; triangles: number }; update(time: number, night: number, reduced: boolean, fog: THREE.Fog): void; dispose(): void }
 export function createChristmasLights(scene: THREE.Scene, layout: ChristmasLayout, ground: (x: number, z: number) => number = () => 0, obstacles: readonly Obstacle[] = []): ChristmasLights {
   const root = new THREE.Group(); root.name = 'christmas-lights'; root.userData.fpsEffect = true;
@@ -282,31 +307,13 @@ export function createChristmasLights(scene: THREE.Scene, layout: ChristmasLayou
   for (const { x, z, height, colors } of layout.bigTrees ?? []) { const tree = strokes(), planes = height < 7 ? 12 : 16; wireTree(tree, 0, .1, 0, height, height * .6, planes, height < 7 ? .025 : .035, Math.round(height * 52), colors); stand(tree, [{ x, y: ground(x, z), z, yaw: 0 }]); pool(x, z, height * .4, height + 3, .9); }
   for (const { x, z, along, length, ceiling } of layout.decks ?? []) { const made = homemade(length, ceiling), spot = [{ x, y: ground(x, z), z, yaw: along }]; stand(made.paper, spot, paper); stand(made.lit, spot); pool(x, z, Math.min(2.4, ceiling - .3), 7, .45); }
 
-  // Every bulb and glow in the district is one draw: points that keep a small bright heart and lose their skirt by day.
-  const points = new THREE.BufferGeometry(), place = new Float32Array(glows.length * 3), tint = new Float32Array(glows.length * 3), size = new Float32Array(glows.length), beat = new Float32Array(glows.length), c = new THREE.Color();
-  glows.forEach((g, i) => { place.set([g.x, g.y, g.z], i * 3); c.set(g.color); tint.set([c.r, c.g, c.b], i * 3); size[i] = g.size; beat[i] = (i * .618034) % 1; });
-  points.setAttribute('position', new THREE.BufferAttribute(place, 3)); points.setAttribute('tint', new THREE.BufferAttribute(tint, 3)); points.setAttribute('size', new THREE.BufferAttribute(size, 1)); points.setAttribute('beat', new THREE.BufferAttribute(beat, 1));
-  const glow = new THREE.ShaderMaterial({
-    uniforms: { level: { value: 0 }, clock: { value: 0 }, scale: { value: 700 }, fogNear: { value: 150 }, fogFar: { value: 700 } },
-    vertexShader: `uniform float scale, clock; attribute float size, beat; attribute vec3 tint; varying vec3 vTint; varying float vDepth;
-      void main() { vec4 view = modelViewMatrix * vec4(position, 1.0); vDepth = -view.z; gl_Position = projectionMatrix * view;
-        float px = scale * size / max(1.0, vDepth); gl_PointSize = clamp(px, 1.5, 150.0);
-        vTint = tint * (.78 + .22 * sin(clock * 1.7 + beat * 6.2832)) * min(1.0, px / 1.5); }`,
-    fragmentShader: `uniform float level, fogNear, fogFar; varying vec3 vTint; varying float vDepth;
-      void main() { float r = length(gl_PointCoord - .5) * 2.0; if (r > 1.0) discard;
-        float light = pow(1.0 - r, 2.4) * .5 + exp(-r * r * 26.0) * 1.1;
-        vec3 c = vTint * light * level * (1.0 - smoothstep(fogNear, fogFar, vDepth)); gl_FragColor = vec4(c, 1.0); }`,
-    ...LIGHT_BLENDING,
-  });
-  owned.push(points, glow);
-  const lights = new THREE.Points(points, glow); lights.frustumCulled = false; lights.renderOrder = 2; root.add(lights);
+  const shine = lightPoints(glows); owned.push(shine); root.add(shine.lights);
   root.traverse(object => { object.raycast = () => {}; object.userData.fpsEffect = true; });
   return {
     root, lamps, counts: { strings: strung, lights: glows.length, triangles },
     update(time, night, reduced, fog) {
       // Lit by day as well, as the real ones are, but only just: the wire reads as pale gold against the sky.
-      wire.color.setScalar(.8 + 1.5 * night); paper.color.setScalar(.85 - .3 * night); glow.uniforms.level.value = .12 + 1.1 * night; glow.uniforms.clock.value = reduced ? 0 : time;
-      glow.uniforms.fogNear.value = fog.near; glow.uniforms.fogFar.value = fog.far;
+      wire.color.setScalar(.8 + 1.5 * night); paper.color.setScalar(.85 - .3 * night); shine.update(time, night, reduced, fog);
     },
     dispose() { root.removeFromParent(); owned.forEach(o => o.dispose()); },
   };

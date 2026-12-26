@@ -1,5 +1,6 @@
 import { districtOf } from './baked-answers';
 import { CHRISTMAS_LAYOUTS, createChristmasLights, type ChristmasLights } from './christmas-lights';
+import { createLunarLights, LUNAR_LAYOUTS } from './lunar-lights';
 import { takeAllSteps } from './district-standby';
 import { moonRayAmount, type SunRayLight } from './sun-rays';
 import { setNearLeaves, setTreeWeather, treeWindTime } from './tree-wind';
@@ -148,12 +149,19 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   }
   bulbs.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); });
   cordGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3)); celebrationRoot.add(new THREE.LineSegments(cordGeometry, cordMaterial));
-  /** A district with a light-up of its own puts it up the first time it is Christmas, in place of the strings above. */
-  const christmasLayout = CHRISTMAS_LAYOUTS[districtOf(scene) ?? ''];
-  let christmas: ChristmasLights | null = null;
-  const lightUp = (on: boolean) => {
-    if (on && !christmas) root.add((christmas = createChristmasLights(scene, christmasLayout, groundHeight, obstacles)).root);
-    if (christmas) { christmas.root.visible = on; scene.userData.festiveLamps = on ? christmas.lamps : undefined; }
+  /** A district with a light-up of its own for a celebration puts it up the first time that comes round, in place of the strings above. */
+  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district];
+  const ownLights: Partial<Record<CelebrationId, () => ChristmasLights>> = {
+    ...(christmasLayout ? { christmas: () => createChristmasLights(scene, christmasLayout, groundHeight, obstacles) } : {}),
+    ...(lunarLayout ? { 'lunar-new-year': () => createLunarLights(scene, lunarLayout, groundHeight, obstacles) } : {}),
+  };
+  const put = new Map<CelebrationId, ChristmasLights>();
+  /** Puts up the celebration's own lights, if the district has any, and hides the others'. */
+  const lightUp = (id: CelebrationId) => {
+    let own = put.get(id); const make = ownLights[id];
+    if (!own && make) { own = make(); put.set(id, own); root.add(own.root); }
+    for (const lights of put.values()) lights.root.visible = lights === own;
+    scene.userData.festiveLamps = own?.lamps; return !!own;
   };
   const sparkCount = 120, sparkPositions = new Float32Array(sparkCount * 3);
   const sparkGeometry = new THREE.BufferGeometry(); sparkGeometry.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3).setUsage(THREE.DynamicDrawUsage));
@@ -166,7 +174,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   const courseSettings = (settings: ReturnType<typeof getEnvironmentSettings>) => tutorialDaylight ? { ...settings, timeOfDay: 'noon' as const, weather: 'sunny' as const, celebration: 'none' as const } : settings;
   let active = resolveEnvironment(courseSettings(getEnvironmentSettings())), lastSettings = getEnvironmentSettings();
   // Up before the first frame, so the night lights bake its pools with their own.
-  if (christmasLayout && (multiplayer ? resolveEnvironment(DEFAULT_ENVIRONMENT) : active).celebration === 'christmas') lightUp(true);
+  lightUp((multiplayer ? resolveEnvironment(DEFAULT_ENVIRONMENT) : active).celebration);
   const targetColor = new THREE.Color();
   let wetness = 0, wind = 0, haze = 0, sunlight = 1, disposed = false, started = false;
   const sky = { x: 0, y: 0, z: 0 };
@@ -268,8 +276,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
         previousEvent = active.celebration;
         const event = CELEBRATIONS[active.celebration];
         materials.forEach((material, i) => material.color.set(event.colors[i]));
-        const lit = active.celebration === 'christmas' && !!christmasLayout;
-        lightUp(lit);
+        const lit = lightUp(active.celebration);
         celebrationRoot.visible = active.celebration !== 'none' && !lit;
         festivalObjects.forEach(({ lantern, star }) => { lantern.visible = active.celebration === 'lunar-new-year'; star.visible = !lantern.visible; });
         sparkMaterial.color.set(event.colors[0]);
@@ -290,7 +297,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       ripples.update(camera,getGraphicsSettings().waterDetail,reduced,wetness);root.userData.waterRipples=ripples.mesh.count;root.userData.airflow={...airflow.counts,...airCounts(scene)};
       wetGround.wetness = wetSurfaces.wetness; wetGround.time = time; wetGround.rain = reduced ? 0 : wetness;
       root.userData.rain = { ...rainEffects.counts, radius: rainEffects.radius, spray: rainEffects.sprayCount, lampStreaks: rainEffects.lampStreaks, gust: air.gust, lightning: root.userData.lightning ?? 0 };
-      if (christmas?.root.visible) christmas.update(time, night, reduced, fog);
+      for (const lights of put.values()) if (lights.root.visible) lights.update(time, night, reduced, fog);
       sparks.visible = !reduced && CELEBRATIONS[active.celebration].fireworks && places.length > 0;
       if (sparks.visible) {
         const burst = Math.floor(time / 5), age = time % 5, anchor = places[burst % places.length];
@@ -308,7 +315,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       if (disposed) return; disposed = true;
       drift?.dispose();
       if (originalSunRays === undefined) delete scene.userData.sunRays; else scene.userData.sunRays = originalSunRays;
-      bulbs.forEach(mesh => mesh.dispose()); christmas?.dispose(); delete scene.userData.festiveLamps;
+      bulbs.forEach(mesh => mesh.dispose()); put.forEach(lights => lights.dispose()); delete scene.userData.festiveLamps;
       bolts.dispose(); airflow.dispose(); rainEffects.dispose(); ripples.dispose(); vehicleRain.dispose(); wetSurfaces.dispose(); leafWetness.value = 0; delete scene.userData.wetGround;
       skyLight?.dispose(); if (skyFill) skyFill.visible = true;
       look?.dispose(); bounce?.dispose(); delete scene.userData.colorGrade;

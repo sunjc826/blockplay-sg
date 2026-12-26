@@ -43,6 +43,8 @@ export function* buildChinatownSteps() {
   const glass = mat('#5f7f8a', 0.28, 0.25), concrete = mat('#a9a79c'), skin = mat('#b18c71');
   const shopColors = ['#d9b98a', '#a8c3b0', '#e0c2ae', '#9fb4c6', '#e3d39a', '#cf9f93'].map(color => mat(color));
   const shutter = ['#2f6b52', '#8c2f26', '#2b4f6e'].map(color => mat(color));
+  /** Every red lantern the streets have all year, for Lunar New Year to light. */
+  const lanterns: [x: number, y: number, z: number][] = []; scene.userData.lanterns = lanterns;
   const lanternRed = mat('#b8342c'), canopyRed = mat('#a5392f'), canopyYellow = mat('#d8a63a');
 
   // Ground. The streets at street level (street-ground): carriageways a kerb down, kerbs, footways and road paint,
@@ -185,7 +187,7 @@ export function* buildChinatownSteps() {
       box(x + width / 2 - 1.4, 6.2, front + facing * 0.5, 0.9, 5.4, 0.3, i % 2 ? lacquer : jade);
       for (const dy of [-1.6, 0, 1.6]) box(x + width / 2 - 1.4, 6.2 + dy, front + facing * 0.68, 0.55, 0.55, 0.1, gold);
       // Red lantern pair at the walkway edge.
-      for (const dx of [-width / 2 + 2.4, width / 2 - 2.4]) cylinder(x + dx, 3.7, front + facing * 3.2, 0.42, 0.75, lanternRed);
+      for (const dx of [-width / 2 + 2.4, width / 2 - 2.4]) { cylinder(x + dx, 3.7, front + facing * 3.2, 0.42, 0.75, lanternRed); lanterns.push([x + dx, 3.7, front + facing * 3.2]); }
     }
   }
 
@@ -226,7 +228,7 @@ export function* buildChinatownSteps() {
         if (x + 12 <= toX + 3) box(x + 6, 9.5, z + side * 6.4, 12, 0.07, 0.07, dark);
       }
       box(x, 9.5, z, 0.07, 0.07, 12.8, dark);
-      for (const dz of [-4.2, 0, 4.2]) cylinder(x, 9.05, z + dz, 0.42, 0.72, lanternRed);
+      for (const dz of [-4.2, 0, 4.2]) { cylinder(x, 9.05, z + dz, 0.42, 0.72, lanternRed); lanterns.push([x, 9.05, z + dz]); }
     }
     sign(label, (fromX + toX) / 2, 10.4, z - 13.2, 26, 2.1, '#8c2f26');
   }
