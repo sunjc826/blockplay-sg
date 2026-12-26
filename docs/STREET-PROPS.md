@@ -78,6 +78,8 @@ extinguishers, and sacks of rice, flour, cement, turmeric and chilli.
 - **Gas**: a hole hisses fire for three seconds and then it goes off; a second hit after a moment sets it off at once. A hit
   on the valve sends it skidding. The blast kills up close, hurts further out, sets people alight, does not hurt the
   shooter's team mates, and is stopped by walls. A drum's water, a swim or the extinguisher's powder puts a burning person out.
+- Bots shoot a gas cylinder on purpose when somebody goes out of sight beside it
+  ([The gas cylinder](BOT-AI-PLAN.md#the-gas-cylinder)).
 - **Drum**: leaks from each hole down to that hole; enough holes, or a blast, and it goes over and rolls.
 - **Extinguisher, flour, cement, spice**: a cloud that blocks sight for players and bots alike. **Rice** only spills.
 - They stop rounds and stand in the way. A spent one comes back after 90 seconds, once nobody is within 18 metres.

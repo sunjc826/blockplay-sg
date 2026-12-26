@@ -369,6 +369,26 @@ what tests get.
 Not done: nothing shows on a soldier that he has a tube, though Black Kite's veterans already wear the helmet with the mount for
 one. Street lamps and the player's torch do not give anybody away, and helicopters are spotted as by day.
 
+## The gas cylinder
+
+`src/game/bot-gas.ts`, agreed with the owner on 2026-12-27. A bot that loses sight of an enemy within 4.5 m of a gas cylinder may
+stand still and shoot that instead.
+
+- It goes by where it last saw them, within the last 5 s, not by where they are. It needs a clear shot at the cylinder, and
+  nothing solid between the cylinder and that place, or the blast would not reach.
+- Never one within 8 m of itself, nor past 60 m, nor with one of its own side in the line. The blast passes its own side by, as a
+  player's does.
+- Whether it thinks of it is drawn once each time it loses somebody there: a fifth of the time for a recruit, up to three fifths
+  for a veteran, four fifths for a star or an elite squad, nearly always for a master. A dud never does.
+- Most put one hole in it and leave it to hiss, so there are three seconds to get away. A master or better fires again and sets it
+  off at once, as a player can.
+- It aims at the belly, by the same aim error as at a person standing still. A round that strays to the valve sends it skidding.
+
+It does not shoot one beside somebody it can still see: it shoots them.
+
+Between bots it is rare: once in 18 matches on six maps with cylinders, at 3 m. They seldom lose anybody beside one, and then a
+stall or a wall is mostly in the way.
+
 ## After the first play test
 
 The owner played a match on 2026-12-17 and raised two things. Both were measured in one-on-one simulated fights, on

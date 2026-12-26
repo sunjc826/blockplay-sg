@@ -93,6 +93,7 @@ import { BOT_CHARACTERS, BOT_CHAT, BOT_TILT, createChatDirector, isFeeding, riva
 import { BOT_ERRANDS, BOT_MOODS, BOT_PRIDE, moodPlay, type BotErrand, type PrideCause, type PrideEnd } from './bot-moods';
 import { BOT_MOVES, advanceBotFooting, balkBotFooting, botJiggle, botJiggleSide, chooseBotFightMove, createBotFooting, flinchBotFooting, type BotFooting } from './bot-moves';
 import { BOT_COVER, advanceBotCoverStance, botCoverPost, botPeek, createBotCoverField, createBotCoverStance, duckBotCoverStance, rankBotCover, type BotCoverSpot, type BotCoverStance } from './bot-cover';
+import { BOT_GAS, gasBeside, gasBelly, gasThought, gasTwice, type BotGas } from './bot-gas';
 import { arriveBotSearch, beginBotSearch, botFlankPoints, botSearchGaze, botSearchPoints, continueBotSearch, finishBotFlank, setBotFlank } from './bot-tactics';
 import { BOT_ROUTES, routeLeaning } from './bot-routes';
 import { BOT_TACTICS, abandonBotPosition, takeBotPosition, advanceBotTactics, botComfortRange, botHearsShot, botTacticMovement, createBotTactics, decideBotTactic, frightenBot, suppressBot, type BotTacticState } from './bot-tactics';
@@ -513,7 +514,9 @@ interface InternalActor {
    */
   supplies?: Record<string, number>;
   /** When this player last used a supply, against a client that sends them faster than hands can. */
-  grenadeSupplies?: Record<string, number>; initialGrenades?: Record<string, number>; lastGrenadeAt?: number; lastMissionAt?: number; lastContact?: ArenaPoint & { time: number };
+  grenadeSupplies?: Record<string, number>; initialGrenades?: Record<string, number>; lastGrenadeAt?: number; lastMissionAt?: number; lastContact?: ArenaPoint & { time: number; id?: string; life?: number };
+  /** Bots: the gas cylinder beside somebody it lost sight of (bot-gas). */
+  gas?: BotGas;
   /** Ground velocity and speed in m/s, smoothed over a few ticks, and where they were last measured from. */
   velocity?: { x: number; z: number }; speed?: number; lastAt?: { x: number; z: number };
   spotting?: BotSpotting;
@@ -4981,7 +4984,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const line = { x: target.x - actor.x, y: (aircraft ? target.y : enemy?.actor.prone ? target.y - PRONE_EYE_HEIGHT + .35 : target.y - .65) - actor.y, z: target.z - actor.z };
     const visible = !conditions.dazed && (!!enemy || !!aircraft);
     if (visible && !aircraft && threat && enemy?.actor.id === threat.id) { threat.point = { x: target.x, y: target.y, z: target.z }; threat.until = elapsed + BOT_THREAT.memory; }
-    if (visible) entry.lastContact = { x: target.x, y: target.y, z: target.z, time: elapsed };
+    if (visible) entry.lastContact = { x: target.x, y: target.y, z: target.z, time: elapsed, ...(enemy && !aircraft ? { id: enemy.actor.id, life: enemy.actor.deaths } : {}) };
     const contact = entry.lastContact;
     if (!environment?.passive && !riding && !visible && contact && elapsed - contact.time < 6 && horizontal <= 25 && actor.grenade && grenadeSystem.live.filter(g => members.get(g.caller)?.actor.bot).length < 3 && elapsed - (entry.lastGrenadeAt ?? -Infinity) >= 20) {
       const dx = contact.x - actor.x, dz = contact.z - actor.z, d = Math.hypot(dx, dz), speed = itemById(actor.grenade)!.grenade!.throwSpeed;
@@ -5001,6 +5004,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     const intent = role.think({ distance: horizontal, visible, healthFraction: actor.health / entry.healthMax, strafeDirection: entry.strafe });
     let approach = Number.isFinite(intent.approach) ? clamp(intent.approach, -1, 1) : 0;
+    // The gas cylinder beside whoever has just gone out of sight: it stands and shoots that.
+    const gas = !visible && !riding && !conditions.dazed ? gasShot(entry) : (entry.gas = undefined);
     const wounded = botWantsHeal({ health: actor.health, healthMax: entry.healthMax, medkits: entry.medkits, sinceHurt: elapsed - entry.lastHurt, visible, danger: !!dangerExit(actor) });
     if (!riding && wounded === 'heal') {
       const feet = feetOf(actor);
@@ -5138,7 +5143,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.spoils && !engaged && !entry.errand && !entry.anchor && !riding && !actor.carrying) considerSpoils(entry);
     const errand = entry.errand && !riding && !entry.anchor ? stepErrand(entry, engaged, dt) : undefined;
     const strolling = laden || !!mood.stroll && gait.sprinting && !dangerExit(actor);
-    const pace = entry.anchor || riding ? 1 : errand ? errand.pace : laden ? BOT_PACE.walk * STOCK_RULES.heavyPace : strolling ? BOT_PACE.walk : gait.pace, sprinting = (errand ? errand.pace === BOT_PACE.sprint : gait.sprinting && !strolling) && !entry.anchor && !riding;
+    const pace = entry.anchor || riding ? 1 : errand ? errand.pace : laden ? BOT_PACE.walk * STOCK_RULES.heavyPace : strolling ? BOT_PACE.walk : gait.pace, sprinting = (errand ? errand.pace === BOT_PACE.sprint : gait.sprinting && !strolling) && !entry.anchor && !riding && !gas;
     if (sprinting) { entry.sprintOut = elapsed + BOT_PACE.raise; if (engaged) { approach = 1; strafe = 0; kneel = false; lying = false; } }
     // Objective movement and danger avoidance take priority over deliberate fire.
     // It would rather be nearer than shoot from here.
@@ -5281,6 +5286,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const length = Math.hypot(dxStep, dzStep);
       if (length > 1e-6) { const stride = role.speed * dt / length, side = entry.blocked.side; [dxStep, dzStep] = side ? [-dzStep * stride * side, dxStep * stride * side] : [-dxStep * stride, -dzStep * stride]; }
     }
+    if (gas && !mission && !exit && !evading && !escaping && !ordered && !errand) { dxStep = 0; dzStep = 0; }
     if (elapsed < (entry.doorUntil ?? 0) && !engaged && !exit && !evading && !escaping && !ordered && !errand) { dxStep = 0; dzStep = 0; }
     // Weight: a bot builds up and sheds speed as a player does, so it cannot stop dead or reverse a sidestep in one
     // tick. The same function and constants as the player's own ground movement; a bot on its belly crawls.
@@ -5366,6 +5372,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const idle = walking ? sprinting ? 0 : advanceBotGlance(entry.glance ??= createBotGlance(tacticRandom), dt, tacticRandom) : Math.sin(elapsed * BOT_SENSES.watch.rate + actor.id.length + actor.id.charCodeAt(actor.id.length - 1)) * BOT_SENSES.watch.turn;
     const wanted = errand?.face ? { yaw: Math.atan2(actor.x - errand.face.x, actor.z - errand.face.z), pitch: Math.atan2(errand.face.y - actor.y, Math.max(.75, Math.hypot(errand.face.x - actor.x, errand.face.z - actor.z))) } : escaping && !exit || errand && entry.errand?.kind !== 'knife' ? { yaw: stride > .25 ? Math.atan2(-dxStep, -dzStep) : actor.yaw, pitch: 0 }
       : !visible && elapsed < (entry.startleUntil ?? 0) ? { yaw: actor.yaw, pitch: actor.pitch }
+      : gas ? bearingTo(actor, gas)
       : greeted?.alive ? { yaw: Math.atan2(actor.x - greeted.x, actor.z - greeted.z), pitch: 0 }
       : noticed ? { yaw: Math.atan2(-(noticed.x - actor.x), -(noticed.z - actor.z)), pitch: 0 }
       : gaze !== undefined && !visible ? { yaw: gaze, pitch: 0 }
@@ -5377,6 +5384,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const reaction = Math.max(.1, (role.reaction + (entry.rank?.reaction ?? 0)) * (entry.talent?.reaction ?? 1) * mood.reaction);
     // Both hands are full. It puts the thing down for somebody near, or who has hurt it; anybody else it walks away from.
     const burdened = laden && !(enemy && horizontal <= BOT_STOCK.putsDown) && elapsed - entry.lastHurt > BOT_STOCK.stung;
+    if (gas && !escaping && !errand && !burdened && !actor.carrying && !entry.greeting?.hold && elapsed >= (entry.sprintOut ?? 0) && elapsed >= (entry.startleUntil ?? 0) && !(entry.temporary && elapsed < entry.temporary.from) && botAligned(actor, bearingTo(actor, gas)))
+      fireAtGas(entry, gas, (Number.isFinite(intent.spread) ? clamp(intent.spread, .005, .2) : .05) * mood.aim, dt);
     if (environment?.passive || escaping || errand || tooFar || burdened || !visible || entry.greeting?.hold || !intent.fire || elapsed < (entry.sprintOut ?? 0) || (entry.temporary && elapsed < entry.temporary.from) || (!aircraft && (!enemy || !takeTurn(entry, enemy)))) { entry.aimFocus = advanceBotAimFocus(entry.aimFocus, undefined, dt); entry.reaction = reaction; entry.target = ''; entry.burst = 0; return; }
     // Aim only settles while the muzzle is on the target: a long swing costs time, not just a turn.
     entry.aimFocus = advanceBotAimFocus(entry.aimFocus, focusKey, aligned ? dt : 0);
@@ -5430,6 +5439,49 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const drawn = random(), pause = hose ? BOT_HOSE.pause[0] + drawn * (BOT_HOSE.pause[1] - BOT_HOSE.pause[0]) : ((Number.isFinite(intent.shotDelay) ? clamp(intent.shotDelay, 0.1, 5) : 0.5) + drawn * 0.15) * (entry.talent?.reaction ?? 1) * mood.reaction;
       entry.reaction = entry.burst > 0 && entry.spec ? hose ? entry.spec.interval - 1e-6 : botFireCadence(entry.spec) : Math.max(pause, entry.spec?.interval ?? 0);
     }
+  }
+  const bearingTo = (from: ArenaPoint, to: ArenaPoint) => ({ yaw: Math.atan2(from.x - to.x, from.z - to.z), pitch: Math.atan2(to.y - from.y, Math.max(.75, Math.hypot(to.x - from.x, to.z - from.z))) });
+  /**
+   * The gas cylinder a bot means to shoot, if it has lost somebody beside one
+   * and thought of it (bot-gas): by where it last saw them, with a clear shot
+   * at the cylinder and nothing between the cylinder and that place.
+   */
+  function gasShot(entry: InternalActor): ArenaPoint | undefined {
+    const { actor, lastContact: lost } = entry;
+    if (!liveProps || environment?.passive || !entry.spec || !lost?.id || elapsed - lost.time > BOT_GAS.memory) return entry.gas = undefined;
+    const them = members.get(lost.id);
+    // Dead, back at the start, or just landed with a shield up: nobody to shoot it for.
+    if (!them?.actor.alive || them.actor.deaths !== lost.life || !them.actor.bot && elapsed < (them.shieldUntil ?? 0)) return entry.gas = undefined;
+    let gas = entry.gas;
+    if (gas?.id !== lost.id || gas.lost !== lost.time) {
+      // Drawn only with one there to shoot, so nobody else's match changes.
+      if (!gasBeside(liveProps.sites, liveProps.states, elapsed, actor, lost).length) return entry.gas = undefined;
+      gas = entry.gas = { id: lost.id, lost: lost.time, looked: -Infinity, ready: BOT_GAS.think * (entry.talent?.reaction ?? 1), rounds: 0,
+        keen: tacticRandom() < gasThought({ grade: entry.rank?.grade, talent: entry.talent?.level, elite: !!entry.role && isEliteRole(entry.role.id) }) };
+    }
+    if (!gas.keen || gas.rounds >= BOT_GAS.rounds) return undefined;
+    const clearTo = (from: ArenaPoint, to: ArenaPoint) => { const d = distance(from, to); return d < .4 || worldWallDistance(from, { x: (to.x - from.x) / d, y: (to.y - from.y) / d, z: (to.z - from.z) / d }, d) >= d - .3; };
+    if (elapsed - gas.looked >= BOT_GAS.look && gas.i === undefined) {
+      gas.looked = elapsed;
+      gas.i = gasBeside(liveProps.sites, liveProps.states, elapsed, actor, lost).find(g => clearTo(actor, g.at) && clearTo(g.at, { x: lost.x, y: lost.y - .65, z: lost.z }))?.i;
+    }
+    if (gas.i === undefined) return undefined;
+    const state = liveProps.states.get(gas.i);
+    if (state && (state.phase === 'gone' || !gasTwice({ talent: entry.talent?.level }))) { gas.rounds = BOT_GAS.rounds; return undefined; }
+    return gasBelly(liveProps.sites[gas.i], state, elapsed);
+  }
+  function fireAtGas(entry: InternalActor, at: ArenaPoint, spread: number, dt: number) {
+    const { actor } = entry, gas = entry.gas!, state = liveProps!.states.get(gas.i!);
+    gas.ready -= dt;
+    if (gas.ready > 0 || state && elapsed - state.at < BOT_GAS.again) return;
+    const far = distance(actor, at), off = botShotSpread(spread * (entry.rank?.aim ?? 1) * (entry.talent?.aim ?? 1) * botAimScale(BOT_GAS.settled, 0, 0, far, onHostSide(actor) ? 'normal' : difficulty()), entry.spec!, 0) * botFlinchSpread(entry.flinch, elapsed);
+    // Not through somebody of its own, nor a vehicle of theirs.
+    const line = leadPoint(entry, actor, at);
+    if ([...members.values()].some(m => { if (m === entry || !m.actor.alive || m.reserve || hostile(actor, m.actor)) return false; const along = (m.actor.x - actor.x) * line.x + (m.actor.z - actor.z) * line.z; return along > 0 && along < far && Math.hypot(m.actor.x - actor.x - line.x * along, m.actor.z - actor.z - line.z * along) < .6; })
+      || vehicles.some(v => { const hull = v.faction === actor.faction ? vehicleRayDistance(v, actor, line) : Infinity; return hull >= 1 && hull < far; })) return;
+    const before = actor.shots;
+    shoot(actor.id, actor, { x: line.x + (random() - .5) * off, y: line.y + (random() - .5) * off, z: line.z + (random() - .5) * off }, actor.weapon);
+    if (actor.shots !== before) { gas.rounds++; gas.ready = Math.max(.25, botFireCadence(entry.spec!)); }
   }
   /**
    * Where a bot points to hit `enemy` at `chest` with a travelling round: ahead

@@ -23333,3 +23333,13 @@ a crown shows through the gaps there as it does to the eye.
 
 - Every festive gun skin adds a recorded sound to its shots (ElevenLabs, 415 credits); eight play a tune, a note a shot. Nearby players hear them, and
   silencers quieten them. docs/SOUND-EFFECTS.md, "Festive gun skins".
+
+## 2026-12-27: Bots in the dark, the gas cylinder, and Stock take's opening
+
+- Night and weather now shorten how far bots see, and rain how far they hear, by the player's own minimap curve. Better bots wear
+  night vision of three generations. Aim, health and damage are untouched. `src/game/bot-night.ts`; docs/BOT-AI-PLAN.md, "Night,
+  weather and night vision". The engine tells the host with `setConditions`; tests get a clear day unless they call it.
+- A bot that loses somebody beside a gas cylinder may shoot it. `src/game/bot-gas.ts`; same document, "The gas cylinder".
+- Encik opens Stock take with three recorded lines (not yet confirmed by ear). The lines for the newer killstreaks above are
+  still drafts.
+- Not done: night vision is not drawn on the soldiers; that wants a mockup first.

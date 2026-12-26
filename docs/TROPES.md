@@ -1,8 +1,8 @@
 # Video game tropes this game could use
 
 A wide pass over the video game pages of [TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Main/VideoGameTropes),
-made on 2026-12-23, to find ideas worth having here. **Nothing in this document is built.** The owner has answered some
-of it, below; the rest is a list to pick from. What the game already does is listed first, so that nothing below is an old idea under a new name.
+made on 2026-12-23, to find ideas worth having here. The owner has answered some of it, below, and what they agreed to is built
+([An order that would work](#an-order-that-would-work)); the rest is a list to pick from. What the game already does is listed first, so that nothing below is an old idea under a new name.
 
 Twenty-nine pages were opened, most of them indexes that give each trope one line. The ideas come from those lines and
 from knowing this game, not from reading every trope's own page. [What was read](#what-was-read) says where the gaps are.
@@ -22,6 +22,7 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Stamp passport | **Not yet.** The open world is about taking and holding ground today, not wandering, so a reason to collect does not fit it. |
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
+| Night and weather for bots (2026-12-27) | **Yes**, by what each one wears: the better bots have night vision. [Built](BOT-AI-PLAN.md#night-weather-and-night-vision). |
 | The open world as it is | The map is too big for a simple mode of capturing zones, and much of it goes unused. |
 
 "Not yet" means the game has not grown to fit the idea, not that the idea is bad. What each one is waiting for is under
@@ -383,7 +384,7 @@ the same thing of them.
 | Set a Mook to Kill a Mook | **Lead one faction into another.** It half works now. Reward it and let Encik notice. | Factions that already fight each other | Small |
 | Artificial Brilliance | Bots **use the props**: shoot the cylinder you hide behind, set off a car alarm. | The props above | Medium |
 | Mook Debut | A **short look** at each new kind of enemy the first time you meet it. | Barks and banners | Small |
-| Weather and dark | **Rain hides footsteps, night and haze shorten sight**, for bots as for you. Weather already shortens what your minimap picks up, but I found nothing in how bots see or hear that reads it. | Bot senses | Medium, pick |
+| Weather and dark | **Rain hides footsteps, night and haze shorten sight**, for bots as for you, and the better bots have night vision. **Built, 2026-12-27** (`src/game/bot-night.ts`). | Bot senses | Medium |
 
 The idea of one officer in the open world who remembers you became [the named bots](#bots-that-remember-you).
 
@@ -468,10 +469,9 @@ The first step towards all four is the same one: the [weapon sites](#weapons-wor
 
 1. **What happens to a gun you win in the open world?** Not needed until the weapon sites come back. Keep it for the expedition, or carry it out to keep it for a
    while. I would start with the first and add the second.
-2. **May a cool-headed bot get slightly better when it is sore?** Otherwise anger only ever makes them worse, and beating
-   somebody over and over is always safe. I would allow a little, never as much as the next star up.
-3. **Should weather and dark blind the bots too?** It is fairer and makes night worth choosing, and it makes night
-   easier against bots than it is now.
+
+Decided since: a bot may get better when it is sore, by who it is (2026-12-25), and weather and dark limit the bots too, by what
+they wear (2026-12-27).
 
 ## An order that would work
 
@@ -504,8 +504,9 @@ Each one goes live by itself, so that it can be played before the next begins.
 Weapon sites were tenth. The owner has put them off until the game's design has been overhauled, and carrying guns out goes
 with them.
 
-After those: small habits for the ordinary bots, being down but not dead, music in layers, and Encik's
-new lines.
+After those: small habits for the ordinary bots, being down but not dead, and music in layers. Encik has his opening lines for
+Stock take, and bots shoot the gas cylinder somebody is hiding beside ([how](BOT-AI-PLAN.md#the-gas-cylinder)); both
+2026-12-27. His lines for the newer killstreaks are drafted in the handoff log and not recorded.
 
 Two things the owner has left for later: [sizing the world and its props](LEVEL-DESIGN.md#for-later-sizing-the-world-and-its-props-together),
 and why one side's bots nearly always win. In 30 bot-only team matches on ten maps, Bravo won 28, both before and after
