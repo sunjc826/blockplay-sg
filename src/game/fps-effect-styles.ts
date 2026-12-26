@@ -27,7 +27,7 @@ import type { EquippedWeapon } from './armory-state';
  * multipliers, so the whole resolution is testable without a renderer.
  */
 /** Small shapes the flash throws out with its fire (festive-flash.ts, muzzle-particles.ts). */
-export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper' | 'ketupat' | 'lapis' | 'songket' | 'flame' | 'shell' | 'mosaic' | 'vanda' | 'washing' | 'coil' | 'marigold' | 'paisley' | 'feather';
+export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper' | 'ketupat' | 'lapis' | 'songket' | 'flame' | 'shell' | 'mosaic' | 'vanda' | 'washing' | 'coil' | 'marigold' | 'paisley' | 'feather' | 'grin' | 'skull' | 'bat' | 'petal';
 export interface FlareStyle {
   /** The near-white heart of the flash, the petals around it and the cone down the bore. */
   core: string; star: string; cone: string;
@@ -40,7 +40,7 @@ export interface FlareStyle {
 export interface SparkStyle { hot: string; cold: string; streak: number }
 export interface RingStyle { surface: string; target: string }
 /** What leaves the port in place of a brass case (festive-casings.ts). */
-export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker' | 'ketupat' | 'lapis' | 'spool' | 'lamp' | 'rocket' | 'tile' | 'bud' | 'peg' | 'crumb' | 'marigold' | 'bangle' | 'diya';
+export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker' | 'ketupat' | 'lapis' | 'spool' | 'lamp' | 'rocket' | 'tile' | 'bud' | 'peg' | 'crumb' | 'marigold' | 'bangle' | 'diya' | 'sweet' | 'knuckle' | 'spider' | 'frangipani';
 export interface BrassStyle { colour: string; metalness: number; roughness: number; shape?: CaseShape }
 /** `stripe` is a second colour the streak is banded with. */
 export interface TracerStyle { colour: string; opacity: number; stripe?: string }
@@ -214,6 +214,11 @@ const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
   'skin-playground': { flare: { shape: 'mosaic', core: '#fff4da', star: '#ffb04a', cone: '#ff7a34', light: '#ffc48a' }, tracer: { colour: '#ff8a3c', stripe: '#3fa8b0' }, brass: { shape: 'tile' }, rounds: { cases: ['#d8541e'], tips: ['#2f7f86', '#f2c14e'] } },
   'skin-vanda': { flare: { shape: 'vanda', core: '#fff4fd', star: '#eaa0e6', cone: '#c968c6', light: '#efc0ec' }, tracer: { colour: '#e07ad8' }, brass: { shape: 'bud' }, rounds: { cases: ['#2f7a44'], tips: ['#c964c0'] } },
   'skin-fireworks': { flare: { shape: 'shell', core: '#fff8ea', star: '#ff8a5a', cone: '#ff4a3c', light: '#ffc0a0' }, tracer: { colour: '#ff5a48', stripe: '#ffd878' }, brass: { shape: 'rocket' }, rounds: { cases: ['#1a2452'], tips: ['#ff5348', '#ffd06a'] } },
+  // Halloween's.
+  'skin-lantern': { flare: { shape: 'grin', core: '#fff2c8', star: '#ffb23a', cone: '#ff7a14', light: '#ffb868' }, tracer: { colour: '#ff8a1e', stripe: '#8a4bff' }, brass: { shape: 'sweet' }, rounds: { cases: ['#e0600c'], tips: ['#4c8a24'] } },
+  'skin-bones': { flare: { shape: 'skull', core: '#f6ffe8', star: '#b8f0a8', cone: '#58c878', light: '#c0f0c0' }, tracer: { colour: '#8affa4' }, brass: { shape: 'knuckle' }, rounds: { cases: ['#e8e0c4'], tips: ['#1c241e'] } },
+  'skin-widow': { flare: { shape: 'bat', core: '#f4e8ff', star: '#b48aff', cone: '#7a3cf0', light: '#c8a8ff' }, tracer: { colour: '#9a5cff', stripe: '#ff2a22' }, brass: { shape: 'spider' }, rounds: { cases: ['#241238'], tips: ['#ff2a22'] } },
+  'skin-pontianak': { flare: { shape: 'petal', core: '#ffffff', star: '#e4f4e8', cone: '#a8d8c0', light: '#e0f4ec' }, tracer: { colour: '#e8fff4', stripe: '#e01a1a' }, brass: { shape: 'frangipani' }, rounds: { cases: ['#eef2ea'], tips: ['#c01414'] } },
   // Deepavali's.
   'skin-murukku': { flare: { shape: 'coil', core: '#fff4da', star: '#ffcf78', cone: '#f0a040', light: '#ffd698' }, brass: { shape: 'crumb' }, rounds: { cases: ['#d8963c'], tips: ['#3c7a2c'] } },
   'skin-marigold': { flare: { shape: 'marigold', core: '#fff6dc', star: '#ffb63a', cone: '#ff8418', light: '#ffc67a' }, tracer: { colour: '#ff9a24', stripe: '#fff2d8' }, brass: { shape: 'marigold' }, rounds: { cases: ['#f07a14', '#f6b41e'], tips: ['#fff6e0'] } },

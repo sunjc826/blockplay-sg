@@ -123,6 +123,23 @@ const SHAPES: Record<FlareShape, (x: number, y: number) => Paint> = {
     let c = mix([20, 120, 84], [120, 200, 80], clamp(.5 + .5 * Math.sin((y - Math.abs(x) * .8) * 34))); c = mix(c, [240, 178, 50], inside(e - .33)); c = mix(c, [40, 208, 216], inside(e - .24)); c = mix(c, [36, 52, 190], inside(Math.hypot(x, y - .27) - .14));
     return over(mix(c, [226, 240, 190], inside(Math.abs(x) - .02) * (y < -.05 ? 1 : 0)), Math.max(inside(edge), inside(Math.max(Math.abs(x) - .03, Math.abs(y + .4) - .5))));
   },
+  grin(x, y) {
+    // A carved pumpkin, lit from inside.
+    const r = Math.hypot(x / 1.08, (y + .08) / .86) - .84, tri = (u: number, v: number) => Math.max(Math.abs(u) * .87 + v * .5, -v), eyes = tri(Math.abs(x) - .34, y - .12) - .13, bow = y + .3 - x * x * .5, tooth = .24 - .13 * (((x * 3.1 + 10.25) % 1) > .5 ? 1 : 0), mouth = Math.max(bow - .02, -bow - tooth, Math.abs(x) - .62), stem = Math.max(Math.abs(x - .06 - (y - .8) * .3) - .1, .66 - y, y - .95);
+    const skin = mix([188, 70, 6], [255, 140, 26], clamp(.35 + .65 * Math.abs(Math.sin(Math.atan2(x, 1.1 - y * .2) * 6)))); return over(mix(r < .02 ? mix(skin, [255, 236, 130], inside(Math.min(eyes, mouth))) : [92, 132, 40], [255, 236, 130], inside(Math.min(eyes, mouth))), Math.max(inside(r), inside(stem)));
+  },
+  skull(x, y) {
+    const head = Math.hypot(x / .74, (y - .16) / .68) - 1, jaw = Math.max(Math.abs(x) - .42, y + .1, -.82 - y), eye = Math.hypot((Math.abs(x) - .3) / .2, (y - .08) / .22) - 1, nose = Math.max(Math.abs(x) * 1.7 + y + .2 - .12, -.36 - y), teeth = y < -.48 && y > -.78 && Math.abs(((x * 6) % 1 + 1) % 1 - .5) > .4 ? 1 : 0;
+    return over(mix(mix(mix([206, 198, 160], [255, 252, 232], clamp(.6 + y * .5 - x * .3)), [20, 34, 24], Math.max(inside(eye * .2), inside(nose), teeth * .8)), [130, 255, 160], inside(Math.hypot(Math.abs(x) - .3, y - .06) - .07)), Math.max(inside(head * .7), inside(jaw)));
+  },
+  bat(x, y) {
+    const a = Math.abs(x), top = a < .1 ? .3 : a < .2 ? .3 + (.2 - a) * 1.6 : .12 + .3 * Math.sin(Math.min(1, (a - .2) / .7) * Math.PI * .72), low = -.36 + .5 * a - .13 * Math.abs(Math.sin(a * 9.4)), edge = Math.max(y - top, low - y, a - .9), eye = Math.hypot(a - .07, y - .14) - .035;
+    return over(mix(mix([92, 40, 190], [176, 120, 255], inside(-edge - .07, .05) < .5 ? 1 : 0), [255, 196, 60], inside(eye)), inside(edge));
+  },
+  petal(x, y) {
+    // One petal of frangipani: white, with yellow running up from its foot.
+    const v = (y + .84) / 1.68, half = v > 0 && v < 1 ? .5 * Math.sin(Math.PI * v ** 1.35) ** .7 : 0, edge = half ? Math.abs(x - .12 * Math.sin(v * 3)) - half : 1; return over(mix(mix(WHITE, [255, 196, 46], clamp(1.15 - v * 2)), [214, 206, 190], clamp((edge + .16) * 3) * .5), inside(edge));
+  },
   star(x, y) {
     // A tall four-pointed star, a small one turned between its points, and a ring of bulbs.
     const point = (u: number, v: number, long: number) => Math.pow(Math.abs(u), .5) + Math.pow(Math.abs(v), .5) - Math.sqrt(long);

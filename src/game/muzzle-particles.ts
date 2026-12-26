@@ -9,7 +9,7 @@ import { flashPixels } from './festive-flash';
  */
 export const MAX_BURST = 180;
 export type BurstKind = 'flame' | 'spark' | 'smoke' | 'shape';
-const SHAPES: readonly FlareShape[] = ['snowflake', 'peppermint', 'bow', 'star', 'coin', 'orange', 'tart', 'paper', 'ketupat', 'lapis', 'songket', 'flame', 'shell', 'mosaic', 'vanda', 'washing', 'coil', 'marigold', 'paisley', 'feather'];
+const SHAPES: readonly FlareShape[] = ['snowflake', 'peppermint', 'bow', 'star', 'coin', 'orange', 'tart', 'paper', 'ketupat', 'lapis', 'songket', 'flame', 'shell', 'mosaic', 'vanda', 'washing', 'coil', 'marigold', 'paisley', 'feather', 'grin', 'skull', 'bat', 'petal'];
 /** How many pictures a particle's code has room for. */
 export const PICTURES = 32;
 const KIND: Record<BurstKind, number> = { flame: 0, spark: 1, smoke: 2, shape: 3 };
@@ -43,6 +43,10 @@ export const SHAPE_MOTION: Readonly<Record<FlareShape, { count: number; size: nu
   coil: { count: 4, size: .09, speed: 2.1, drag: 2.4, fall: 5, life: .55, tumble: 0, spin: 10 },
   marigold: { count: 4, size: .09, speed: 1.9, drag: 4.4, fall: 2, life: .6, tumble: 3, spin: 4 },
   paisley: { count: 5, size: .1, speed: 2.2, drag: 5.5, fall: .6, life: .55, tumble: 4, spin: 2 },
+  grin: { count: 4, size: .1, speed: 1.9, drag: 4.2, fall: 2.4, life: .6, tumble: 0, spin: .7 },
+  skull: { count: 4, size: .1, speed: 1.9, drag: 4.4, fall: 1.6, life: .6, tumble: 0, spin: .7 },
+  bat: { count: 5, size: .13, speed: 2.6, drag: 3.4, fall: -1.4, life: .62, tumble: 5, spin: .4 },
+  petal: { count: 5, size: .09, speed: 1.9, drag: 5.4, fall: .8, life: .68, tumble: 5, spin: 2.4 },
   feather: { count: 4, size: .125, speed: 1.9, drag: 5.4, fall: .9, life: .68, tumble: 4, spin: 1.5 },
   washing: { count: 4, size: .1, speed: 2, drag: 4.4, fall: 1.4, life: .62, tumble: 5, spin: 2 },
   paper: { count: 9, size: .055, speed: 2.7, drag: 6, fall: .9, life: .7, tumble: 13, spin: 9 },
@@ -84,7 +88,7 @@ export function emitBurst(pool: BurstParticle[], shot: BurstShot, random: () => 
   const m = SHAPE_MOTION[shot.shape], count = Math.max(1, Math.round(m.count * Math.min(1, open) * few * (1 - .5 * aimed))), start = random() * Math.PI * 2;
   // Thrown clear of the line of sight rather than along it.
   for (let i = 0; i < count; i++) add('shape', start + (i + span(-.35, .35)) * Math.PI * 2 / count, span(.65, 1.25) * m.speed, span(.2, 1.1) * m.speed, { life: span(.75, 1.2) * m.life * (1 - .35 * aimed), drag: m.drag, fall: m.fall,
-    from: m.size * .45, to: m.size * span(.75, 1.2), alpha: 1 - .55 * aimed, spin: shot.reduced ? 0 : span(-1, 1) * m.spin, tumble: shot.reduced ? 0 : m.tumble * span(.6, 1.4), turn: shot.shape === 'bow' || shot.shape === 'star' || shot.shape === 'flame' || shot.shape === 'washing' || shot.shape === 'feather' ? Math.PI / 2 + span(-.5, .5) : random() * Math.PI * 2 });
+    from: m.size * .45, to: m.size * span(.75, 1.2), alpha: 1 - .55 * aimed, spin: shot.reduced ? 0 : span(-1, 1) * m.spin, tumble: shot.reduced ? 0 : m.tumble * span(.6, 1.4), turn: shot.shape === 'bow' || shot.shape === 'star' || shot.shape === 'flame' || shot.shape === 'washing' || shot.shape === 'feather' || shot.shape === 'grin' || shot.shape === 'skull' || shot.shape === 'bat' ? Math.PI / 2 + span(-.5, .5) : random() * Math.PI * 2 });
 }
 
 export function advanceBurst(pool: BurstParticle[], dt: number) {

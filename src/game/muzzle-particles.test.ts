@@ -21,7 +21,7 @@ describe('what a shot throws from the muzzle', () => {
     const still = fire(), walking = fire({ carry: { x: 3, y: 0, z: 0 } }); walking.forEach((p, i) => expect(p.vx - still[i].vx).toBeCloseTo(3, 6));
   });
   it('is small through a suppressor, and gets out of the way when aimed', () => {
-    for (const shape of [undefined, 'snowflake', 'peppermint', 'bow', 'star', 'coin', 'orange', 'tart', 'paper', 'ketupat', 'lapis', 'songket', 'flame', 'shell', 'mosaic', 'vanda', 'washing', 'coil', 'marigold', 'paisley', 'feather'] as const) {
+    for (const shape of [undefined, 'snowflake', 'peppermint', 'bow', 'star', 'coin', 'orange', 'tart', 'paper', 'ketupat', 'lapis', 'songket', 'flame', 'shell', 'mosaic', 'vanda', 'washing', 'coil', 'marigold', 'paisley', 'feather', 'grin', 'skull', 'bat', 'petal'] as const) {
       const mean = (over: Partial<BurstShot>) => { let n = 0; for (let s = 1; s <= 40; s++) n += cover(fire({ shape, ...over }, s * 31)); return n / 40; }, open = mean({});
       expect(mean({ size: .1 }), shape).toBeLessThan(open * .25); expect(mean({ aimed: 1 }), shape).toBeLessThan(open * .5); expect(mean({ reduced: true }), shape).toBeLessThan(open * .8);
     }

@@ -95,6 +95,23 @@ const SHAPES: Record<CaseShape, () => THREE.BufferGeometry> = {
     const bowl = new THREE.LatheGeometry([[0, -.24], [.24, -.24], [.46, .06], [.5, .16], [.4, .14], [.2, -.04], [0, -.08]].map(([x, y]) => new THREE.Vector2(x, y)), 12), p = bowl.getAttribute('position'); for (let i = 0; i < p.count; i++) if (p.getX(i) > .3 && Math.abs(p.getZ(i)) < .3) p.setX(i, p.getX(i) * 1.35); bowl.computeVertexNormals();
     return join([paint(bowl, (x, y, z) => y > .1 ? '#f2c24e' : Math.hypot(x, z) < .3 && y > -.12 ? '#6a3a1c' : '#b85a2e'), paint(new THREE.CylinderGeometry(.04, .04, .26, 5).rotateZ(-1).translate(.44, .16, 0), () => '#3a2a20')]);
   },
+  // A sweet in a twist of orange paper.
+  sweet() {
+    return join([paint(new THREE.SphereGeometry(.34, 12, 8).scale(1, 1.15, 1), (_x, _y, _z, face) => Math.floor(face / 4) % 2 ? '#ff8a1e' : '#8a3cf0'), ...[-1, 1].map(side => paint(new THREE.CylinderGeometry(side > 0 ? .3 : .06, side > 0 ? .06 : .3, .3, 8, 1, true).translate(0, side * .5, 0), () => '#ffb45a'))]);
+  },
+  // A finger bone, knobbed at both ends.
+  knuckle() {
+    return join([paint(new THREE.CylinderGeometry(.13, .13, .8, 8), () => '#e8e0c4'), ...[-1, 1].flatMap(side => [-1, 1].map(k => paint(new THREE.SphereGeometry(.18, 8, 6).translate(k * .12, side * .42, 0), () => '#f4eeda')))]);
+  },
+  // A toy spider with its legs drawn up.
+  spider() {
+    const legs = [-1, 1].flatMap(side => [-.24, -.08, .08, .24].flatMap(z => [paint(new THREE.CylinderGeometry(.03, .03, .34, 4).rotateZ(side * -1).translate(side * .32, .1, z), () => '#2c1a40'), paint(new THREE.CylinderGeometry(.03, .02, .36, 4).rotateZ(side * .35).translate(side * .5, .02, z * 1.3), () => '#2c1a40')]));
+    return join([paint(new THREE.SphereGeometry(.26, 10, 8).scale(1, .85, 1.15).translate(0, 0, -.2), (x, y, z) => y > .1 && Math.abs(x) < .03 + Math.abs(z + .2) * .5 ? '#ff2a22' : '#1a0e28'), paint(new THREE.SphereGeometry(.16, 8, 6).translate(0, -.02, .16), () => '#332048'), ...legs]);
+  },
+  // A whole frangipani flower: five petals, turned like a propeller.
+  frangipani() {
+    return join(Array.from({ length: 5 }, (_, i) => paint(new THREE.SphereGeometry(.26, 9, 6).scale(.72, .16, 1.15).rotateZ(.35).translate(0, 0, .3).rotateY(i / 5 * Math.PI * 2), (x, _y, z) => Math.hypot(x, z) < .25 ? '#f6b82c' : '#fffaf0')));
+  },
 };
 export function createFestiveCasings(shape: CaseShape, count: number) {
   const geometry = SHAPES[shape](), material = shape === 'bulb' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: 0 });
