@@ -10,8 +10,11 @@ const CONTACT_WEATHER_SCALE: Record<WeatherId, number> = {
 
 /** `darkness` is the scene lighting's shift: 0 by day, 1 at night, blended at twilight. */
 export function minimapContactRange(darkness: number, weather: WeatherId): number {
-  const lightScale = 1 - .5 * Math.max(0, Math.min(1, darkness));
-  return Math.round(MINIMAP_CONTACT_RANGE * lightScale * CONTACT_WEATHER_SCALE[weather]);
+  return Math.round(MINIMAP_CONTACT_RANGE * visibilityScale(darkness, weather));
+}
+/** Share of a clear day's range left. The bots' eyes go by it too (bot-night). */
+export function visibilityScale(darkness: number, weather: WeatherId): number {
+  return (1 - .5 * Math.max(0, Math.min(1, darkness))) * CONTACT_WEATHER_SCALE[weather];
 }
 
 /** A local window follows the player, stopping at the district boundary. */

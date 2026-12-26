@@ -77,6 +77,7 @@ import { createInputReconciliation } from './input-reconciliation';
 import { createActorPresentation } from './actor-presentation';
 import { validFacilitySnapshot } from './facilities';
 import { getBotDifficulty } from './bot-difficulty-setting';
+import type { WeatherId } from './world-events';
 
 export interface ArenaRuntimeFrame {
   snapshot: ArenaSnapshot | null; self: ArenaActor | null; connected: boolean; started: boolean;
@@ -1299,6 +1300,13 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (remote) { void remote.lastAnswer().then(began => { if (!began && !disposed) refused?.(); }); return true; }
     return event;
   }
+  let told = '';
+  /** What the hour and weather on this screen do to the bots. Only a host has bots to tell, and only a change is worth telling. */
+  function setConditions(darkness: number, weather: WeatherId) {
+    const dark = Math.round(darkness * 20) / 20, now = `${dark} ${weather}`;
+    if (!simulation || disposed || now === told) return;
+    told = now; simulation.setConditions({ darkness: dark, weather });
+  }
   function setCombatEvents(enabled: boolean) {
     if (disposed || session.role !== 'solo' || !simulation) return false;
     simulation.setCombatEvents(enabled); return true;
@@ -1357,6 +1365,6 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     },
     triggerLevolution, eliminateActor, configureStreaks, activateStreak, merlionAction, triggerProxyOperation, proxyAction, chooseRespawn, setAutoRespawn, /** Builds the cover index the first bot sight line or blast check would otherwise build on the frame the match starts. */
     warmCover: () => { sceneCover.trace({ x: 0, y: 2, z: 0 }, { x: 0, y: -1, z: 0 }, 1); },
-    getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, stab, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
+    setConditions, getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, stab, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
 }
 export type ArenaRuntime = ReturnType<typeof createArenaRuntime>;

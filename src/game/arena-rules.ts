@@ -78,6 +78,7 @@ import { BOT_PACE, botPace } from './bot-moves';
 import { MANTLE_GROUND_MIN, MANTLE_REACH, advanceMantle, createMantle, planMantle, startMantle, type MantleState } from './fps-mantle';
 import { advanceGroundMotion, createMovementMotion, INFANTRY_JUMP_SPEED, type MovementMotion } from './fps-movement';
 import { STANCE_RECOIL_MULTIPLIERS } from './fps-stance';
+import { CLEAR_DAY, battleConditions, botHearing, botSight, botTube, flashInTheDark, type BattleConditions } from './bot-night';
 import { BOT_SENSES, advanceBotGlance, botAttentionOn, botCloseReaction, botHearsSteps, botStartle, createBotGlance, type BotGlance } from './bot-senses';
 import { bearingError } from './arena-bot-combat';
 import { FRIENDLY_FLINCH, flinchStrength } from './fps-flinch';
@@ -722,6 +723,8 @@ export function arenaNavigationAnchors(obstacles: readonly Obstacle[], environme
 export function createArena(obstacles: readonly Obstacle[], botCount: number, composition = 'mixed', environment?: ArenaEnvironment, vehicleOptions?: ArenaVehicleOptions, traversalWorld?: VerticalWorld, coverDistance?: ArenaCoverDistance, grenadeCoverTrace?: import('./grenade-flight').GrenadeTrace, sightDistance?: ArenaCoverDistance, difficulty: () => BotDifficulty = () => environment?.botDifficulty?.() ?? 'normal') {
   // Rendered cover stops every round, with or without vehicles in the match.
   const cover = coverDistance ?? vehicleOptions?.coverDistance;
+  /** The hour and weather on the host's screen, for the bots' eyes and ears; a clear day until it says. */
+  let conditions: Readonly<BattleConditions> = CLEAR_DAY;
   const weaponDrops: MatchWeaponDrop[] = [];
   const armorDrops: MatchArmorDrop[] = [];
   let centralDrop: MatchWeaponDrop | undefined;
@@ -3378,6 +3381,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.z)) return null;
     return startEvent({ kind, seed: Math.floor(random() * 0xffffffff) >>> 0, target: aim, heading, intensity: 1 });
   }
+  /** The hour and weather the host's screen shows. They change during a match, so the engine says so whenever they do. */
+  function setConditions(now: Partial<BattleConditions>) { conditions = battleConditions(now); }
   function setCombatEvents(enabled: boolean) { directorEnabled = !!director && enabled; proxyAutomatic=enabled; }
   /** At most this many rounds resolve in one tick; the rest land on the next. */
   const BLASTS_PER_TICK = 8;
@@ -4665,6 +4670,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const points = sightPointsOf(enemy.actor);
     return points[sight.point].y - points[0].y;
   }
+  /** The hour and weather where somebody stands. */
+  const conditionsAt = (at: ArenaPoint) => at.y - 1.75 < -1.5 && cellarFloor(bounds, at.x, at.z, at.y - 1.75) !== null ? CLEAR_DAY : conditions;
+  const tubeOf = (entry: InternalActor) => botTube({ grade: entry.rank?.grade, talent: entry.talent?.level, elite: !!entry.role && isEliteRole(entry.role.id), commander: !!entry.operator?.commander });
   function seesThreat(entry: InternalActor, enemy: InternalActor, range: number, dt: number): boolean {
     if (arenaConditionModifiers(entry.actor.conditions).dazed || !enemy.actor.alive || enemy.reserve) return false;
     // Heavies identify helicopters as hulls, rather than acquiring their crew as distant infantry.
@@ -4913,10 +4921,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const spotting = entry.spotting ??= createBotSpotting();
     const recon = streaks?.reconContacts(actor, elapsed) ?? [];
     const informed = (id: string, point: ArenaPoint) => recon.some(c => c.id === id && Math.hypot(c.x - point.x, c.z - point.z) <= BOT_INTEL.positionRadius);
+    // Dark and weather shorten its sight, by what it wears against the dark; down in a station there is neither.
+    const around = conditionsAt(actor), sight = botSight(around, tubeOf(entry));
     const observations: SpottingCandidate[] = candidates.map(m => ({ id: m.actor.id, life: m.actor.deaths,
-      position: m.actor, distance: distance(actor, chestOf(m.actor)), referenceRange: sightRangeAgainst(role.sightRange, m.insert),
+      position: m.actor, distance: distance(actor, chestOf(m.actor)), referenceRange: sightRangeAgainst(role.sightRange, m.insert) * sight,
       speed: m.speed ?? 0, stance: m.actor.vehicle || m.actor.transport ? 'stand' : spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)),
-      flashAt: m.shotFlash?.at, flare: m.shotFlash?.flare, informed: informed(m.actor.id, m.actor), attention: attentionOn(m), keenness: entry.character ? (entry.talent?.notice ?? 1) * mood.notice : entry.talent?.notice }));
+      flashAt: m.shotFlash?.at, flare: m.shotFlash && m.shotFlash.flare * flashInTheDark(around), informed: informed(m.actor.id, m.actor), attention: attentionOn(m), keenness: entry.character ? (entry.talent?.notice ?? 1) * mood.notice : entry.talent?.notice }));
     const identified = spotting.update(observations, elapsed, dt, c => {
       const target = members.get(c.id);
       return !!target && attentionOn(target) > 0 && seesThreat(entry, target, weaponRange(entry.spec ?? FPS_WEAPONS[actor.weapon]), ARENA_SIGHT_RECHECK);
@@ -4947,7 +4957,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // of its own to hold (a home sector, a patrol): drawing those to every shot would heat a whole district from one fight.
     if (!environment?.passive && !environment?.hardpoint && !stock && !entry.mission && !entry.order && !entry.anchor && !entry.home && !actor.patrolSector && !riding && elapsed - (entry.heard?.checked ?? -Infinity) >= BOT_TACTICS.hearing.every) {
       const shooter = enemies.filter(m => m.shotFlash && elapsed - m.shotFlash.at <= BOT_TACTICS.hearing.fresh).sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
-      const guess = shooter && botHearsShot(actor, shooter.actor, shooter.shotFlash!.flare, tacticRandom);
+      const guess = shooter && botHearsShot(actor, shooter.actor, shooter.shotFlash!.flare, tacticRandom, botHearing(around));
       const allowed = guess && clearSpawn(guess, storeyOf(actor));
       // One place at a time: more shots from the same fight keep it worth the walk, and shots elsewhere wait until it is forgotten.
       // Forgotten on arrival; otherwise remembered for as long as the walk there takes, so a slow soldier still gets there.
@@ -5342,7 +5352,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const bearing = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(line.y, Math.max(horizontal, .75)) };
     // Ears: footsteps close by turn its head, whoever it could not see making them.
     if (!visible && elapsed - (entry.noticed?.checked ?? -Infinity) >= BOT_SENSES.steps.every) {
-      const stepping = enemies.filter(m => botHearsSteps(distance(actor, m.actor) / (entry.talent?.ears ?? 1), m.actor.y - actor.y, m.speed ?? 0, !!m.actor.vehicle || spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)) !== 'stand'))
+      const stepping = enemies.filter(m => botHearsSteps(distance(actor, m.actor) / ((entry.talent?.ears ?? 1) * botHearing(around)), m.actor.y - actor.y, m.speed ?? 0, !!m.actor.vehicle || spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)) !== 'stand'))
         .sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
       entry.noticed = stepping ? { x: stepping.actor.x, z: stepping.actor.z, until: elapsed + BOT_SENSES.steps.look, checked: elapsed } : { x: entry.noticed?.x ?? 0, z: entry.noticed?.z ?? 0, until: entry.noticed?.until ?? 0, checked: elapsed };
     }
@@ -6210,7 +6220,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     vehicles = vehicles.filter(v => v !== standing); vehicleLife.delete(kind);
     vehicles.push({ ...createSharedVehicle(kind, spawn), y: (bounds.groundHeight?.(spawn.x, spawn.z) ?? 0) + .13 });
   }
-  return { endRangeDrill: () => rangeHost?.end(), setRangeDrill: (drill: RangeDrillId) => rangeHost?.choose(drill, Math.floor(random() * 0x100000000)), stationVehicle, placePlayer, triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
+  return { setConditions, endRangeDrill: () => rangeHost?.end(), setRangeDrill: (drill: RangeDrillId) => rangeHost?.choose(drill, Math.floor(random() * 0x100000000)), stationVehicle, placePlayer, triggerLevolution: (binding: string, cause?: string) => levolution?.trigger(binding, elapsed, cause) ?? null, activateStreak, configureStreaks, preparePlayer, setStartingWeapons, configureBots, pickupArmor, pickupWeapon, holdPlayerShield, setPlayerRespawnSeconds: (seconds: number) => { playerRespawnSeconds = seconds; }, navigationGraphStatus: () => navigator?.status() ?? null, boatStatus, merlionAction, vehicleTravel, detachVehicle, restoreVehicleTravel, triggerProxyOperation: startProxyOperation, proxyAction, patrolStatus, tacticStatus, navigationStatus, playerDeployments, playerRespawn, choosePlayerRespawn, setPlayerAutoRespawn, setPlayerDeployment, facilityAction, vehicleAction, addPlayer, removePlayer, setInput, reloadPlayer, shoot, stab, callout, takeHits, inFlight, step, snapshot, reset, setPlayerLoadout, setPlayerEquipmentRentals, queuePlayerWeapons, setPlayerVitals, setPlayerSupplies, setPlayerGrenades, throwGrenade, useSupply, setPlayerHealthMultiplier, eliminateActor, triggerEvent, setCombatEvents };
 }
 
 export type ArenaSimulation = ReturnType<typeof createArena>;

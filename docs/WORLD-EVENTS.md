@@ -134,8 +134,10 @@ the device timezone. Both systems continue while a menu is open.
 LAN always uses automatic conditions and ignores private overrides, so presets
 cannot be changed independently during a match. Devices need reasonably correct
 system clocks; there is no host clock synchronization in this version. Reduced
-effects remain a local accessibility option. Bot perception, damage, movement,
-water shaders and sound are unchanged; fog affects rendered visibility only.
+effects remain a local accessibility option. Night, haze and rain also shorten how
+far bots see, and rain how far they hear, by what the host's screen shows
+([Night, weather and night vision](BOT-AI-PLAN.md#night-weather-and-night-vision)).
+Damage, movement and water shaders are unchanged by weather.
 
 ## Rendering and extension
 

@@ -347,6 +347,28 @@ the player's own functions, as the paces, weight and prone were.
   helicopter shot it out from under the crew to reach an enemy beyond it. A
   bot now holds its shot when a vehicle of its own side is in the line.
 
+## Night, weather and night vision
+
+`src/game/bot-night.ts`, agreed with the owner on 2026-12-27: the dark and the weather limit bots as they do players, by what
+each one wears.
+
+- **Eyes.** The range a bot spots by is cut by the same curve as the player's minimap contacts (`visibilityScale` in
+  `minimap.ts`): half at night, and a share for each kind of weather. At 50 m a plain soldier takes about 2.2 s to make out
+  somebody standing still at night, against .9 s by day. Close by it hardly matters.
+- **Night vision.** The three generations of tube the exchange sells, each giving back a share of what the dark took: half,
+  three quarters, nine tenths. Recruits, regulars and duds have none. Veterans have the first; stars, aces and Black Kite's
+  operators the second; masters and above, elite squads and the commanders the third. A tube does nothing for rain or haze.
+- **Muzzle flash** counts for up to twice as much in full dark, which about makes up for the shorter sight: firing still gives you away.
+- **Ears.** Rain shortens how far footsteps and gunfire carry, by up to 45% in a squall. The dark changes nothing.
+- Down in a station there is neither night nor weather.
+
+Both sides follow the same rules, in every mode. Aim, health and damage never change. The engine tells the host the hour and the
+weather its screen shows (`setConditions`), also when the match runs in the worker; until it does, it is a clear day, which is
+what tests get.
+
+Not done: nothing shows on a soldier that he has a tube, though Black Kite's veterans already wear the helmet with the mount for
+one. Street lamps and the player's torch do not give anybody away, and helicopters are spotted as by day.
+
 ## After the first play test
 
 The owner played a match on 2026-12-17 and raised two things. Both were measured in one-on-one simulated fights, on

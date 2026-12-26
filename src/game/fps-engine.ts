@@ -4541,6 +4541,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   function updateArena(dt: number) {
     if (!arenaRuntime) return;
+    arenaRuntime.setConditions(atmosphere.light.lighting.shift, atmosphere.conditions.weather);
     aimFigureDetail();
     const oldLiftTime=hud.elapsed;
     let localLift=liftPassenger(getBuildingLifts(world.scene),{...position,y:vertical},oldLiftTime);

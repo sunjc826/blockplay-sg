@@ -154,9 +154,9 @@ export function advanceBotTactics(state: BotTacticState, dt: number) {
  * Where a bot thinks a shot it heard came from: never the exact place, and further off the further away it was.
  * Returns nothing for a shot too far to hear; `flare` is the muzzle's signature, 1 for a bare barrel.
  */
-export function botHearsShot(listener: { x: number; z: number }, shot: { x: number; z: number }, flare: number, random: () => number): { x: number; z: number } | undefined {
+export function botHearsShot(listener: { x: number; z: number }, shot: { x: number; z: number }, flare: number, random: () => number, carries = 1): { x: number; z: number } | undefined {
   const { hearing } = BOT_TACTICS, away = Math.hypot(shot.x - listener.x, shot.z - listener.z);
-  if (!(away <= hearing.range * clamp(finite(flare, 1), .3, 1))) return undefined;
+  if (!(away <= hearing.range * clamp(finite(flare, 1), .3, 1) * carries)) return undefined;
   const angle = random() * Math.PI * 2, off = (hearing.error + away * hearing.perMetre) * Math.sqrt(random());
   return { x: shot.x + Math.cos(angle) * off, z: shot.z + Math.sin(angle) * off };
 }
