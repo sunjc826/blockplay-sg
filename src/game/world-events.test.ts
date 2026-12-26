@@ -25,6 +25,11 @@ describe('Singapore event calendar', () => {
     expect(seasonalCelebration(at('2026-03-03T16:00:00Z'))).toBe('none');
     expect(seasonalCelebration(at('2027-02-06T12:00:00Z'))).toBe('lunar-new-year');
   });
+  it('has Hari Raya up from the day Lunar New Year comes down to a fortnight after the holiday', () => {
+    expect(['2027-02-20T15:59:59Z', '2027-02-20T16:00:00Z', '2027-03-10T04:00:00Z', '2027-03-24T15:59:59Z', '2027-03-24T16:00:00Z'].map(d => seasonalCelebration(at(d)))).toEqual(['lunar-new-year', 'hari-raya', 'hari-raya', 'hari-raya', 'none']);
+    // A year whose holidays are not announced yet has none, and can still be given one by hand.
+    expect(seasonalCelebration(at('2028-02-27T04:00:00Z'))).toBe('none'); expect(resolveEnvironment({ ...DEFAULT_ENVIRONMENT, celebration: 'hari-raya' }, at('2028-06-01')).celebration).toBe('hari-raya');
+  });
   it('ends National Day decorations after August 9 Singapore time', () => {
     expect(seasonalCelebration(at('2026-08-09T15:59:59Z'))).toBe('national-day');
     expect(seasonalCelebration(at('2026-08-09T16:00:00Z'))).toBe('none');

@@ -244,7 +244,7 @@ export function lightPoints(glows: readonly Glow[]) {
   };
 }
 
-export interface ChristmasLights { root: THREE.Group; /** The warm pools it throws on the ground, for the night's light map. */ lamps: StreetLamp[]; counts: { strings: number; lights: number; triangles: number }; update(time: number, night: number, reduced: boolean, fog: THREE.Fog): void; dispose(): void }
+export interface ChristmasLights { root: THREE.Group; /** It goes up as well as the plain strings, and not in their place. */ beside?: boolean; /** The warm pools it throws on the ground, for the night's light map. */ lamps: StreetLamp[]; counts: { strings: number; lights: number; triangles: number }; update(time: number, night: number, reduced: boolean, fog: THREE.Fog): void; dispose(): void }
 export function createChristmasLights(scene: THREE.Scene, layout: ChristmasLayout, ground: (x: number, z: number) => number = () => 0, obstacles: readonly Obstacle[] = []): ChristmasLights {
   const root = new THREE.Group(); root.name = 'christmas-lights'; root.userData.fpsEffect = true;
   const owned: { dispose(): void }[] = [], glows: Glow[] = [], wire = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), paper = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), steel = new THREE.MeshStandardMaterial({ color: '#6c7377', roughness: .6, metalness: .4 });

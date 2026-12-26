@@ -16,6 +16,7 @@ export const CELEBRATIONS = {
   christmas: { name: 'Christmas light-up', colors: ['#ffca66', '#ef5252'], fireworks: false },
   'new-year': { name: 'New Year celebration', colors: ['#ffd66b', '#73e7ff'], fireworks: true },
   'lunar-new-year': { name: 'Lunar New Year', colors: ['#ff5345', '#ffd36b'], fireworks: false },
+  'hari-raya': { name: 'Hari Raya Puasa', colors: ['#3fd98a', '#ffc85a'], fireworks: false },
   'national-day': { name: 'National Day', colors: ['#ff5050', '#ffffff'], fireworks: true },
 } as const;
 export type CelebrationId = keyof typeof CELEBRATIONS;
@@ -43,6 +44,11 @@ export const LUNAR_NEW_YEAR_STARTS: Readonly<Record<number, string>> = {
   2025: '01-29', 2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13',
   2030: '02-03', 2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19',
 };
+/**
+ * Hari Raya Puasa as gazetted by the Ministry of Manpower (https://www.mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027).
+ * It depends on the moon, so add a year once its holidays are announced; an unlisted year is still there to be chosen by hand.
+ */
+export const HARI_RAYA_PUASA: Readonly<Record<number, string>> = { 2027: '03-10' };
 /** The year whose Lunar New Year is on, or is the next to come: past its fifteen days, people are getting ready for the one after. */
 export function lunarYear(now: number) {
   const year = singaporeDate(now).getUTCFullYear(), start = LUNAR_NEW_YEAR_STARTS[year];
@@ -58,6 +64,9 @@ export function seasonalCelebration(now: number): CelebrationId {
     const start = Date.parse(`${year}-${lunarStart}T00:00:00+08:00`);
     if (now >= start && now < start + 15 * 86400_000) return 'lunar-new-year';
   }
+  // The lights are up through the fasting month, from when Lunar New Year's come down, and for a fortnight after the day.
+  const raya = HARI_RAYA_PUASA[year], day0 = raya ? Date.parse(`${year}-${raya}T00:00:00+08:00`) : NaN;
+  if (now >= day0 - 17 * 86400_000 && now < day0 + 15 * 86400_000) return 'hari-raya';
   return 'none';
 }
 export const WEATHER_PERIOD_MS = 10 * 60_000;

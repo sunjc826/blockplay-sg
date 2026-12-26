@@ -15,6 +15,7 @@ the legacy reconstructed panorama, or the generic Joyride scene.
 | Christmas | December 1–30 | Red/gold light strings and hanging stars |
 | New Year | December 31–January 2 | Gold/cyan lights and aerial firework particles |
 | Lunar New Year | First 15 days, dates supplied for 2025–2034 | Red/gold lights and lanterns |
+| Hari Raya Puasa | February 21–March 24, 2027; later years once announced | Green/gold lights |
 | National Day | August 1–9 | Red/white lights and aerial firework particles |
 
 These are game event windows, not public-holiday claims or real event schedules.
@@ -49,6 +50,21 @@ The animal follows the lunar year (`lunarYear`, `zodiacOf`); everything else sta
 is made. A year whose animal is missing gets a tower of lanterns in its place, never the wrong animal. To add one, write its
 builder beside `lunar-goat.ts` and list it in `LUNAR_ANIMALS` (`lunar-animals.ts`, which gives the size it has to keep to).
 2028 is the monkey.
+
+Hari Raya Puasa (`raya-lights.ts`, `raya-pieces.ts`) is a big show in Geylang Serai, a quieter one in Kampong Glam, and ribbon
+ketupat and small lights under a few blocks in the eight HDB towns, by the owner's choice. The towns keep the plain strings as
+well (`beside`), and so does everywhere else. Nothing is put on the mosque.
+
+After photographs of 2025 and 2026: Geylang Serai's garlands with a gold crescent, the lit ovals on their posts, the curtains of
+fairy lights and the bazaar's coloured bulbs and lanterns; and the warm bulbs over Kampong Glam's bazaar. Made up: the ketupat in
+the strings, the lights over Bussorah Street, the palms wound with lights, the great crescent, the oil lamps in the Malay village,
+the void decks, and where each thing stands.
+
+It starts the day after Lunar New Year ends, though the real lights are up sooner, because the game shows one celebration at a
+time. It ends a fortnight after the holiday. The date depends on the moon: add each year to `HARI_RAYA_PUASA` from the Ministry of
+Manpower's list once it is out. If a later year's fasting month begins before Lunar New Year ends, Lunar New Year wins.
+
+Both festivals are put up with `light-up-kit.ts`, which the next ones should use too.
 
 Christmas does not produce snow. “No celebration” disables decorations.
 

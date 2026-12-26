@@ -1,53 +1,23 @@
 import * as THREE from 'three';
-import { lightPoints, type ChristmasLights, type Glow } from './christmas-lights';
-import type { KerbedStreets } from './kerbed-streets';
+import type { ChristmasLights } from './christmas-lights';
+import { createLightUpKit, type Spot } from './light-up-kit';
 import { LUNAR_ANIMALS, zodiacOf } from './lunar-animals';
 import type { LunarLayout } from './lunar-layouts';
-import { beam, blossomTree, column, deckSet, flower, blossomString, lanternString, lanternTower, lionOnPoles, lotus, motif, orangePot, paperPrint, papers, roundLantern, silks, swag, WORD_HEIGHT, wordRing, type Silks } from './lunar-pieces';
+import { beam, blossomTree, column, deckSet, flower, blossomString, lanternString, lanternTower, lionOnPoles, lotus, motif, orangePot, paperPrint, papers, roundLantern, silks, swag, WORD_HEIGHT, wordRing } from './lunar-pieces';
 import { insideFootprint, type Obstacle } from './region-collision';
 import { lunarYear } from './world-events';
-import type { StreetLamp } from './world-night-lights';
 
 /**
  * Puts up a district's Lunar New Year (docs/WORLD-EVENTS.md): the pieces in lunar-pieces.ts, where lunar-layouts.ts says, with the year's animal in the
  * middle. Chinatown's, the void decks and Raffles Place's words of light follow photographs of the real ones. Nothing here
  * has a collider, so whatever stands within reach of a player is thin enough to see round.
  */
-type Spot = { x: number; y: number; z: number; yaw: number; size?: number; tall?: number };
 const GOLD = '#ffc545', BRIGHT = ['#ff6fa3', '#ffd23f', '#3fd0c0', '#ff8a3a'];
 
 export function createLunarLights(scene: THREE.Scene, layout: LunarLayout, ground: (x: number, z: number) => number = () => 0, obstacles: readonly Obstacle[] = [], year = lunarYear(Date.now())): ChristmasLights {
-  const root = new THREE.Group(); root.name = 'lunar-lights';
-  const owned: { dispose(): void }[] = [], glows: Glow[] = [], lamps: StreetLamp[] = [], silk = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), shell: THREE.MeshBasicMaterial[] = [silk]; owned.push(silk);
-  let triangles = 0, strung = 0;
-  const pool = (x: number, z: number, height: number, reach: number, power: number) => { lamps.push({ x, z, y: ground(x, z), dx: 0, dz: 0, height, reach, power }); };
-  const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), scale = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
-  /** Stands copies of a piece about, and its glows with each. */
-  const stand = (made: Silks, spots: readonly Spot[], name: string, tints?: readonly string[]) => {
-    if (!spots.length) return;
-    const geometry = made.geometry(), mesh = new THREE.InstancedMesh(geometry, silk, spots.length), tint = new THREE.Color(); mesh.name = name; owned.push(geometry, mesh);
-    spots.forEach((s, i) => {
-      const size = s.size ?? 1; matrix.compose(v.set(s.x, s.y, s.z), turn.setFromAxisAngle(up, s.yaw), scale.set(size, size * (s.tall ?? 1), size)); mesh.setMatrixAt(i, matrix); if (tints) mesh.setColorAt(i, tint.set(tints[i % tints.length]));
-      for (const g of made.glows) { v.set(g.x, g.y, g.z).applyMatrix4(matrix); glows.push({ x: v.x, y: v.y, z: v.z, size: g.size * size, color: tints ? tints[i % tints.length] : g.color }); }
-    });
-    mesh.computeBoundingSphere(); root.add(mesh); triangles += geometry.getAttribute('position').count / 3 * spots.length;
-  };
-  const on = (x: number, z: number, yaw = 0, size = 1): Spot => ({ x, y: ground(x, z), z, yaw, size });
-  const streets = scene.userData.kerbedStreets as KerbedStreets | undefined, footway = (x: number, z: number) => !streets || streets.height(x, z) > -.01 && !streets.crossingAt(x, z, .3);
-  const built = (x: number, z: number, room = 0) => obstacles.some(o => x + room > o.minX && x - room < o.maxX && z + room > o.minZ && z - room < o.maxZ && (o.maxY ?? 99) > ground(x, z) + .5 && (o.minY ?? -99) < ground(x, z) + 7 && (!o.footprint || insideFootprint(o.footprint, x, z)));
+  const kit = createLightUpKit('lunar-lights', scene, ground, obstacles), { root, glows, pool, stand, on, along } = kit; let strung = 0;
   /** The side of a building, and not of a car or a planter that was never given a height. */
   const walls = obstacles.filter(o => o.maxX - o.minX > 3 && o.maxZ - o.minZ > 3), walled = (x: number, z: number) => walls.some(o => x > o.minX && x < o.maxX && z > o.minZ && z < o.maxZ && (o.maxY ?? 99) > ground(x, z) + 5 && (o.minY ?? -99) < ground(x, z) + 3 && (!o.footprint || insideFootprint(o.footprint, x, z)));
-  /** Every so many metres along a named street: its middle there, and the turn that lies a thing across it. */
-  const along = (id: string, from: number, to: number, every: number) => {
-    const street = streets?.streets.find(s => s.id === id), out: { x: number; z: number; yaw: number; half: number }[] = []; if (!street) return out;
-    let gone = 0, next = from;
-    for (let i = 1; i < street.line.length; i++) {
-      const [ax, az] = street.line[i - 1], [bx, bz] = street.line[i], length = Math.hypot(bx - ax, bz - az);
-      for (; next <= Math.min(gone + length, to); next += every) { const f = (next - gone) / (length || 1); out.push({ x: ax + (bx - ax) * f, z: az + (bz - az) * f, yaw: Math.atan2(bx - ax, bz - az), half: street.width / 2 }); }
-      gone += length;
-    }
-    return out;
-  };
   const columns: Spot[] = [], poles: Spot[] = [], lanterns: Spot[] = [], bright: Spot[] = [], wires = silks();
   const wire = (a: THREE.Vector3, b: THREE.Vector3) => wires.add(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, .012, 3), '#5b2c20');
   for (const run of layout.streets ?? []) {
@@ -55,7 +25,7 @@ export function createLunarLights(scene: THREE.Scene, layout: LunarLayout, groun
     const spots: Spot[] = []; let half = 0;
     for (const { x, z, yaw, half: kerb } of along(run.street, run.from, run.to, run.every)) {
       half = kerb + .8; const ends = [-1, 1].map(side => ({ x: x + Math.cos(yaw) * side * half, z: z - Math.sin(yaw) * side * half }));
-      if (ends.some(e => !footway(e.x, e.z) || built(e.x, e.z, .35))) continue;
+      if (ends.some(e => !kit.clear(e.x, e.z))) continue;
       spots.push({ x, y: ground(x, z) + run.height, z, yaw }); for (const e of ends) (run.columns ? columns : poles).push({ ...e, y: ground(e.x, e.z), yaw, tall: run.columns ? 1 : run.height + .15 }); pool(x, z, run.height, 12, .55);
     }
     strung += spots.length; if (spots.length) stand(run.hang === 'beam' ? beam(half) : run.hang === 'blossom' ? blossomString(half) : lanternString(half), spots, run.hang);
@@ -120,7 +90,7 @@ export function createLunarLights(scene: THREE.Scene, layout: LunarLayout, groun
   }
   stand(orangePot(), pots, 'oranges');
   const print = paper.empty ? null : paperPrint();
-  if (print) { const geometry = paper.geometry(), sheet = new THREE.MeshBasicMaterial({ map: print, alphaTest: .4 }), mesh = new THREE.Mesh(geometry, sheet); mesh.name = 'papers'; owned.push(print, geometry, sheet); shell.push(sheet); root.add(mesh); triangles += geometry.getAttribute('position').count / 3; }
+  if (print) { const geometry = paper.geometry(), sheet = new THREE.MeshBasicMaterial({ map: print, alphaTest: .4 }), mesh = new THREE.Mesh(geometry, sheet); mesh.name = 'papers'; kit.keep(geometry.getAttribute('position').count / 3, [sheet], print, geometry); root.add(mesh); }
 
   // The year's animal, on a low red step with flowers at its feet, or a tower of lanterns for a year whose animal is not made yet.
   const make = LUNAR_ANIMALS[zodiacOf(year)], stands = (layout.animals ?? []).map(a => on(a.x, a.z, a.yaw, a.size));
@@ -128,21 +98,14 @@ export function createLunarLights(scene: THREE.Scene, layout: LunarLayout, groun
     const feet = silks(); feet.box(7.4, .34, 3.2, -.3, .17, 0, '#b5161b'); feet.box(7.5, .05, 3.3, -.3, .33, 0, GOLD);
     for (let i = 0; i < 15; i++) { const a = i * 2.399963, px = -.3 + Math.cos(a) * 3.2, pz = Math.sin(a) * 1.25; if (Math.abs(pz) < .75 && Math.abs(px) < 3) continue; flower(feet, px, .62, pz, .34 + i % 3 * .06, i % 2 ? '#ff7d9c' : '#b48bff'); feet.add(new THREE.SphereGeometry(1, 6, 4).scale(.36, .14, .3).translate(px, .45, pz), '#2f9a3f'); }
     if (make) {
-      const animal = make();
+      const animal = make(), matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
       for (const { geometry, map } of animal.parts) {
-        const paint = new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide }), mesh = new THREE.InstancedMesh(geometry, paint, stands.length); mesh.name = 'animal'; shell.push(paint); owned.push(geometry, paint, mesh); if (map) owned.push(map);
-        stands.forEach((s, i) => mesh.setMatrixAt(i, matrix.compose(v.set(s.x, s.y + .3 * s.size!, s.z), turn.setFromAxisAngle(up, s.yaw), scale.setScalar(s.size!)))); mesh.computeBoundingSphere(); root.add(mesh);
+        const paint = new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide }), mesh = new THREE.InstancedMesh(geometry, paint, stands.length); mesh.name = 'animal'; kit.keep(0, [paint], geometry, mesh, ...(map ? [map] : []));
+        stands.forEach((s, i) => mesh.setMatrixAt(i, matrix.makeRotationY(s.yaw).scale(scale.setScalar(s.size!)).setPosition(s.x, s.y + .3 * s.size!, s.z))); mesh.computeBoundingSphere(); root.add(mesh);
       }
-      triangles += animal.triangles * stands.length; feet.glows.push(...animal.glows);
+      kit.keep(animal.triangles * stands.length, []); feet.glows.push(...animal.glows);
     } else stand(lanternTower(), stands.map(s => ({ ...s, y: s.y + .3 * s.size! })), 'year-tower');
     stand(feet, stands, 'step'); for (const s of stands) pool(s.x, s.z, 5 * s.size!, 5 + 10 * s.size!, 1);
   }
-
-  const shine = lightPoints(glows); owned.push(shine); root.add(shine.lights);
-  root.traverse(object => { object.raycast = () => {}; object.userData.fpsEffect = true; });
-  return {
-    root, lamps, counts: { strings: strung, lights: glows.length, triangles },
-    update(time, night, reduced, fog) { for (const paint of shell) paint.color.setScalar(.8 + .75 * night); shine.update(time, night * .62, reduced, fog); },
-    dispose() { root.removeFromParent(); owned.forEach(o => o.dispose()); },
-  };
+  return kit.finish(strung);
 }

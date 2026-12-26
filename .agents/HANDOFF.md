@@ -23281,4 +23281,11 @@ a crown shows through the gaps there as it does to the eye.
 - The festivals agreed after this one: Hari Raya Puasa, National Day, Deepavali, each with a mockup first. Only one celebration
   shows at a time, and Geylang's Ramadan bazaar overlaps Lunar New Year in 2027.
 - Not built, only suggested: a lion dance and firecrackers at midnight.
-- The flash's picture strip now holds eight shapes and is full: a ninth needs `code / 32.0` in `muzzle-particles.ts` widened.
+- The flash's picture strip has room for sixteen shapes and holds twelve (`code / 64.0` in `muzzle-particles.ts`).
+
+## 2026-12-26: Hari Raya Puasa
+
+- Geylang Serai, Kampong Glam and the void decks (`raya-lights.ts`; docs/WORLD-EVENTS.md), and four skins: Ketupat, Kueh lapis,
+  Songket and Pelita. The owner approved the look, the dates (21 February to 24 March 2027) and how few districts get it.
+- `lunar-lights.ts` now shares `light-up-kit.ts` with it. All 24 districts' Lunar New Year came out the same as before.
+- Next: National Day, then Deepavali, each with a mockup first.

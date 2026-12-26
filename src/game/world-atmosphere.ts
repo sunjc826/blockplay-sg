@@ -2,6 +2,7 @@ import { districtOf } from './baked-answers';
 import { CHRISTMAS_LAYOUTS, createChristmasLights, type ChristmasLights } from './christmas-lights';
 import { LUNAR_LAYOUTS } from './lunar-layouts';
 import { createLunarLights } from './lunar-lights';
+import { createRayaLights, RAYA_LAYOUTS } from './raya-lights';
 import { takeAllSteps } from './district-standby';
 import { moonRayAmount, type SunRayLight } from './sun-rays';
 import { setNearLeaves, setTreeWeather, treeWindTime } from './tree-wind';
@@ -122,7 +123,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
     water: (x, z) => { const y = waterAt(x, z); return y !== null && rainSurface(x, z) <= y + .15 ? y : null; },
     ground: (x, z) => waterAt(x, z) ?? rainGround(x, z),
   }, foliage);
-  const celebrationRoot = new THREE.Group(); root.add(celebrationRoot);
+  const celebrationRoot = new THREE.Group(); celebrationRoot.name = 'plain-strings'; root.add(celebrationRoot);
   const bulbGeometry = new THREE.SphereGeometry(.2, 6, 4);
   const lanternGeometry = new THREE.SphereGeometry(.48, 8, 6);
   const starGeometry = new THREE.OctahedronGeometry(.6);
@@ -151,10 +152,11 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   bulbs.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); });
   cordGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3)); celebrationRoot.add(new THREE.LineSegments(cordGeometry, cordMaterial));
   /** A district with a light-up of its own for a celebration puts it up the first time that comes round, in place of the strings above. */
-  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district];
+  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district], rayaLayout = RAYA_LAYOUTS[district];
   const ownLights: Partial<Record<CelebrationId, () => ChristmasLights>> = {
     ...(christmasLayout ? { christmas: () => createChristmasLights(scene, christmasLayout, groundHeight, obstacles) } : {}),
     ...(lunarLayout ? { 'lunar-new-year': () => createLunarLights(scene, lunarLayout, groundHeight, obstacles) } : {}),
+    ...(rayaLayout ? { 'hari-raya': () => createRayaLights(scene, rayaLayout, groundHeight, obstacles) } : {}),
   };
   const put = new Map<CelebrationId, ChristmasLights>();
   /** Puts up the celebration's own lights, if the district has any, and hides the others'. */
@@ -162,7 +164,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
     let own = put.get(id); const make = ownLights[id];
     if (!own && make) { own = make(); put.set(id, own); root.add(own.root); }
     for (const lights of put.values()) lights.root.visible = lights === own;
-    scene.userData.festiveLamps = own?.lamps; return !!own;
+    scene.userData.festiveLamps = own?.lamps; return !!own && !own.beside;
   };
   const sparkCount = 120, sparkPositions = new Float32Array(sparkCount * 3);
   const sparkGeometry = new THREE.BufferGeometry(); sparkGeometry.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3).setUsage(THREE.DynamicDrawUsage));
