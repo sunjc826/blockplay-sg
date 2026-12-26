@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import type { LunarAnimal } from './lunar-animals';
 
 /**
- * The Year of the Goat's lantern for Chinatown's Lunar New Year: silk over a wire frame, lit from inside and cut with white
+ * The Year of the Goat's lantern (lunar-animals.ts says which year gets which): silk over a wire frame, lit from inside and cut with white
  * paper flowers, as the street's centrepiece is each year. The animal is this game's own. It is modelled as a few rounded limbs run together, and its
  * body is over head height on thin legs, so that it needs no collider and hides nobody.
  */
@@ -84,8 +85,7 @@ function shade(g: THREE.BufferGeometry, color?: (x: number, y: number, z: number
   for (let i = 0; i < n.count; i++) { const lit = .4 + .6 * Math.abs(n.getZ(i)) ** 1.2 + .08 * n.getY(i); if (color) c.set(color(p.getX(i), p.getY(i), p.getZ(i))); out.set([c.r * lit, c.g * lit, c.b * lit], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
 }
-export interface Goat { parts: { geometry: THREE.BufferGeometry; map: THREE.Texture | null }[]; triangles: number }
-export function buildGoat(): Goat {
+export function buildGoat(): LunarAnimal {
   const body = shade(surface(skin, [-3.8, .3, -1.7], [4.3, 7.8, 1.7], .13)), p = body.getAttribute('position'), uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) uv.set([(p.getX(i) - FRAME.x) / FRAME.size, (p.getY(i) - FRAME.y) / FRAME.size], i * 2);
   body.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -103,5 +103,5 @@ export function buildGoat(): Goat {
   for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9, x = 1.72 + Math.cos(a) * .72, y = 5.42 - Math.cos(a) * .5, z = Math.sin(a) * .98, f = new THREE.SphereGeometry(.19, 7, 5); f.translate(x + .06, y, z); add(f, () => ['#ff5f8e', '#ffd34f', '#ff3a3a'][i % 3]); }
   const bell = new THREE.SphereGeometry(.24, 9, 7); bell.translate(2.52, 4.75, 0); add(bell, () => '#ffe27a');
   const trim = new THREE.BufferGeometry(); for (const name of ['position', 'color']) trim.setAttribute(name, new THREE.Float32BufferAttribute(trims.flatMap(g => Array.from(g.getAttribute(name).array)), 3)); trims.forEach(g => g.dispose()); body.deleteAttribute('normal');
-  return { parts: [{ geometry: body, map: silk() }, { geometry: trim, map: null }], triangles: body.index!.count / 3 + trim.getAttribute('position').count / 3 };
+  return { glows: [{ x: -1.7, y: 4.8, z: 0, size: 7, color: '#ff8a1e' }, { x: 1.2, y: 4.9, z: 0, size: 7, color: '#ff8a1e' }, { x: 2.4, y: 6.3, z: 0, size: 4.4, color: '#ff8a1e' }], parts: [{ geometry: body, map: silk() }, { geometry: trim, map: null }], triangles: body.index!.count / 3 + trim.getAttribute('position').count / 3 };
 }

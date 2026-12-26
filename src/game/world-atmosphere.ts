@@ -1,6 +1,7 @@
 import { districtOf } from './baked-answers';
 import { CHRISTMAS_LAYOUTS, createChristmasLights, type ChristmasLights } from './christmas-lights';
-import { createLunarLights, LUNAR_LAYOUTS } from './lunar-lights';
+import { LUNAR_LAYOUTS } from './lunar-layouts';
+import { createLunarLights } from './lunar-lights';
 import { takeAllSteps } from './district-standby';
 import { moonRayAmount, type SunRayLight } from './sun-rays';
 import { setNearLeaves, setTreeWeather, treeWindTime } from './tree-wind';

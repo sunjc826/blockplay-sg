@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { automaticWeather, CELEBRATIONS, DEFAULT_ENVIRONMENT, resolveEnvironment, sanitizeEnvironment, seasonalCelebration, WEATHER, WEATHER_PERIOD_MS } from './world-events';
+import { automaticWeather, CELEBRATIONS, DEFAULT_ENVIRONMENT, lunarYear, resolveEnvironment, sanitizeEnvironment, seasonalCelebration, WEATHER, WEATHER_PERIOD_MS } from './world-events';
 import { createWorldAtmosphere } from './world-atmosphere';
 import { setEnvironmentSettings } from './environment-settings';
 const at = (date: string) => Date.parse(date);
@@ -14,6 +14,9 @@ describe('Singapore event calendar', () => {
     expect(seasonalCelebration(at('2026-12-30T16:00:00Z'))).toBe('new-year');
     expect(seasonalCelebration(at('2027-01-02T15:59:59Z'))).toBe('new-year');
     expect(seasonalCelebration(at('2027-01-02T16:00:00Z'))).toBe('none');
+  });
+  it('gives the lunar year that is on, or the next to come once its fifteen days are over', () => {
+    expect(['2026-12-26T00:00:00Z', '2027-02-05T16:00:00Z', '2027-02-20T15:59:59Z', '2027-02-20T16:00:00Z', '2028-01-10T00:00:00Z'].map(d => lunarYear(at(d)))).toEqual([2027, 2027, 2027, 2028, 2028]);
   });
   it('uses the lunar calendar rather than a fixed January/February day', () => {
     expect(seasonalCelebration(at('2026-02-16T15:59:59Z'))).toBe('none');

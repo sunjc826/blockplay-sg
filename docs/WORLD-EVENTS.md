@@ -33,13 +33,22 @@ and a thin tree under a few blocks in the estates; and one small tree in Tuas, B
 only where both its posts can stand clear of a road, a crossing and a wall. Pass `groundHeight` to the atmosphere, or a tree on
 a slope sinks into it.
 
-Chinatown has a Lunar New Year of its own (`lunar-lights.ts`, `LUNAR_LAYOUTS`); every other district keeps the strings and
-lanterns. After photographs of the 2024 and 2026 light-ups: red beams with flowers and pale cube lanterns over New Bridge
-Road, a lit red column at each end of them, curtains of fairy lights over the stall streets, and the year's animal as one great
-lantern in Kreta Ayer square. Made up: the goat's own design (`lunar-goat.ts`; 2027 is the Year of the Goat), the lantern strings on
-South Bridge Road and where each thing stands. The red lanterns the streets have all year are lit too
-(`scene.userData.lanterns`). The same rules hold as for Christmas: no colliders, and nothing within reach that would pass for
-cover, which is why the goat stands on thin legs. The goat is always the goat: 2028 needs a monkey.
+Every district has a Lunar New Year of its own too: `lunar-pieces.ts` is what there is to put up, `lunar-layouts.ts` says who puts
+up what and where, and `lunar-lights.ts` builds it. How much depends on the kind of district, which the owner agreed: one big
+showpiece each at Marina Bay, Orchard, Sentosa, HarbourFront and Changi; words of light and a lion dance on poles in Raffles
+Place; red cloth over the shop doors in Geylang and Katong; a lantern at the town centre and residents' displays under the
+blocks in the HDB towns, homemade in the older ones; a string or two in the private suburbs, Kampong Glam, Little India, the
+Gardens, Ubin and Tuas. Nothing goes up at a mosque, a temple or Geylang Serai market. Chinatown's stays the largest.
+
+After photographs: Chinatown's beams, columns, curtains and square; the void decks' lanterns, couplets and paper diamonds; and
+Raffles Place's rings with a word in each. The rest is made up in the same manner, and so is where each thing stands. The red
+lanterns some streets have all year are lit too (`scene.userData.lanterns`). The same rules hold as for Christmas: no colliders,
+and nothing within reach that would pass for cover, which is why the animal stands on thin legs.
+
+The animal follows the lunar year (`lunarYear`, `zodiacOf`); everything else stays the same from year to year. Only 2027's goat
+is made. A year whose animal is missing gets a tower of lanterns in its place, never the wrong animal. To add one, write its
+builder beside `lunar-goat.ts` and list it in `LUNAR_ANIMALS` (`lunar-animals.ts`, which gives the size it has to keep to).
+2028 is the monkey.
 
 Christmas does not produce snow. “No celebration” disables decorations.
 

@@ -43,6 +43,11 @@ export const LUNAR_NEW_YEAR_STARTS: Readonly<Record<number, string>> = {
   2025: '01-29', 2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13',
   2030: '02-03', 2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19',
 };
+/** The year whose Lunar New Year is on, or is the next to come: past its fifteen days, people are getting ready for the one after. */
+export function lunarYear(now: number) {
+  const year = singaporeDate(now).getUTCFullYear(), start = LUNAR_NEW_YEAR_STARTS[year];
+  return start && now >= Date.parse(`${year}-${start}T00:00:00+08:00`) + 15 * 86400_000 ? year + 1 : year;
+}
 export function seasonalCelebration(now: number): CelebrationId {
   const local = singaporeDate(now), month = local.getUTCMonth() + 1, day = local.getUTCDate();
   if ((month === 12 && day === 31) || (month === 1 && day <= 2)) return 'new-year';
