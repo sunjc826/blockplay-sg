@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { automaticWeather, CELEBRATIONS, DEFAULT_ENVIRONMENT, lunarYear, resolveEnvironment, sanitizeEnvironment, seasonalCelebration, WEATHER, WEATHER_PERIOD_MS } from './world-events';
+import { automaticWeather, CELEBRATIONS, DEFAULT_ENVIRONMENT, flagSeason, lunarYear, resolveEnvironment, sanitizeEnvironment, seasonalCelebration, WEATHER, WEATHER_PERIOD_MS } from './world-events';
 import { createWorldAtmosphere } from './world-atmosphere';
 import { setEnvironmentSettings } from './environment-settings';
 const at = (date: string) => Date.parse(date);
@@ -30,9 +30,13 @@ describe('Singapore event calendar', () => {
     // A year whose holidays are not announced yet has none, and can still be given one by hand.
     expect(seasonalCelebration(at('2028-02-27T04:00:00Z'))).toBe('none'); expect(resolveEnvironment({ ...DEFAULT_ENVIRONMENT, celebration: 'hari-raya' }, at('2028-06-01')).celebration).toBe('hari-raya');
   });
-  it('ends National Day decorations after August 9 Singapore time', () => {
-    expect(seasonalCelebration(at('2026-08-09T15:59:59Z'))).toBe('national-day');
-    expect(seasonalCelebration(at('2026-08-09T16:00:00Z'))).toBe('none');
+  it('has National Day up all of August, and its last fireworks on the ninth', () => {
+    expect(['2027-07-31T15:59:59Z', '2027-07-31T16:00:00Z', '2027-08-31T15:59:59Z', '2027-08-31T16:00:00Z'].map(d => seasonalCelebration(at(d)))).toEqual(['none', 'national-day', 'national-day', 'none']);
+    const shells = (d: string, celebration: 'auto' | 'national-day' | 'christmas' = 'auto') => resolveEnvironment({ ...DEFAULT_ENVIRONMENT, celebration }, at(d)).fireworks;
+    expect([shells('2027-08-01T12:00:00Z'), shells('2027-08-09T15:59:59Z'), shells('2027-08-09T16:00:00Z'), shells('2027-08-20T12:00:00Z', 'national-day'), shells('2027-12-31T12:00:00Z'), shells('2027-08-05T12:00:00Z', 'christmas')]).toEqual([true, true, false, true, true, false]);
+  });
+  it('uses the national flag only from July to September', () => {
+    expect(['2027-06-30T15:59:59Z', '2027-06-30T16:00:00Z', '2027-09-30T15:59:59Z', '2027-09-30T16:00:00Z'].map(d => flagSeason(at(d)))).toEqual([false, true, true, false]);
   });
   it('supports forced events outside their season and explicit off', () => {
     expect(resolveEnvironment({ ...DEFAULT_ENVIRONMENT, celebration: 'christmas', weather: 'squall' }, at('2026-06-01'))).toMatchObject({ celebration: 'christmas', weather: 'squall' });
@@ -91,9 +95,8 @@ describe('world atmosphere lifecycle', () => {
     setEnvironmentSettings({ weather: 'squall', celebration: 'new-year', reducedEffects: true });
     const { camera, atmosphere } = setup();
     for (let i = 0; i < 100; i++) atmosphere.update(.1, camera);
-    const sparks = atmosphere.root.children.find(o => o instanceof THREE.Points)!;
     const rain = atmosphere.root.children[0].children[0] as THREE.LineSegments;
-    expect(sparks.visible).toBe(false); expect(rain.geometry.drawRange.count).toBeLessThanOrEqual(450);
+    expect(atmosphere.root.getObjectByName('fireworks')?.visible ?? false).toBe(false); expect(rain.geometry.drawRange.count).toBeLessThanOrEqual(450);
     atmosphere.dispose();
   });
   it('reports shelter while keeping surrounding outdoor rain visible', () => {

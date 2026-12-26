@@ -58,7 +58,7 @@ export function seasonalCelebration(now: number): CelebrationId {
   const local = singaporeDate(now), month = local.getUTCMonth() + 1, day = local.getUTCDate();
   if ((month === 12 && day === 31) || (month === 1 && day <= 2)) return 'new-year';
   if (month === 12) return 'christmas';
-  if (month === 8 && day <= 9) return 'national-day';
+  if (month === 8) return 'national-day';
   const year = local.getUTCFullYear(), lunarStart = LUNAR_NEW_YEAR_STARTS[year];
   if (lunarStart) {
     const start = Date.parse(`${year}-${lunarStart}T00:00:00+08:00`);
@@ -69,6 +69,12 @@ export function seasonalCelebration(now: number): CelebrationId {
   if (now >= day0 - 17 * 86400_000 && now < day0 + 15 * 86400_000) return 'hari-raya';
   return 'none';
 }
+/**
+ * Whether the national flag may go up as a decoration. The National Heritage Board allows it from July to September without asking
+ * (https://www.nhb.gov.sg/what-we-do/our-work/community-engagement/education/resources/national-symbols/national-flag); National Day
+ * chosen by hand at any other time has plain red and white in its place.
+ */
+export function flagSeason(now: number) { const month = singaporeDate(now).getUTCMonth() + 1; return month >= 7 && month <= 9; }
 export const WEATHER_PERIOD_MS = 10 * 60_000;
 /** Shared UTC slots keep weather continuous across district changes; no API calls. */
 export function automaticWeather(now: number): WeatherId {
@@ -83,8 +89,10 @@ export function automaticWeather(now: number): WeatherId {
   return choices[hash % choices.length];
 }
 export function resolveEnvironment(settings: EnvironmentSettings, now = Date.now()) {
-  return { weather: settings.weather === 'auto' ? automaticWeather(now) : settings.weather,
-    celebration: settings.celebration === 'auto' ? seasonalCelebration(now) : settings.celebration,
+  const celebration = settings.celebration === 'auto' ? seasonalCelebration(now) : settings.celebration;
+  // National Day's lights stay up all of August, but the last shells go up on the day itself. Chosen by hand, it always has them.
+  const over = settings.celebration === 'auto' && celebration === 'national-day' && singaporeDate(now).getUTCDate() > 9;
+  return { weather: settings.weather === 'auto' ? automaticWeather(now) : settings.weather, celebration, fireworks: CELEBRATIONS[celebration].fireworks && !over,
     hour: resolveHour(settings.timeOfDay ?? 'auto', now),
     reducedEffects: settings.reducedEffects, shadows: settings.shadows !== false, occlusion: settings.occlusion !== false };
 }

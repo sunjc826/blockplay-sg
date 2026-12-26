@@ -13,10 +13,10 @@ the legacy reconstructed panorama, or the generic Joyride scene.
 | Event | Automatic window, Singapore time | Appearance |
 | --- | --- | --- |
 | Christmas | December 1–30 | Red/gold light strings and hanging stars |
-| New Year | December 31–January 2 | Gold/cyan lights and aerial firework particles |
+| New Year | December 31–January 2 | Gold/cyan lights, and fireworks after dark |
 | Lunar New Year | First 15 days, dates supplied for 2025–2034 | Red/gold lights and lanterns |
 | Hari Raya Puasa | February 21–March 24, 2027; later years once announced | Green/gold lights |
-| National Day | August 1–9 | Red/white lights and aerial firework particles |
+| National Day | August; fireworks to the 9th | Red/white lights, flags, and fireworks after dark |
 
 These are game event windows, not public-holiday claims or real event schedules.
 Decorations hang around up to eight existing landmark/stamp anchors per district.
@@ -64,7 +64,23 @@ It starts the day after Lunar New Year ends, though the real lights are up soone
 time. It ends a fortnight after the holiday. The date depends on the moon: add each year to `HARI_RAYA_PUASA` from the Ministry of
 Manpower's list once it is out. If a later year's fasting month begins before Lunar New Year ends, Lunar New Year wins.
 
-Both festivals are put up with `light-up-kit.ts`, which the next ones should use too.
+National Day (`national-lights.ts`, `national-pieces.ts`) is a big show at Marina Bay, and flags on the blocks and a few decorated
+void decks in the eight HDB towns, by the owner's choice. Everywhere else has the plain red and white strings.
+
+After photographs: City Hall's swags, pennants and orchid-wrapped columns (the 2000 parade); the lighting towers round the Padang
+(2023); the rings of light on the bay and the flag thrown on a building by the water, which was the Fullerton (2025); flags along the
+corridors (2009); and the void decks' paper balls and bunting (Sengkang, 2025). Made up: the red and white floodlights, the orchid
+banners and bunting over two of Marina Bay's roads, and where each thing stands.
+
+The flag is held to the National Heritage Board's rules: true colours, three by two, whole, upright and flat on a wall, with nothing
+over it, and never on a gun skin. It may be used as decoration without asking only from July to September (`flagSeason`). If someone
+picks National Day by hand in another month, pleated red and white fans and plain bars hang in its place. Whether the rules reach a
+game at all is not something we know, so this is the cautious reading. `national-lights.test.ts` checks that every town's flags lie on
+a wall and are not covered.
+
+The lights are up all of August; the last fireworks are on the 9th, unless National Day was picked by hand, when there are always some.
+
+These festivals are put up with `light-up-kit.ts`, which the next ones should use too.
 
 Christmas does not produce snow. “No celebration” disables decorations.
 
@@ -104,7 +120,8 @@ water shaders and sound are unchanged; fog affects rendered visibility only.
 Rain is one line draw capped at 900 drops. A spatial grid of the district's
 static collider footprints provides approximate shelter (12 m fallback roof
 height where absent); this is not an indoor or architectural roof solver.
-Festival bulbs use two instanced draws, fireworks one fixed 120-point pool.
+Festival bulbs use two instanced draws. Fireworks (`fireworks.ts`, for National Day and New Year, in every district) are one draw
+of up to seven shells, moved entirely in the shader; they show only after dark.
 All effect objects are explicitly excluded from raycasts, including host bot
 sight lines. Disposal restores the original sky, fog and light intensities.
 

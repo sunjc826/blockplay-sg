@@ -2,6 +2,8 @@ import { districtOf } from './baked-answers';
 import { CHRISTMAS_LAYOUTS, createChristmasLights, type ChristmasLights } from './christmas-lights';
 import { LUNAR_LAYOUTS } from './lunar-layouts';
 import { createLunarLights } from './lunar-lights';
+import { createFireworks, FIREWORK_COLOURS, showOver } from './fireworks';
+import { createNationalLights, NATIONAL_LAYOUTS } from './national-lights';
 import { createRayaLights, RAYA_LAYOUTS } from './raya-lights';
 import { takeAllSteps } from './district-standby';
 import { moonRayAmount, type SunRayLight } from './sun-rays';
@@ -14,7 +16,7 @@ import { createAirflowEffects } from './airflow-effects';
 import * as THREE from 'three';
 import type { Obstacle } from './region-collision';
 import { getEnvironmentSettings } from './environment-settings';
-import { CELEBRATIONS, DEFAULT_ENVIRONMENT, WEATHER, resolveEnvironment, type CelebrationId } from './world-events';
+import { CELEBRATIONS, DEFAULT_ENVIRONMENT, WEATHER, flagSeason, resolveEnvironment, type CelebrationId } from './world-events';
 import { dayLighting, nightExposureAmount, singaporeDayOfYear, type LightingState } from './world-lighting';
 import { createSkyLight, type Rgb } from './world-sky-light';
 import type { WaterMaterial } from './water';
@@ -152,10 +154,11 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   bulbs.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); });
   cordGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3)); celebrationRoot.add(new THREE.LineSegments(cordGeometry, cordMaterial));
   /** A district with a light-up of its own for a celebration puts it up the first time that comes round, in place of the strings above. */
-  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district], rayaLayout = RAYA_LAYOUTS[district];
+  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district], rayaLayout = RAYA_LAYOUTS[district], nationalLayout = NATIONAL_LAYOUTS[district];
   const ownLights: Partial<Record<CelebrationId, () => ChristmasLights>> = {
     ...(christmasLayout ? { christmas: () => createChristmasLights(scene, christmasLayout, groundHeight, obstacles) } : {}),
     ...(lunarLayout ? { 'lunar-new-year': () => createLunarLights(scene, lunarLayout, groundHeight, obstacles) } : {}),
+    ...(nationalLayout ? { 'national-day': () => createNationalLights(scene, nationalLayout, groundHeight, obstacles, flagSeason(Date.now())) } : {}),
     ...(rayaLayout ? { 'hari-raya': () => createRayaLights(scene, rayaLayout, groundHeight, obstacles) } : {}),
   };
   const put = new Map<CelebrationId, ChristmasLights>();
@@ -166,10 +169,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
     for (const lights of put.values()) lights.root.visible = lights === own;
     scene.userData.festiveLamps = own?.lamps; return !!own && !own.beside;
   };
-  const sparkCount = 120, sparkPositions = new Float32Array(sparkCount * 3);
-  const sparkGeometry = new THREE.BufferGeometry(); sparkGeometry.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3).setUsage(THREE.DynamicDrawUsage));
-  const sparkMaterial = new THREE.PointsMaterial({ color: '#ffd66b', size: .55, transparent: true, depthWrite: false });
-  const sparks = new THREE.Points(sparkGeometry, sparkMaterial); sparks.frustumCulled = false; root.add(sparks);
+  let shells: ReturnType<typeof createFireworks> | null = null;
   // Cosmetic meshes must not obstruct any ray, including host-owned bot sight lines.
   root.traverse(object => { object.raycast = () => {}; object.userData.fpsEffect = true; });
   const motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -282,7 +282,6 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
         const lit = lightUp(active.celebration);
         celebrationRoot.visible = active.celebration !== 'none' && !lit;
         festivalObjects.forEach(({ lantern, star }) => { lantern.visible = active.celebration === 'lunar-new-year'; star.visible = !lantern.visible; });
-        sparkMaterial.color.set(event.colors[0]);
       }
       camera.getWorldPosition(exposurePoint);
       sky.x = exposurePoint.x; sky.y = exposurePoint.y; sky.z = exposurePoint.z;
@@ -301,24 +300,15 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       wetGround.wetness = wetSurfaces.wetness; wetGround.time = time; wetGround.rain = reduced ? 0 : wetness;
       root.userData.rain = { ...rainEffects.counts, radius: rainEffects.radius, spray: rainEffects.sprayCount, lampStreaks: rainEffects.lampStreaks, gust: air.gust, lightning: root.userData.lightning ?? 0 };
       for (const lights of put.values()) if (lights.root.visible) lights.update(time, night, reduced, fog);
-      sparks.visible = !reduced && CELEBRATIONS[active.celebration].fireworks && places.length > 0;
-      if (sparks.visible) {
-        const burst = Math.floor(time / 5), age = time % 5, anchor = places[burst % places.length];
-        sparks.position.set(anchor.x, 32, anchor.z); sparkMaterial.opacity = Math.max(0, 1 - age / 3);
-        for (let i = 0; i < sparkCount; i++) {
-          const angle = i * 2.399963, vertical = 1 - 2 * (i + .5) / sparkCount, radius = Math.sqrt(1 - vertical * vertical) * age * 6;
-          sparkPositions[i * 3] = Math.cos(angle) * radius;
-          sparkPositions[i * 3 + 1] = vertical * age * 6 - age * age * 1.3;
-          sparkPositions[i * 3 + 2] = Math.sin(angle) * radius;
-        }
-        sparkGeometry.attributes.position.needsUpdate = true;
-      }
+      const bright = !reduced && active.fireworks && night > .3 && places.length > 0;
+      if (bright && !shells) { shells = createFireworks(showOver(district, places)); root.add(shells.points); }
+      if (shells) { shells.points.visible = bright; if (bright) shells.update(time, night, FIREWORK_COLOURS[active.celebration === 'new-year' ? 'new-year' : 'national-day'], fog); }
     },
     dispose() {
       if (disposed) return; disposed = true;
       drift?.dispose();
       if (originalSunRays === undefined) delete scene.userData.sunRays; else scene.userData.sunRays = originalSunRays;
-      bulbs.forEach(mesh => mesh.dispose()); put.forEach(lights => lights.dispose()); delete scene.userData.festiveLamps;
+      bulbs.forEach(mesh => mesh.dispose()); put.forEach(lights => lights.dispose()); shells?.dispose(); delete scene.userData.festiveLamps;
       bolts.dispose(); airflow.dispose(); rainEffects.dispose(); ripples.dispose(); vehicleRain.dispose(); wetSurfaces.dispose(); leafWetness.value = 0; delete scene.userData.wetGround;
       skyLight?.dispose(); if (skyFill) skyFill.visible = true;
       look?.dispose(); bounce?.dispose(); delete scene.userData.colorGrade;
@@ -329,8 +319,8 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
         light.intensity = intensity; light.color.copy(color); light.position.copy(originalPositions[index]);
         if (light instanceof THREE.HemisphereLight && ground) light.groundColor.copy(ground);
       });
-      [bulbGeometry, lanternGeometry, starGeometry, cordGeometry, sparkGeometry].forEach(g => g.dispose());
-      [cordMaterial, sparkMaterial, ...materials].forEach(m => m.dispose());
+      [bulbGeometry, lanternGeometry, starGeometry, cordGeometry].forEach(g => g.dispose());
+      [cordMaterial, ...materials].forEach(m => m.dispose());
     },
   };
 }

@@ -23289,3 +23289,14 @@ a crown shows through the gaps there as it does to the eye.
   Songket and Pelita. The owner approved the look, the dates (21 February to 24 March 2027) and how few districts get it.
 - `lunar-lights.ts` now shares `light-up-kit.ts` with it. All 24 districts' Lunar New Year came out the same as before.
 - Next: National Day, then Deepavali, each with a mockup first.
+
+## 2026-12-26: National Day
+
+- Marina Bay's show and the eight HDB towns' flags and void decks (`national-lights.ts`; docs/WORLD-EVENTS.md), and four skins: HDB
+  block, Old playground, Miss Joaquim and Ninth of August. The owner approved the look, the dates (all of August, fireworks to the 9th),
+  which districts get it, and plain red and white in place of the flag outside July to September.
+- New fireworks (`fireworks.ts`) replace the old sparks for National Day and New Year in every district.
+- The flash's picture strip is now full at sixteen. The next festive skins need the packing in `muzzle-particles.ts` widened
+  (`code / 64.0` and `code / 4.0`), or must share a picture.
+- Not measured: frame rate with the lights and fireworks up.
+- Next: Deepavali, with a mockup first.
