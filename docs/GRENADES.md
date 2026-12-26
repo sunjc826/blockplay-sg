@@ -236,6 +236,19 @@ differs from event kills, which credit nobody. Against vehicles, blasts use a
 **Expedition.** Downed Black Kite bots can drop their frag or smoke as a
 pickup that lasts the rest of the expedition, the same way taken weapons do.
 
+## Festival skins
+
+Six sets, one for each festival (`src/game/festive-throwables.ts`), re-dress the frag, the smoke and the stun. They are looks only: weight, throw, fuse,
+damage and radius are the issued grenade's, and a test flies both side by side to prove it. The other ten have no skins.
+
+- **Told apart at a glance.** A frag is compact and roundish, a smoke stands upright, and a stun is the odd shape out. All keep the steel pin and lever.
+- **The explosion** may have its own look (`THROWABLE_BLASTS`, a `BlastStyle` for `combat-event-visuals.ts`): colours for the fire, sparks and smoke, and one
+  trick, such as fairy lights or a small firework. Every part is optional, and whatever is left out is the ordinary explosion. Size and length do not change.
+- **The shapes** thrown out (`THROWABLE_CONFETTI`) are the festival's own muzzle-flash pictures. Smoke and stun throw them too.
+- **The smoke cloud keeps its colour**, because colours mean something: red smoke is a mortar call.
+- **On the wire** the skin's id rides on the throw (`ThrowGrenade.skin`), then on the live grenade and its event, so everyone sees it. The host drops
+  one it cannot use, and the grenade flies as issued. A skin can never cost anyone a throw.
+
 ## Order of work
 
 1. **Frag and smoke, solo.** The belt slot, the viewmodel, `grenade-flight.ts`,

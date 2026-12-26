@@ -91,6 +91,16 @@ export function emitBurst(pool: BurstParticle[], shot: BurstShot, random: () => 
     from: m.size * .45, to: m.size * span(.75, 1.2), alpha: 1 - .55 * aimed, spin: shot.reduced ? 0 : span(-1, 1) * m.spin, tumble: shot.reduced ? 0 : m.tumble * span(.6, 1.4), turn: shot.shape === 'bow' || shot.shape === 'star' || shot.shape === 'flame' || shot.shape === 'washing' || shot.shape === 'feather' || shot.shape === 'grin' || shot.shape === 'skull' || shot.shape === 'bat' ? Math.PI / 2 + span(-.5, .5) : random() * Math.PI * 2 });
 }
 
+/** What a festival's grenade throws out as it goes off: its shapes, tossed up and falling slowly. `size` is how wide each is, in metres. */
+export function emitConfetti(pool: BurstParticle[], burst: { at: BurstShot['at']; shapes: readonly FlareShape[]; count: number; size: number; reduced?: boolean; speed?: number }, random: () => number = Math.random, most = MAX_BURST) {
+  const span = (lo: number, hi: number) => lo + (hi - lo) * random(), count = Math.round(burst.count * (burst.reduced ? .4 : 1));
+  for (let i = 0; i < count; i++) {
+    if (pool.length >= most) pool.shift(); const a = i * 2.39996 + random(), up = span(.25, 1), out = Math.sqrt(1 - up * up), v = span(5, 11) * (burst.speed ?? 1), size = burst.size * span(.7, 1.25);
+    pool.push({ kind: 'shape', age: 0, seed: random(), x: burst.at.x, y: burst.at.y + .3, z: burst.at.z, vx: Math.cos(a) * out * v, vy: up * v, vz: Math.sin(a) * out * v, turn: span(-.5, .5), spin: burst.reduced ? 0 : span(-1.2, 1.2), tumble: burst.reduced ? 0 : span(0, 1.6), tint: 0,
+      cell: SHAPES.indexOf(burst.shapes[i % burst.shapes.length]), life: span(1.1, 1.9), drag: 2.4, fall: 5, from: size * .5, to: size, alpha: 1 });
+  }
+}
+
 export function advanceBurst(pool: BurstParticle[], dt: number) {
   const step = Math.max(0, Math.min(dt, .1));
   let kept = 0;
@@ -195,6 +205,7 @@ export function createMuzzleParticles(view: THREE.Scene, options: { world?: bool
       return slot;
     },
     emit(shot: BurstShot) { emitBurst(pool, shot, Math.random, most); },
+    confetti(burst: Parameters<typeof emitConfetti>[1]) { emitConfetti(pool, burst, Math.random, most); },
     update(dt: number, camera: THREE.Camera) {
       if (!pool.length) { if (mesh.visible && geometry.instanceCount > 1) mesh.visible = false; return; }
       advanceBurst(pool, dt); toView.copy(camera.matrixWorld).invert(); turn.setFromRotationMatrix(toView);

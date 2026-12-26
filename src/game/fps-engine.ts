@@ -101,8 +101,9 @@ import { takeConfirmedImpacts } from './confirmed-impacts';
 import { createKeyboardCrouch, fpsControlKey, fpsInteractionTarget, fpsKeyAction } from './fps-keybindings';
 import { cycleWeaponFamily, isLauncherMode, launcherOf, physicalWeaponFamilies, primaryWeaponFamily } from './weapon-modes';
 import { createWeaponDevices, fittedWeaponDevices, toggleWeaponDevice, toggleWeaponRail } from './weapon-device-state';
-import { grenadePayloads, grenadeSmokeBetween, type LiveGrenade, type GrenadeEvent } from './grenade-system';
+import { grenadePayloads, grenadeSet, grenadeSmokeBetween, type LiveGrenade, type GrenadeEvent } from './grenade-system';
 import { createGrenadeViewmodel } from './grenade-models';
+import { THROWABLE_BLASTS, THROWABLE_CONFETTI } from './festive-throwables';
 import { KNIFE, knifeStroke } from './knife';
 import { advanceGesture, createGestureHold, createGestureViewmodel, startGesture } from './gesture-viewmodel';
 import type { GestureId } from './gestures';
@@ -800,7 +801,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     for(const transport of hud.arena?.transports??[])if(transport.visible)end=Math.min(end,transportRayDistance(transport,origin,direction));
     return end;
   });
-  const grenadeHands = createGrenadeViewmodel(viewScene), knifeHands = createKnifeViewmodel(viewScene), gestureHand = createGestureViewmodel(viewScene), carryHands = stores && createCarryViewmodel(viewScene, stores.models);
+  const grenadeHands = createGrenadeViewmodel(viewScene, grenadeSet('grenade-frag', equipment.grenadeSkin)), knifeHands = createKnifeViewmodel(viewScene), gestureHand = createGestureViewmodel(viewScene), carryHands = stores && createCarryViewmodel(viewScene, stores.models);
   let supplyUse: (SupplyUse & { name: string; id: string; fromBelt: boolean; apply: () => boolean }) | null = null;
   let supplyGate = armReloadGate(false, false);
   const loader = new GLTFLoader(), templates: THREE.Group[] = [], weapons: THREE.Group[] = [];
@@ -872,7 +873,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     eventRay.set(origin, direction); eventRay.near = 0; eventRay.far = far;
     return firstVisibleHit(eventRay, gameplayCandidates())?.point ?? null;
   }, { reduced: () => getEnvironmentSettings().reducedEffects || !!motionPreference?.matches, ground: (x, z, y) => particleFloor(x, z, y) });
-  const grenadeVisuals = createGrenadeVisuals(world.scene, (at, damage) => { combatVisuals.blast(at, damage > 90 ? 1 : .5); combatAudio.boom(at.distanceTo(camera.position), damage > 90 ? 1 : .5); ambientSky.startle(at, 1); }, p => { eventRay.set(p.clone().setY(160), new THREE.Vector3(0, -1, 0)); eventRay.near = 0; eventRay.far = 180; return (firstVisibleHit(eventRay, gameplayCandidates())?.point.clone() ?? p).add(new THREE.Vector3(0, .15, 0)); });
+  const grenadeVisuals = createGrenadeVisuals(world.scene, (at, damage, set) => { combatVisuals.blast(at, damage > 90 ? 1 : .5, set && THROWABLE_BLASTS[set]); combatAudio.boom(at.distanceTo(camera.position), damage > 90 ? 1 : .5); ambientSky.startle(at, 1); }, p => { eventRay.set(p.clone().setY(160), new THREE.Vector3(0, -1, 0)); eventRay.near = 0; eventRay.far = 180; return (firstVisibleHit(eventRay, gameplayCandidates())?.point.clone() ?? p).add(new THREE.Vector3(0, .15, 0)); },
+    // Smoke throws its shapes hard enough to clear the cloud before it closes over them.
+    (at, set, id) => { if (at.distanceTo(camera.position) < 90) othersShots.confetti({ at, shapes: THROWABLE_CONFETTI[set], ...(id === 'grenade-frag' ? { count: 24, size: .46 } : id === 'grenade-smoke' ? { count: 18, size: .46, speed: 2.4 } : { count: 14, size: .34 }), reduced: getEnvironmentSettings().reducedEffects || !!motionPreference?.matches }); });
   const combatAudio = createCombatAudio(() => audio, () => hud.muted);
   const streakVisuals = createStreakVisuals(world.scene, at => { combatVisuals.blast(at, 1); combatAudio.boom(at.distanceTo(camera.position), 1); });
   const sfx = createSfxBank();
@@ -1886,6 +1889,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   /** Puts the guns, their dress and the vehicles' paint in step with equipment that has changed as a whole. */
   function wearEquipment() {
+    grenadeHands.wear(grenadeSet('grenade-frag', equipment.grenadeSkin));
     vehicles.setSkins(equipment.vehicleSkins);
     hud.weapon = equipment.carriedFamilies[0];
     keepShadersLinked(); undress.splice(0).forEach(dispose => dispose());
@@ -3694,6 +3698,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (grenadeAfter && (!rig.visible || supplyUse)) grenadeAfter = null;
     if (grenadeAfter) { grenadeAfter.elapsed += dt; if (grenadeAfter.elapsed >= (grenadeAfter.thrown ? GRENADE_RECOVERY_SECONDS : GRENADE_STOW_SECONDS)) grenadeAfter = null; }
     grenadeUnder = THREE.MathUtils.damp(grenadeUnder, (grenadeHeld?.under ?? (ads || touchAim)) ? 1 : 0, 14, dt);
+    grenadeHands.wear(grenadeSet('grenade-frag', equipment.grenadeSkin));
     const grenadeMotion = grenadeHands.update(grenadeHeld
       ? { id: grenadeHeld.id, hold: { ready: grenadeHeld.ready, cooked: grenadeHeld.cooked, pinned: grenadeHeld.pinned, swingAt: grenadeHeld.swingAt, under: grenadeUnder, fuseLeft: itemById(grenadeHeld.id)!.grenade!.fuse - grenadeHeld.cooked } }
       : grenadeAfter ? { id: grenadeAfter.id, release: grenadeAfter } : null, viewCamera.aspect);
@@ -3976,7 +3981,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const held = grenadeHeld, spec = itemById(held.id)!.grenade!, cooked = Math.min(spec.fuse, held.cooked);
     const under = held.under ?? (ads || touchAim);
     const direction = playerGrenadeDirection(yaw, pitch, under);
-    const input = { id: held.id, origin: { x: position.x, y: vertical + eyeHeight() - .15, z: position.z }, direction, under, cooked };
+    const input = { id: held.id, origin: { x: position.x, y: vertical + eyeHeight() - .15, z: position.z }, direction, under, cooked, ...(grenadeSet(held.id, equipment.grenadeSkin) ? { skin: equipment.grenadeSkin } : {}) };
     grenadeAfter = { id: held.id, elapsed: 0, thrown: true, under: grenadeUnder };
     // Run out of fuse or input mid-hold, the arm never swung until now.
     if (held.swingAt === null) handsSound('hands-grenade-throw', .25);

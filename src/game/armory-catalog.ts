@@ -1,4 +1,5 @@
 import type { FestivePattern } from './festive-patterns';
+import type { ThrowableSet } from './festive-throwables';
 import { MOBILITY_CATALOG } from './mobility-aids';
 import { UPPER_TIER_WEAPONS, ultimateEditions } from './upper-tier-weapons';
 import { GRENADE_CATALOG, OICW_AMMUNITION, PROP_BURSTS, type GrenadeSpec } from './grenade-catalog';
@@ -9,7 +10,7 @@ import { FPS_WEAPONS, HIP_FOV, magnifiedFov, type WeaponFeed, type WeaponSpec, t
 import { muzzleBallistics, type BallisticSpec } from './fps-ballistics';
 import type { ThreatClass } from './armor-inserts';
 import type { FoodEffect } from './food-effects';
-export type ShopCategory = 'weapon' | 'skin' | 'rig' | 'plate' | 'vehicleSkin' | 'consumable' | 'loadout' | 'vision' | 'mobilityAid';
+export type ShopCategory = 'weapon' | 'skin' | 'rig' | 'plate' | 'vehicleSkin' | 'consumable' | 'loadout' | 'vision' | 'mobilityAid' | 'grenadeSkin';
 export type SupplyType = 'food' | 'medical' | 'field-utility' | 'grenade';
 export type AttachmentSlot = 'optic' | 'magazine' | 'handling' | 'muzzle' | 'rail';
 /**
@@ -100,6 +101,8 @@ export interface ShopItem {
   reserveCarrier?: 'pack' | 'maid';
   /** Skins and wraps: `palette` alone is digital camouflage; with `pattern` it is that print's colours (festive-patterns.ts). */
   pattern?: FestivePattern;
+  /** Grenade skins: which festival's frag, smoke and stun these are (festive-throwables.ts). */
+  throwables?: ThrowableSet;
   palette?: string[]; accent?: string; protection?: number; absorption?: number; mobility?: number; carry?: number;
   /** Inserts only: the heaviest rounds it takes its full share of (armor-inserts); rifle rounds when unset. */
   stops?: ThreatClass;
@@ -184,6 +187,13 @@ const baseCatalog: readonly ShopItem[] = [
     weightKg: 4.8, accent: '#e7bc68', build: [{ id:'proxy-fire-control', name:'Prototype fire-control assembly', description:'Recovered experimental parts fitted to the issued rifle.', damage:34, interval:-.025, recoil:-.006, recoilRecovery:.25, capacity:6 }],
     description:'Contested proxy cargo. Powerful experimental SAR 21 retrofit; field use for this life only. Keeping it provokes its owner. Uses standard rifle ammunition.' },
   { id: 'slot-extra', name: 'Extra main weapon slot', category: 'loadout', tier: 'Elite', price: 400, currency: 'tokens', description: 'Rent a third carry slot for a second main weapon. All extra gear and ammunition still add weight.' },
+  { id: 'throwable-issued', name: 'Issued grenades', category: 'grenadeSkin', tier: 'Issued', price: 0, currency: 'credits', description: 'Olive and steel, as they come out of the crate. Cosmetic only.' },
+  { id: 'throwable-christmas', requiredLevel: 3, name: 'Christmas hamper', category: 'grenadeSkin', tier: 'Elite', price: 600, currency: 'credits', throwables: 'christmas', flavorText: 'Not to be opened before the 25th.', description: 'The frag is a bauble, the smoke a snowman and the stun a jingle bell. Fairy lights hang in the air where a frag goes off. Cosmetic; no stat changes.' },
+  { id: 'throwable-lunar', requiredLevel: 3, name: 'Huat ah', category: 'grenadeSkin', tier: 'Elite', price: 600, currency: 'credits', throwables: 'lunar', flavorText: 'Shout it as you throw.', description: 'The frag is a pineapple, the smoke a palace lantern and the stun a lion-dance drum. Firecrackers crackle where a frag goes off. Cosmetic; no stat changes.' },
+  { id: 'throwable-raya', requiredLevel: 3, name: 'Open house', category: 'grenadeSkin', tier: 'Elite', price: 600, currency: 'credits', throwables: 'raya', flavorText: 'Everyone is invited.', description: 'The frag is a ketupat, the smoke a pelita and the stun a bamboo cannon. A ring of lamps goes up where a frag goes off. Cosmetic; no stat changes.' },
+  { id: 'throwable-national', requiredLevel: 3, name: 'Old school', category: 'grenadeSkin', tier: 'Elite', price: 600, currency: 'credits', throwables: 'national', flavorText: 'From before there were phones.', description: 'The frag is a five stones bag, the smoke kopi in a bag and the stun a chapteh. A small firework goes up where a frag goes off. Cosmetic; no stat changes.' },
+  { id: 'throwable-deepavali', requiredLevel: 3, name: 'Little India run', category: 'grenadeSkin', tier: 'Elite', price: 600, currency: 'credits', throwables: 'deepavali', flavorText: 'You only went for the laddu.', description: 'The frag is a laddu, the smoke a tiffin carrier and the stun a flower-pot firework. A fountain of sparks goes up where a frag goes off. Cosmetic; no stat changes.' },
+  { id: 'throwable-halloween', requiredLevel: 3, name: 'Trick or treat', category: 'grenadeSkin', tier: 'Elite', price: 600, currency: 'credits', throwables: 'halloween', flavorText: 'Mostly trick.', description: 'The frag is a jack-o’-lantern, the smoke a witch’s potion and the stun a skull. A twist of green flame goes up where a frag goes off. Cosmetic; no stat changes.' },
   { id: 'paint-issued', name: 'Motor pool olive', category: 'vehicleSkin', tier: 'Issued', price: 0, currency: 'credits', description: 'Issued matte olive. Fits the Utility 01 and Falcon 01; equip each vehicle separately. Cosmetic only.' },
   { id: 'paint-jungle', name: 'Jungle patrol', category: 'vehicleSkin', tier: 'Field', requiredLevel: 2, price: 650, currency: 'credits', palette: ['#37472e', '#74805c', '#202c25', '#a2a281'], description: 'A military jungle wrap with large digital blocks. Fits both vehicles. Cosmetic only.' },
   { id: 'paint-desert', name: 'Desert convoy', category: 'vehicleSkin', tier: 'Field', requiredLevel: 3, price: 750, currency: 'credits', palette: ['#b39b70', '#d2bf94', '#75654b', '#8e835e'], description: 'Sand, khaki and weathered olive across the body panels. Fits both vehicles. Cosmetic only.' },

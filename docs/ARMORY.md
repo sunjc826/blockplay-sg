@@ -16,7 +16,7 @@ The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) lists nine excha
 | --- | --- |
 | 1 | Issued weapons/finish/rig, no inserts, soft armor |
 | 2 | Steady Lah, Route March, jungle/urban/Ugly jumper/Candy cane/Mandarin orange/Pineapple tart/Ketupat/Kueh lapis/HDB block/Old playground/Murukku/Marigold garland/Jack-o’-lantern/Old bones skins, enhanced LBS, ceramic plates |
-| 3 | Garang, P30 Blur Like Sotong, Ultimax Jalan Jalan, gold, Gift wrap, Red packet, Songket, Miss Joaquim, Kanchipuram silk and Black widow skins |
+| 3 | Garang, P30 Blur Like Sotong, Ultimax Jalan Jalan, gold, Gift wrap, Red packet, Songket, Miss Joaquim, Kanchipuram silk and Black widow skins; the six festival grenade skins |
 | 4 | Orchid, Orchard light-up, Firecracker, Pelita, Ninth of August, Peacock and Pontianak skins, Sentinel rig, Aegis ceramic inserts |
 | 5 | Encik’s Favourite, SAR 21 Sharpshooter |
 | 6 | Own Time, Own Target, Ultimax Kongsi |
@@ -1352,6 +1352,8 @@ Desktop Enter/Resume requests browser pointer lock directly from the user click.
   tracer's `colour` and `stripe`, the spent case (`brass.shape`: candy stick, present, bulb, gold ingot, mandarin, firecracker, ketupat, slice of kueh lapis, reel of gold thread, oil lamp, rocket, chip of tile, orchid bud, clothes peg, bit of murukku, marigold bud, pair of bangles, clay lamp, sweet, finger bone, toy spider or frangipani flower, from `festive-casings.ts`), and the `rounds`
   seen in a clear magazine. What it does not name stays the weapon's. Other
   players see the skin, the flash and its shapes, but not the spent cases or the magazine rounds.
+- Grenade skins (`grenadeSkin`, worn as `profile.grenadeSkin`) are one item for each festival, and dress the frag, smoke and stun together: 600 credits,
+  level 3, rented like the gun skins. Looks only. How they are built and how they reach other players is in `docs/GRENADES.md`, "Festival skins".
 - `src/game/figure-guns.ts`: the guns other people are seen holding. Each is the first-person model, dressed in its skin, then reduced to one mesh
   of a few thousand triangles, with a lighter one for further off. Everyone with the same gun and skin shares it, so a figure costs no more draws
   than with the plain gun. Making one takes tens of milliseconds, so it is done in short steps: behind the loading screen for whoever is

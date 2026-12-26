@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import { itemById } from './armory-catalog';
 import { isPropBurst } from './grenade-catalog';
 import { buildGrenadeModel } from './grenade-models';
-import { grenadePayloads, grenadePops, type LiveGrenade, type GrenadeEvent } from './grenade-system';
+import type { ThrowableSet } from './festive-throwables';
+import { grenadePayloads, grenadePops, grenadeSet, type LiveGrenade, type GrenadeEvent } from './grenade-system';
 /** Snapshot driven props, dense cloud volumes, warning rings and ember shower. */
-export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vector3, damage: number) => void, landing?: (point: THREE.Vector3) => THREE.Vector3) {
+export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vector3, damage: number, set?: ThrowableSet) => void, landing?: (point: THREE.Vector3) => THREE.Vector3,
+  /** A dressed grenade has gone off: its festival's shapes fly out, whether it burst, smoked or flashed. */
+  scatter?: (point: THREE.Vector3, set: ThrowableSet, id: string) => void) {
   const root = new THREE.Group(); root.userData.fpsEffect = true; scene.add(root);
   const props = new Map<number, ReturnType<typeof buildGrenadeModel>>(), areas = new Map<string, THREE.Group>(), seen = new Set<string>();
   const landed = new Map<number, NonNullable<ReturnType<typeof buildGrenadeModel>>>();
@@ -16,14 +19,15 @@ export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vec
     for (const [id, model] of landed) if (!eventIds.has(id)) { model.root.removeFromParent(); model.dispose(); landed.delete(id); }
     const ids = new Set(live.map(g => g.serial));
     for (const [id, model] of props) if (!ids.has(id)) { model?.root.removeFromParent(); model?.dispose(); props.delete(id); }
-    for (const g of live) { let model = props.get(g.serial); if (!model) { model = buildGrenadeModel(g.id); props.set(g.serial, model); if (model) root.add(model.root); }
+    for (const g of live) { let model = props.get(g.serial); if (!model) { model = buildGrenadeModel(g.id, grenadeSet(g.id, g.skin)); props.set(g.serial, model); if (model) root.add(model.root); }
       if (model) { model.root.position.copy(g.position); const ahead = Math.min(.15, Math.max(0, now - snapshotTime)); if (!g.rested) { model.root.position.addScaledVector(new THREE.Vector3(g.velocity.x, g.velocity.y, g.velocity.z), ahead); model.root.position.y -= 4.9 * ahead * ahead; } model.root.rotation.set(g.id === 'grenade-finale' || g.id === 'grenade-chope' ? 0 : g.age * 3, g.age, 0); if (g.id === 'grenade-finale' && g.launched) model.root.position.y = g.position.y - (60 - g.velocity.y * g.velocity.y / 19.6); } }
     const active = new Set<string>();
     for (const event of events) {
-      const age = now - event.start, spec = itemById(event.id)!.grenade!;
+      const age = now - event.start, spec = itemById(event.id)!.grenade!, set = grenadeSet(event.id, event.skin), thrown = `${event.serial}/scatter`;
+      if (set && scatter && !seen.has(thrown)) { seen.add(thrown); if (age < 1) scatter(new THREE.Vector3(event.point.x, event.point.y, event.point.z), set, event.id); }
       if (['grenade-chope', 'grenade-finale'].includes(event.id) && !landed.has(event.serial)) { const model = buildGrenadeModel(event.id)!; model.root.position.copy(event.point); root.add(model.root); landed.set(event.serial, model); }
       for (const [i, pop] of grenadePops(event).entries()) { const key = `${event.serial}/boom/${i}`;
-        if (age >= pop.time && !seen.has(key)) { seen.add(key); if (age < pop.time + 1) boom(landing && ['grenade-red-smoke', 'grenade-oranges'].includes(event.id) ? landing(new THREE.Vector3(pop.point.x, pop.point.y, pop.point.z)) : new THREE.Vector3(pop.point.x, pop.point.y, pop.point.z), pop.blast.damage); } }
+        if (age >= pop.time && !seen.has(key)) { seen.add(key); if (age < pop.time + 1) boom(landing && ['grenade-red-smoke', 'grenade-oranges'].includes(event.id) ? landing(new THREE.Vector3(pop.point.x, pop.point.y, pop.point.z)) : new THREE.Vector3(pop.point.x, pop.point.y, pop.point.z), pop.blast.damage, set); } }
       if (['grenade-oranges', 'grenade-firecrackers', 'grenade-finale'].includes(event.id)) {
         const key = `${event.serial}/pieces`; let group = areas.get(key);
         const pops = grenadePops(event), last = pops.at(-1)?.time ?? 6;

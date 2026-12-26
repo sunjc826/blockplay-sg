@@ -2,9 +2,20 @@ import * as THREE from 'three';
 import { GRENADE_CATALOG } from './grenade-catalog';
 import { HAND_PINCH, heldGrenadeMotion, releasedGrenadeMotion, type GrenadeHold, type GrenadeMotion, type GrenadeRelease } from './fps-grenade-motion';
 import type { Point, Pose } from './fps-healing';
+import { FESTIVE_THROWABLES, type Dressed, type ThrowableSet } from './festive-throwables';
+import { DRESSED_GRENADES } from './grenade-system';
 import { createViewmodelHand } from './fps-viewmodel-hand';
+/** Festival bodies already built. The slowest takes 14 ms, and one is wanted at every throw; a copy takes a fraction of that. Copies, so that no renderer's
+ * buffers outlive it here. */
+const bodies = new Map<string, { geometry: THREE.BufferGeometry; top: number }>();
+function festiveBody(set: ThrowableSet, id: Dressed) {
+  const key = `${set}/${id}`, known = bodies.get(key); if (known) return known;
+  const { top: given, build } = FESTIVE_THROWABLES[set][id], geometry = build(), p = geometry.getAttribute('position');
+  let top = given ?? 0; if (!top) for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < .02) top = Math.max(top, p.getY(i));
+  const made = { geometry, top }; bodies.set(key, made); return made;
+}
 /** Hand-sized physical props. No insignia or national event imagery. */
-export function buildGrenadeModel(id: string) {
+export function buildGrenadeModel(id: string, set?: ThrowableSet) {
   if (!GRENADE_CATALOG.some(i => i.id === id) && id !== 'grenade-oicw') return null;
   const root = new THREE.Group(); root.name = id; root.userData.fpsEffect = true;
   const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [];
@@ -15,8 +26,13 @@ export function buildGrenadeModel(id: string) {
   const ball = (r: number, m: THREE.Material, x = 0, y = 0, z = 0) => mesh(new THREE.SphereGeometry(r, 16, 12), m, x, y, z);
   const cylinder = (r: number, h: number, m: THREE.Material, x = 0, y = 0, z = 0) => mesh(new THREE.CylinderGeometry(r, r, h, 16), m, x, y, z);
   const ring = (r: number, m: THREE.Material, x = 0, y = 0, z = 0) => mesh(new THREE.TorusGeometry(r, .003, 5, 18), m, x, y, z);
-  const pin = () => { box(.025, .025, .028, steel, 0, .065); const spoon = box(.013, .09, .008, steel, .035, .025); spoon.rotation.z = -.2; spoon.name = 'grenade-spoon'; ring(.015, steel, -.022, .07).name = 'grenade-pin'; };
-  if (id === 'grenade-oicw') {
+  const pin = (lift = 0) => { box(.025, .025, .028, steel, 0, .065 + lift); const spoon = box(.013, .09, .008, steel, .035, .025 + lift); spoon.rotation.z = -.2; spoon.name = 'grenade-spoon'; ring(.015, steel, -.022, .07 + lift).name = 'grenade-pin'; };
+  const worn = set && FESTIVE_THROWABLES[set][id as Dressed];
+  if (worn) {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .05, side: THREE.DoubleSide }); materials.push(m);
+    const { geometry, top } = festiveBody(set, id as Dressed), body = mesh(geometry.clone(), m); body.name = 'festive-body'; body.rotation.y = worn.turn ?? -Math.PI / 2;
+    pin(top - .054);
+  } else if (id === 'grenade-oicw') {
     cylinder(.018, .065, gold); cylinder(.019, .008, steel, 0, -.031);
     const tip = mesh(new THREE.ConeGeometry(.018, .03, 12), olive, 0, .047);
     tip.rotation.z = 0;
@@ -55,37 +71,48 @@ export function buildGrenadeModel(id: string) {
   }
   return { root, dispose() { geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); } };
 }
+/** The three grenades of a set side by side, facing the viewer: the shop's picture of a grenade skin. */
+export function buildGrenadeSet(set?: ThrowableSet) {
+  const root = new THREE.Group(), models = DRESSED_GRENADES.map(id => buildGrenadeModel(id, set)!);
+  models.forEach((m, i) => { m.root.position.x = (i - 1) * .16; m.root.rotation.y = set ? Math.PI / 2 - .5 : -.5; root.add(m.root); });
+  return { root, dispose() { models.forEach(m => m.dispose()); } };
+}
 /** What the hands are doing: holding an item (`hold`) or just done with it (`release`). */
 export type GrenadeView = { id: string; hold: Omit<GrenadeHold, 'ring'> } | { id: string; release: GrenadeRelease };
-export function createGrenadeViewmodel(parent: THREE.Object3D) {
+export function createGrenadeViewmodel(parent: THREE.Object3D, set?: ThrowableSet) {
   const root = new THREE.Group(); root.name = 'grenade-hands'; parent.add(root); root.visible = false;
   const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [];
   const material = (color: string, roughness = .8, metalness = 0) => { const m = new THREE.MeshStandardMaterial({ color, roughness, metalness }); materials.push(m); return m; };
   const mesh = (into: THREE.Object3D, geometry: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { geometries.push(geometry); const object = new THREE.Mesh(geometry, m); object.position.set(x, y, z); into.add(object); return object; };
   const kit = { glove: material('#474b39'), pad: material('#202722'), sleeve: material('#626a50'), mesh };
   const right = createViewmodelHand(false, kit), left = createViewmodelHand(true, kit); root.add(right.group, left.group);
-  // Each item sits against the palm, however big it is, and the fingers close as far as it lets them.
-  const models = GRENADE_CATALOG.map(i => {
-    const model = buildGrenadeModel(i.id)!, size = new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3()), reach = size.z / 2;
-    model.root.position.set(0, .03, -.026 - reach); right.group.add(model.root);
-    const parts = { ring: model.root.getObjectByName('grenade-pin') ?? null, spoon: model.root.getObjectByName('grenade-spoon') ?? null };
-    const ring: Point | null = parts.ring && { x: parts.ring.position.x, y: parts.ring.position.y + .03, z: parts.ring.position.z - .026 - reach };
-    return { ...model, ...parts, ringAt: ring, width: size.x, closed: Math.max(.2, Math.min(.85, .92 - reach * 9)) };
-  });
+  type Held = NonNullable<ReturnType<typeof buildGrenadeModel>> & { ring: THREE.Object3D | null; spoon: THREE.Object3D | null; ringAt: Point | null; width: number; closed: number; pulled: THREE.Group };
   // The pin once it's out, on the left finger and thumb; the lever once it's off.
   const steel = material('#8b9490', .4, .7), pulled = new THREE.Group(); pulled.position.set(HAND_PINCH.x, HAND_PINCH.y, HAND_PINCH.z); left.group.add(pulled);
   pulled.name = 'pulled-grenade-pin';
-  const pulledParts = models.map(model => {
-    const group = new THREE.Group(); group.name = `pulled-${model.root.name}`; pulled.add(group);
-    if (model.ring) { const ring = model.ring.clone(); ring.position.set(.012, .006, 0); group.add(ring); }
-    if (model.spoon) mesh(group, new THREE.CylinderGeometry(.0018, .0018, .038, 6), steel, .031, -.012, 0).rotation.z = .9;
-    return group;
-  });
+  const lever = new THREE.CylinderGeometry(.0018, .0018, .038, 6); geometries.push(lever);
+  // Each item sits against the palm, however big it is, and the fingers close as far as it lets them.
+  const hold = (id: string): Held => {
+    const model = buildGrenadeModel(id, set)!, size = new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3()), reach = size.z / 2;
+    model.root.position.set(0, .03, -.026 - reach); right.group.add(model.root);
+    const parts = { ring: model.root.getObjectByName('grenade-pin') ?? null, spoon: model.root.getObjectByName('grenade-spoon') ?? null };
+    const ring: Point | null = parts.ring && { x: parts.ring.position.x, y: parts.ring.position.y + .03, z: parts.ring.position.z - .026 - reach };
+    const out = new THREE.Group(); out.name = `pulled-${id}`; pulled.add(out);
+    if (parts.ring) { const copy = parts.ring.clone(); copy.position.set(.012, .006, 0); out.add(copy); }
+    if (parts.spoon) { const off = new THREE.Mesh(lever, steel); off.position.set(.031, -.012, 0); off.rotation.z = .9; out.add(off); }
+    return { ...model, ...parts, ringAt: ring, width: size.x, closed: Math.max(.2, Math.min(.85, .92 - reach * 9)), pulled: out };
+  };
+  const models = GRENADE_CATALOG.map(i => hold(i.id));
   let framingDepth = 0;
   const spoon = mesh(root, new THREE.BoxGeometry(.015, .09, .006), steel);
   const place = (object: THREE.Object3D, p: Pose) => { object.position.set(p.x, p.y, p.z); object.rotation.set(p.rx, p.ry, p.rz); };
   return {
     root, get framingDepth() { return framingDepth; },
+    /** Dresses the frag, smoke and stun as another festival's, or as issued. Safe to call every frame: nothing happens unless it changes. */
+    wear(next?: ThrowableSet) {
+      if (next === set) return; set = next;
+      models.forEach((old, i) => { const id = old.root.name; if (!DRESSED_GRENADES.includes(id)) return; old.root.removeFromParent(); old.pulled.removeFromParent(); old.dispose(); models[i] = hold(id); models[i].root.visible = false; });
+    },
     /** Which of the parts that make a sound this item actually has. */
     parts(id: string) { const model = models.find(m => m.root.name === id); return { pin: !!model?.ring, spoon: !!model?.spoon }; },
     /** Poses the hands for this frame, or hides them with null; the motion tells the engine where the weapon and view should be. */
@@ -104,7 +131,7 @@ export function createGrenadeViewmodel(parent: THREE.Object3D) {
       if (model?.ring) model.ring.visible = !motion.pinOut;
       const hasPin = !!model?.ring;
       pulled.visible = motion.pinOut && hasPin;
-      pulledParts.forEach((part, i) => { part.visible = models[i] === model; });
+      models.forEach(m => { m.pulled.visible = m === model; });
       left.group.visible = 'hold' in view ? true : view.release.thrown;
       spoon.visible = !!motion.spoon && !!model?.spoon;
       if (motion.spoon) place(spoon, motion.spoon);

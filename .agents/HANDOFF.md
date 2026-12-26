@@ -23320,3 +23320,11 @@ a crown shows through the gaps there as it does to the eye.
 - A frame took at most about 0.4 ms longer with it up, in all four districts, on this VM's virtual GPU (Metal). Not measured on Direct3D.
 - `world-events.test.ts` had a test that failed after dark, when the first fireworks add to the pool; it now runs at midday.
 - 24 of the flash's 32 pictures are used.
+
+## 2026-12-27: Festival grenade skins
+
+- One set for each of the six festivals dresses the frag, smoke and stun; 600 credits, level 3, sold under a new "Grenade skins" tab and slot. Looks only,
+  approved from a mockup. `docs/GRENADES.md`, "Festival skins", says how it works and how to add one.
+- Each set has its own explosion on the frag (all optional), and all three throw out the festival's shapes. The smoke cloud stays white.
+- Coloured sparks are drawn with the debris rather than as added light, so that they keep their colour by day; the debris limit went from 96 to 176 for it.
+- Not done: the belt picture on the HUD still shows the issued grenade.

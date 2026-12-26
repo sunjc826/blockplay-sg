@@ -4,12 +4,12 @@ import { EXTRA_SLOT_ID, SIDEARM_FAMILY, isMainWeapon, restoreCarrySlots } from '
 import { hasItemAccess, type WeaponTerm } from './weapon-rentals';
 import type { MotorVehicleKind } from './vehicle-rules';
 
-export type LoadoutSlot = 'main' | 'extra' | 'sidearm' | 'rig' | 'plate' | 'mobilityAid' | 'vision' | 'supplies' | 'skin' | 'vehicleSkin';
+export type LoadoutSlot = 'main' | 'extra' | 'sidearm' | 'rig' | 'plate' | 'mobilityAid' | 'vision' | 'supplies' | 'skin' | 'grenadeSkin' | 'vehicleSkin';
 export type LoadoutTarget = { slot: LoadoutSlot; family: number; vehicle: MotorVehicleKind };
 export const LOADOUT_SLOTS: readonly { id: LoadoutSlot; label: string }[] = [
   { id: 'main', label: 'Main weapon' }, { id: 'extra', label: 'Extra main' }, { id: 'sidearm', label: 'Sidearm' },
   { id: 'rig', label: 'Carrying rig' }, { id: 'plate', label: 'Armor inserts' }, { id: 'vision', label: 'Vision device' }, { id: 'mobilityAid', label: 'Mobility aid' },
-  { id: 'supplies', label: 'Supplies' }, { id: 'skin', label: 'Weapon skins' }, { id: 'vehicleSkin', label: 'Vehicle skins' },
+  { id: 'supplies', label: 'Supplies' }, { id: 'skin', label: 'Weapon skins' }, { id: 'grenadeSkin', label: 'Grenade skins' }, { id: 'vehicleSkin', label: 'Vehicle skins' },
 ];
 export const slotLabel = (slot: LoadoutSlot) => LOADOUT_SLOTS.find(s => s.id === slot)!.label;
 export const weaponSlot = (slot: LoadoutSlot) => slot === 'main' || slot === 'extra' || slot === 'sidearm';
@@ -75,7 +75,7 @@ export const packedSupplyCount = (profile: ArmoryProfile) => ARMORY_CATALOG.filt
 /** Readiness only considers equipment carried into play, never unrelated locker rentals. */
 export function deploymentRentals(profile: ArmoryProfile) {
   const loadout = resolveLoadout(profile), carry = restoreCarrySlots(profile.carry, profile.owned, profile.rentals);
-  const ids = new Set([...Object.keys(loadout.supplies), profile.rig, profile.plate, profile.vision, profile.mobilityAid, ...Object.values(profile.vehicleSkins),
+  const ids = new Set([...Object.keys(loadout.supplies), profile.rig, profile.plate, profile.vision, profile.mobilityAid, profile.grenadeSkin, ...Object.values(profile.vehicleSkins),
     ...loadout.carriedFamilies.flatMap(family => [profile.guns[family].variant, profile.guns[family].skin]),
     ...(carry.extra === null ? [] : [EXTRA_SLOT_ID])]);
   return ARMORY_CATALOG.filter(item => ids.has(item.id) && !profile.owned.includes(item.id) && profile.rentals[item.id] > 0);

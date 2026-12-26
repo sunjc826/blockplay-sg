@@ -9,7 +9,7 @@ import { armorModel, disposeModel, dressWeapon, visionModel } from '../src/game/
 import { buildServiceWeapon } from '../src/game/service-weapon-models';
 import { buildVehicleModel } from '../src/game/vehicle-models';
 import { buildFoodModel } from '../src/game/food-models';
-import { buildGrenadeModel } from '../src/game/grenade-models';
+import { buildGrenadeModel, buildGrenadeSet } from '../src/game/grenade-models';
 import { buildUtilityModel, isUtilityModelId } from '../src/game/utility-models';
 
 export const shots = armoryThumbnailShots();
@@ -33,9 +33,10 @@ export function createStudio() {
       const weapon = previewLoadout(profile, item, family).weapons[family];
       const armor = item.category === 'rig' || item.category === 'plate';
       const food = item.category === 'consumable' && item.supplyType === 'food';
-      const kit = isUtilityModelId(item.id), gear = armor || food || kit || !!item.grenade || item.category === 'mobilityAid' || item.category === 'vision' || item.category === 'vehicleSkin';
+      const kit = isUtilityModelId(item.id), gear = armor || food || kit || !!item.grenade || item.category === 'mobilityAid' || item.category === 'vision' || item.category === 'vehicleSkin' || item.category === 'grenadeSkin';
       let root: THREE.Object3D;
       if (item.category === 'vehicleSkin') root = buildVehicleModel(vehicle, item.id);
+      else if (item.category === 'grenadeSkin') root = buildGrenadeSet(item.throwables).root;
       else if (armor) root = armorModel(item);
       else if (item.category === 'mobilityAid') root = mobilityModel(item.id);
       else if (item.category === 'vision') root = visionModel(item);
@@ -48,7 +49,7 @@ export function createStudio() {
         root.updateMatrixWorld(true);
         root.position.sub(new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3()));
         scene.add(root); root.updateMatrixWorld(true);
-        const direction = new THREE.Vector3(...(food || kit ? [.5, .9, 1.2] : armor ? [.45, .25, 1.4] : item.category === 'vision' ? [.6, .35, 1.2] : item.category === 'vehicleSkin' ? [1.2, .8, 1.6] : [1.4, .38, .5]) as [number, number, number]).normalize();
+        const direction = new THREE.Vector3(...(food || kit ? [.5, .9, 1.2] : armor ? [.45, .25, 1.4] : item.category === 'grenadeSkin' ? [0, .22, 1.4] : item.category === 'vision' ? [.6, .35, 1.2] : item.category === 'vehicleSkin' ? [1.2, .8, 1.6] : [1.4, .38, .5]) as [number, number, number]).normalize();
         const bounds = new THREE.Box3().setFromObject(root), radius = bounds.getSize(new THREE.Vector3()).length();
         camera.position.copy(direction.multiplyScalar(radius * 2 + 1)); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
         const projected = new THREE.Box3();

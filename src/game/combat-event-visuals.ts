@@ -24,7 +24,7 @@ import type { GroundLookup } from './fps-impacts';
 
 /** How far a thrown particle travels before the ground under it is looked up again, and how far above itself it looks. */
 const FLOOR_REACH = 1, FLOOR_STEP = .3;
-const FIRE = 96, SMOKE = 256, DEBRIS = 96, SPARKS = 128, SHELLS = 24, CRATERS = 40, MARKERS = 18, TRANSPORTS = 3, ROPERS = 6;
+const FIRE = 96, SMOKE = 256, DEBRIS = 176, SPARKS = 128, SHELLS = 24, CRATERS = 40, MARKERS = 18, TRANSPORTS = 3, ROPERS = 6;
 const BOMBS = 16, FLYERS = 4, RAIDERS = 2, PITS = 2, CRATES = 2, PUFFS = 192;
 /** Shells are drawn at an arcade speed so their last half-second is visible at all. */
 const SHELL_SPEED = 120;
@@ -39,7 +39,17 @@ export type CombatCast = (origin: THREE.Vector3, direction: THREE.Vector3, far: 
 
 interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; grow: number; colour: THREE.Color; spin: number; floor: number; floorX: number; floorZ: number;
   /** Upward acceleration: hot or signal smoke climbs, dust settles. */
-  lift: number; opacity: number }
+  lift: number; opacity: number;
+  /** Fire's colours from hot to cold, where they are not the usual ones. */
+  ramp?: readonly THREE.Color[];
+  /** A bit of coloured light among the debris: drawn out along its way and dwindling. Not added to what is behind it, so it keeps its colour against a bright sky. */
+  streak?: boolean }
+/** How a skin may change the look of a blast. All of it is optional, and none of it changes how big the blast is or how thick its smoke. */
+export interface BlastStyle {
+  fire?: readonly [string, string, string]; sparks?: readonly string[]; smoke?: readonly [string, string];
+  /** Something more, for a second or so after: fairy lights that hang in the air, a crackle of small pops, a ring of lamps going up, a firework, a fountain of sparks, or a twist of flame. */
+  trick?: 'lights' | 'crackle' | 'lamps' | 'firework' | 'fountain' | 'twist';
+}
 function radial(size: number, edge: number) {
   const data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -221,7 +231,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
   const sparkGeometry = keep(new THREE.BoxGeometry(1, 1, 1));
   const sparkOpacity = new THREE.InstancedBufferAttribute(new Float32Array(SPARKS), 1).setUsage(THREE.DynamicDrawUsage);
   sparkGeometry.setAttribute('effectOpacity', sparkOpacity);
-  const sparkMesh = pool(sparkGeometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ color: '#ffcc78', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))), SPARKS, 'combat-sparks');
+  const sparkMesh = pool(sparkGeometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))), SPARKS, 'combat-sparks', true);
   const shellMesh = pool(keep(new THREE.BoxGeometry(.18, .18, 1)), hold(new THREE.MeshBasicMaterial({ color: '#ffd59a', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })), SHELLS, 'combat-shells');
   const craterQuad = opacityPool(CRATERS);
   const craterMesh = pool(craterQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ color: '#1b1612', map: blot, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))), CRATERS, 'combat-craters');
@@ -319,19 +329,38 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     const angle = Math.random() * Math.PI * 2, out = Math.random() * spread;
     return { x: at.x, y: at.y, z: at.z, vx: Math.cos(angle) * out + carried.x, vy: up * (.5 + Math.random() * .5) + carried.y, vz: Math.sin(angle) * out + carried.z, age: 0, life: life * (.7 + Math.random() * .6), size, grow, colour, spin: Math.random() * 6, floor: at.y, floorX: at.x, floorZ: at.z, lift: 0, opacity: .85 };
   }
-  const dust = new THREE.Color('#857762'), soot = new THREE.Color('#3a3530'), chunk = new THREE.Color('#2c2620'), wash = new THREE.Color('#a69a80'), oilSmoke = new THREE.Color('#141312'), hullChunk = new THREE.Color('#1c1d1b');
+  const ember = new THREE.Color('#ffcc78'), dust = new THREE.Color('#857762'), soot = new THREE.Color('#3a3530'), chunk = new THREE.Color('#2c2620'), wash = new THREE.Color('#a69a80'), oilSmoke = new THREE.Color('#141312'), hullChunk = new THREE.Color('#1c1d1b');
+  const looks = new Map<BlastStyle, { fire?: readonly THREE.Color[]; sparks: readonly THREE.Color[]; smoke?: readonly THREE.Color[] }>(), tint = (c: string) => new THREE.Color(c);
+  const dressed = (style: BlastStyle) => { let look = looks.get(style); if (!look) looks.set(style, look = { fire: style.fire?.map(tint), sparks: style.sparks?.map(tint) ?? [ember], smoke: style.smoke?.map(tint) }); return look; };
+  const tricks: { kind: NonNullable<BlastStyle['trick']>; x: number; y: number; z: number; age: number; next: number; size: number; look: ReturnType<typeof dressed> }[] = [];
+  /** What a skin's blast does after the bang. Fire and sparks only, so it hides nobody and is over in little more than a second. */
+  function perform(dt: number) {
+    const share = options.reduced() ? .4 : 1;
+    for (let n = tricks.length - 1; n >= 0; n--) {
+      const t = tricks[n], { size, look } = t, once = t.age === 0; t.age += dt; if (t.age > 1.3) { tricks.splice(n, 1); continue; }
+      const spark = (i: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, lift: number, wide = .05) => { const p = particle(new THREE.Vector3(x, y, z), 0, 0, life, wide * size, .3 * size, look.sparks[i % look.sparks.length]); p.vx = vx; p.vy = vy; p.vz = vz; p.lift = lift; p.floor = t.y - .1; p.streak = true; add(debris, DEBRIS, p); };
+      const flameAt = (x: number, y: number, z: number, up: number, life: number, wide: number) => { const p = particle(new THREE.Vector3(x, y, z), 0, 0, life, wide * size, wide * size * .6, fireHot); p.vy = up; p.ramp = look.fire; p.opacity = .8; add(fire, FIRE, p); };
+      if (t.kind === 'lights' && once) for (let i = 0; i < 44 * share; i++) { const a = i * 2.39996, r = (1.2 + Math.random() * 2.6) * size; spark(i, t.x + Math.cos(a) * r, t.y + (.8 + Math.random() * 3) * size, t.z + Math.sin(a) * r, Math.cos(a) * .7, .2, Math.sin(a) * .7, 1.5, 17.2, .1); }
+      if (t.kind === 'firework' && once) for (let i = 0, count = Math.round(60 * share); i < count; i++) { const y = 1 - (i + .5) / count * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996, v = 7.5 * size; spark(i, t.x, t.y + 3.2 * size, t.z, Math.cos(a) * r * v, y * v, Math.sin(a) * r * v, 1, 14.5, .075); }
+      if (t.kind === 'crackle') for (; t.next < Math.min(t.age, 1); t.next += .07 / share) { const a = Math.random() * Math.PI * 2, r = Math.random() * 2.4 * size, x = t.x + Math.cos(a) * r, y = t.y + (.3 + Math.random() * 1.8) * size, z = t.z + Math.sin(a) * r; flameAt(x, y, z, 0, .14, .75); for (let i = 0; i < 5; i++) spark(i, x, y, z, (Math.random() - .5) * 9, Math.random() * 5, (Math.random() - .5) * 9, .35, 4); }
+      if (t.kind === 'lamps' && once) for (let i = 0, count = Math.round(14 * share); i < count; i++) { const a = i / count * Math.PI * 2; flameAt(t.x + Math.cos(a) * 2.7 * size, t.y + .3, t.z + Math.sin(a) * 2.7 * size, 1.7, 1.5, .5); }
+      if (t.kind === 'fountain') for (; t.next < Math.min(t.age, 1.05); t.next += .016 / share) { const a = Math.random() * Math.PI * 2, out = Math.random() * 2.4; spark(Math.floor(Math.random() * 9), t.x, t.y + .2, t.z, Math.cos(a) * out, (9 + Math.random() * 4) * Math.sqrt(size), Math.sin(a) * out, .95, 5, .065); }
+      if (t.kind === 'twist') for (; t.next < Math.min(t.age, 1); t.next += .035 / share) for (const side of [0, Math.PI]) { const a = t.next * 9 + side, r = (1.5 - t.next * .7) * size; flameAt(t.x + Math.cos(a) * r, t.y + (.3 + t.next * 4) * size, t.z + Math.sin(a) * r, 1.4, .6, .75); }
+    }
+  }
   /** A shell landing: fireball, smoke, thrown dirt, a crater and a flash. `size` 1 is an artillery round. */
-  function blast(at: THREE.Vector3, size = 1) {
-    const scale = options.reduced() ? .45 : 1;
+  function blast(at: THREE.Vector3, size = 1, style?: BlastStyle) {
+    const scale = options.reduced() ? .45 : 1, look = style && dressed(style);
     // Plants within reach are thrown back and grass is laid flat (foliage-disturbance.ts).
     disturbFoliage(scene, at, 7 + 9 * Math.min(1.5, size), 2 + 3.5 * Math.min(1.5, size));
     // The same gust crosses water and carries off loose leaves (airflow.ts).
     airBlast(scene, at, 7 + 9 * Math.min(1.5, size), .8 + 1.4 * Math.min(1.5, size));
     const surface = cast(at.clone().add(new THREE.Vector3(0, .1, 0)), down, 60);
     const floor = surface?.y ?? at.y - 60, groundedBlast = !!surface && at.y - floor < .8;
-    for (let i = 0; i < Math.round(12 * scale); i++) add(fire, FIRE, particle(at, 5 * size, 4 * size, .42, 1.1 * size, 3.5 * size, fireHot));
+    for (let i = 0; i < Math.round(12 * scale); i++) add(fire, FIRE, { ...particle(at, 5 * size, 4 * size, .42, 1.1 * size, 3.5 * size, fireHot), ramp: look?.fire });
+    if (style?.trick) { tricks.push({ kind: style.trick, x: at.x, y: at.y, z: at.z, age: 0, next: 0, size, look: look! }); if (tricks.length > 6) tricks.shift(); }
     for (let i = 0; i < Math.round(14 * scale); i++) {
-      const cloud = particle(at, 3.4 * size, 2.8 * size, 3.6, 1.1 * size, 1.35 * size, (i % 3 ? dust : soot).clone());
+      const cloud = particle(at, 3.4 * size, 2.8 * size, 3.6, 1.1 * size, 1.35 * size, (look?.smoke ?? [dust, soot])[i % 3 ? 0 : 1].clone());
       cloud.y += .15; cloud.lift = .65; cloud.opacity = .72; add(smoke, SMOKE, cloud);
     }
     // Low radial dust reads as an outward pressure burst, then rolls away.
@@ -342,7 +371,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
       cloud.lift = -.1; cloud.opacity = .48; add(smoke, SMOKE, cloud);
     }
     for (let i = 0; i < Math.round(22 * scale); i++) {
-      const p = particle(at, 14 * size, 9 * size, .65, (.025 + Math.random() * .025) * size, .45 * size, fireHot);
+      const p = particle(at, 14 * size, 9 * size, .65, (.025 + Math.random() * .025) * size, .45 * size, look?.sparks[i % look.sparks.length] ?? ember);
       p.floor = floor; p.vy *= i % 3 ? 1 : -.4; p.y += .15; add(sparks, SPARKS, p);
     }
     for (let i = 0; i < Math.round(14 * scale); i++) {
@@ -390,7 +419,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
   const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), position = new THREE.Vector3(), scale = new THREE.Vector3(), colour = new THREE.Color();
   const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), roll = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
   const sparkDirection = new THREE.Vector3(), upAxis = new THREE.Vector3(0, 1, 0);
-  const fireHot = new THREE.Color('#fff1c4'), fireMid = new THREE.Color('#ff8a2a'), fireCool = new THREE.Color('#3a0e00');
+  const fireHot = new THREE.Color('#fff1c4'), fireMid = new THREE.Color('#ff8a2a'), fireCool = new THREE.Color('#3a0e00'), usual = [fireHot, fireMid, fireCool];
   const ropeTop = new THREE.Vector3();
 
   function step(list: Particle[], dt: number, gravity: number, drag: number) {
@@ -592,10 +621,10 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     roperMesh.count = ropers; roperMesh.instanceMatrix.needsUpdate = true;
     ropeGeometry.setDrawRange(0, ropeLines * 2); ropeArray.needsUpdate = true; ropes.visible = ropeLines > 0;
 
-    step(fire, dt, -1.5, 2.5); step(smoke, dt, 0, 1.1); step(debris, dt, 18, .2); step(sparks, dt, 18, .3);
+    perform(dt); step(fire, dt, -1.5, 2.5); step(smoke, dt, 0, 1.1); step(debris, dt, 18, .2); step(sparks, dt, 18, .3);
     fire.forEach((p, i) => {
       const t = p.age / p.life;
-      colour.copy(t < .3 ? fireHot : fireMid).lerp(t < .3 ? fireMid : fireCool, t < .3 ? t / .3 : (t - .3) / .7);
+      const [hot, mid, cool] = p.ramp ?? usual; colour.copy(t < .3 ? hot : mid).lerp(t < .3 ? mid : cool, t < .3 ? t / .3 : (t - .3) / .7);
       fireMesh.setColorAt(i, colour);
       fireQuad.opacity.setX(i, (1 - t) * p.opacity / .85 * .9);
       roll.setFromAxisAngle(zAxis, p.spin).premultiply(quaternion);
@@ -611,17 +640,18 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     smokeMesh.count = smoke.length; smokeMesh.instanceMatrix.needsUpdate = true; smokeQuad.opacity.needsUpdate = true; if (smokeMesh.instanceColor) smokeMesh.instanceColor.needsUpdate = true;
     debris.forEach((p, i) => {
       debrisMesh.setColorAt(i, p.colour);
-      roll.setFromAxisAngle(zAxis, p.spin);
-      debrisMesh.setMatrixAt(i, matrix.compose(position.set(p.x, p.y, p.z), roll, scale.setScalar(p.size)));
+      if (p.streak) { const left = 1 - (p.age / p.life) ** 2; roll.setFromUnitVectors(upAxis, sparkDirection.set(p.vx, p.vy, p.vz).normalize()); scale.set(p.size * left, (p.grow * .8 + p.size) * left, p.size * left); }
+      else { roll.setFromAxisAngle(zAxis, p.spin); scale.setScalar(p.size); }
+      debrisMesh.setMatrixAt(i, matrix.compose(position.set(p.x, p.y, p.z), roll, scale));
     });
     debrisMesh.count = debris.length; debrisMesh.instanceMatrix.needsUpdate = true; if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
     sparks.forEach((p, i) => {
       const t = p.age / p.life;
       sparkOpacity.setX(i, 1 - t);
       roll.setFromUnitVectors(upAxis, sparkDirection.set(p.vx, p.vy, p.vz).normalize());
-      sparkMesh.setMatrixAt(i, matrix.compose(position.set(p.x, p.y, p.z), roll, scale.set(p.size, p.grow * (1 - t) + .04, p.size)));
+      sparkMesh.setMatrixAt(i, matrix.compose(position.set(p.x, p.y, p.z), roll, scale.set(p.size, p.grow * (1 - t) + .04, p.size))); sparkMesh.setColorAt(i, p.colour);
     });
-    sparkMesh.count = sparks.length; sparkMesh.instanceMatrix.needsUpdate = true; sparkOpacity.needsUpdate = true;
+    sparkMesh.count = sparks.length; sparkMesh.instanceMatrix.needsUpdate = true; if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true; sparkOpacity.needsUpdate = true;
     for (let i = craters.length - 1; i >= 0; i--) if ((craters[i].age += dt) > CRATER_LIFE) craters.splice(i, 1);
     craters.forEach((c, i) => {
       craterQuad.opacity.setX(i, Math.min(1, (CRATER_LIFE - c.age) / 10) * .85);
@@ -687,7 +717,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     for (const mode of ['land', 'air', 'sea'] as const) vehicle(mode, '');
   }
   function reset() {
-    fire.length = smoke.length = debris.length = sparks.length = craters.length = emitters.length = rotors.length = bodies.length = 0; landings.clear(); seenRaiders.clear(); seenTransports.clear(); flash.intensity = 0; freshFlash = false;
+    fire.length = smoke.length = debris.length = sparks.length = tricks.length = craters.length = emitters.length = rotors.length = bodies.length = 0; landings.clear(); seenRaiders.clear(); seenTransports.clear(); flash.intensity = 0; freshFlash = false;
     for (const mesh of [fireMesh, smokeMesh, debrisMesh, sparkMesh, craterMesh]) mesh.count = 0;
     for (const mode of ['land', 'air', 'sea'] as const) for (const v of fleet[mode]) { v.owner = ''; v.model.visible = false; }
     for (const list of Object.values(props)) for (const p of list) { p.owner = ''; p.model.visible = false; p.extra = undefined; }

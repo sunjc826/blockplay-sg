@@ -98,7 +98,7 @@ describe('explosion particles without arena events', () => {
     const { scene, visuals, step, mesh } = setup();
     for (let i = 0; i < 40; i++) visuals.blast(new THREE.Vector3(i, .15, 0));
     step(.05);
-    expect(visuals.counts).toMatchObject({ fire: 96, smoke: 256, debris: 96, sparks: 128, craters: 40 });
+    expect(visuals.counts).toMatchObject({ fire: 96, smoke: 256, debris: 176, sparks: 128, craters: 40 });
     visuals.reset();
     for (const layer of ['fire', 'smoke', 'debris', 'sparks', 'craters']) expect(mesh(`combat-${layer}`).count).toBe(0);
     visuals.dispose(); expect(scene.getObjectByName('combat-events')).toBeUndefined();

@@ -31,9 +31,11 @@ export interface ArmoryProfile { carry: CarrySlots; version: 1; xp: number; vehi
   /** Whether the Encik's tone follows your rank, or stays the way he greets a recruit. */
   encikTone: EncikTone;
   /** The head-mounted night-vision or thermal device worn, by catalog id. */
-  vision: string; mobilityAid: string }
-export const STORAGE_KEY = 'blockplay.armory.v1';
-export function createProfile(): ArmoryProfile { return { carry: { main: 0, extra: null }, version: 1, xp: 0, vehicleSkins: { car: 'paint-issued', helicopter: 'paint-issued' }, credits: 1600, tokens: 300, owned: [...issuedItems], rentalClock: 'playtime', rentals: {}, guns: DEFAULT_VARIANTS.map(variant => ({ variant, skin: 'skin-issued', attachments: {} })), rig: 'rig-ilbv', plate: 'plate-none', rewarded: [], exercises: 0, consumables: {}, utilityChoices: {}, stowedSupplies: [], quickItem: '', rankSet: DEFAULT_RANK_SET, encikTone: DEFAULT_ENCIK_TONE, vision: 'vision-none', mobilityAid: STANDARD_WEBBING }; }
+  vision: string; mobilityAid: string;
+  /** What the frag, smoke and stun are dressed as, by catalog id. */
+  grenadeSkin: string }
+export const STORAGE_KEY = 'blockplay.armory.v1', ISSUED_GRENADES = 'throwable-issued';
+export function createProfile(): ArmoryProfile { return { carry: { main: 0, extra: null }, version: 1, xp: 0, vehicleSkins: { car: 'paint-issued', helicopter: 'paint-issued' }, grenadeSkin: ISSUED_GRENADES, credits: 1600, tokens: 300, owned: [...issuedItems], rentalClock: 'playtime', rentals: {}, guns: DEFAULT_VARIANTS.map(variant => ({ variant, skin: 'skin-issued', attachments: {} })), rig: 'rig-ilbv', plate: 'plate-none', rewarded: [], exercises: 0, consumables: {}, utilityChoices: {}, stowedSupplies: [], quickItem: '', rankSet: DEFAULT_RANK_SET, encikTone: DEFAULT_ENCIK_TONE, vision: 'vision-none', mobilityAid: STANDARD_WEBBING }; }
 export const MAX_PROFILE_BALANCE = 1_000_000;
 const finiteBalance = (n: unknown, fallback: number) => typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(MAX_PROFILE_BALANCE, Math.floor(n))) : fallback;
 export function withStartingValues(profile: ArmoryProfile, level: number, credits: number, tokens: number): ArmoryProfile {
@@ -56,7 +58,7 @@ export function restoreFieldProfile(value: ArmoryProfile, options: { deferRental
     if (item?.category === 'weapon' && item.family === i && available(item.id)) result.guns[i].variant = item.id;
     if (itemById(gun.skin)?.category === 'skin' && available(gun.skin)) result.guns[i].skin = gun.skin;
   }
-  for (const category of ['rig', 'plate', 'vision', 'mobilityAid'] as const) if (itemById(value[category])?.category === category && available(value[category])) result[category] = value[category];
+  for (const category of ['rig', 'plate', 'vision', 'mobilityAid', 'grenadeSkin'] as const) if (itemById(value[category])?.category === category && available(value[category])) result[category] = value[category];
   for (const kind of ['car', 'helicopter'] as const) if (itemById(value.vehicleSkins[kind])?.category === 'vehicleSkin' && available(value.vehicleSkins[kind])) result.vehicleSkins[kind] = value.vehicleSkins[kind];
   result.carry = restoreCarrySlots(value.carry, options.deferRentalExpiry ? [...result.owned, ...Object.keys(result.rentals)] : result.owned, result.rentals, result.guns);
   return result;
@@ -96,6 +98,7 @@ export function restoreProfile(raw: string | null, now = Date.now()): ArmoryProf
     if (valid(value.plate, 'plate')) base.plate = value.plate;
     if (valid(value.mobilityAid, 'mobilityAid')) base.mobilityAid = value.mobilityAid;
     if (valid(value.vision, 'vision')) base.vision = value.vision;
+    if (valid(value.grenadeSkin, 'grenadeSkin')) base.grenadeSkin = value.grenadeSkin;
     base.rewarded = Array.isArray(value.rewarded) ? value.rewarded.filter((id: unknown) => typeof id === 'string').slice(-100) : [];
     base.exercises = finiteBalance(value.exercises, 0);
     if (value.consumables && typeof value.consumables === 'object') for (const [id, held] of Object.entries(value.consumables)) {
@@ -161,6 +164,7 @@ export function expireRentals(profile: ArmoryProfile): ArmoryProfile {
     plate: lost(profile.plate) ? 'plate-none' : profile.plate,
     mobilityAid: lost(profile.mobilityAid) ? STANDARD_WEBBING : profile.mobilityAid,
     vision: lost(profile.vision) ? 'vision-none' : profile.vision,
+    grenadeSkin: lost(profile.grenadeSkin) ? ISSUED_GRENADES : profile.grenadeSkin,
     vehicleSkins: Object.fromEntries(Object.entries(profile.vehicleSkins).map(([kind, id]) => [kind, lost(id) ? 'paint-issued' : id])) as ArmoryProfile['vehicleSkins'],
   };
 }
@@ -253,7 +257,7 @@ export function equip(profile: ArmoryProfile, id: string, family: number, vehicl
   }
   if (!item || !hasItemAccess(profile, id) || !validWeaponIndex(family)) return profile;
   if (item.category === 'vehicleSkin') return { ...profile, vehicleSkins: { ...profile.vehicleSkins, [vehicle]: id } };
-  if (item.category === 'rig' || item.category === 'plate' || item.category === 'vision' || item.category === 'mobilityAid') return { ...profile, [item.category]: id };
+  if (item.category === 'rig' || item.category === 'plate' || item.category === 'vision' || item.category === 'mobilityAid' || item.category === 'grenadeSkin') return { ...profile, [item.category]: id };
   if (item.category === 'weapon' && item.family !== family) return profile;
   const gun: GunEquipment = { ...profile.guns[family], attachments: {} };
   if (item.category === 'weapon') gun.variant = id;
@@ -276,7 +280,7 @@ export function isEquipped(profile: ArmoryProfile, item: ShopItem, family: numbe
   const gun = profile.guns[family];
   if (item.category === 'weapon' && !hasItemAccess(profile, item.id)) return false;
   if (item.category === 'consumable') return isSupplyCarried(profile, item.id);
-  return item.category === 'vehicleSkin' ? profile.vehicleSkins[vehicle] === item.id : item.category === 'rig' ? profile.rig === item.id : item.category === 'plate' ? profile.plate === item.id : item.category === 'mobilityAid' ? profile.mobilityAid === item.id : item.category === 'vision' ? profile.vision === item.id : item.category === 'weapon' ? gun.variant === item.id && carriedFamilies(profile).includes(family) : item.category === 'skin' ? gun.skin === item.id :
+  return item.category === 'vehicleSkin' ? profile.vehicleSkins[vehicle] === item.id : item.category === 'rig' ? profile.rig === item.id : item.category === 'plate' ? profile.plate === item.id : item.category === 'mobilityAid' ? profile.mobilityAid === item.id : item.category === 'vision' ? profile.vision === item.id : item.category === 'grenadeSkin' ? profile.grenadeSkin === item.id : item.category === 'weapon' ? gun.variant === item.id && carriedFamilies(profile).includes(family) : item.category === 'skin' ? gun.skin === item.id :
     false;
 }
 /** Fixed trait precedence: platform, variant build, then variant fittings. */
@@ -337,7 +341,7 @@ export const aimSpeedScale = (mobility: number) => Math.max(.3, 1 - carriedWeigh
 export interface WornVision { id: string; name: string; spec: VisionSpec }
 /** `mobility` is armor bulk only; equipmentMovement resolves final player motion.
  * `armorWeightKg` is everything worn: rig, inserts and a head-mounted device. */
-export interface ResolvedLoadout { mobilityAid?: string; vision?: WornVision;
+export interface ResolvedLoadout { mobilityAid?: string; vision?: WornVision; grenadeSkin?: string;
   /** Active-play balances for worn gear, finishes and the extra main slot. */
   equipmentRentals?: Record<string, number>;
   /** Catalog identities used by the worn first person equipment. */
@@ -369,9 +373,9 @@ export function resolveLoadout(profile: ArmoryProfile, options: { deferRentalExp
     && !(profile.stowedSupplies ?? []).includes(item.id)
     && (hasItemAccess(profile, item.id) || options.deferRentalExpiry && profile.rentals[item.id] === 0)).map(item => [item.id, 1]));
   const quickItem = supplies[profile.quickItem] ? itemById(profile.quickItem) : undefined;
-  const equippedIds = new Set([...Object.keys(supplies), profile.rig, profile.plate, profile.vision, profile.mobilityAid, ...profile.guns.map(gun => gun.skin), ...Object.values(profile.vehicleSkins), EXTRA_SLOT_ID]);
+  const equippedIds = new Set([...Object.keys(supplies), profile.rig, profile.plate, profile.vision, profile.mobilityAid, profile.grenadeSkin, ...profile.guns.map(gun => gun.skin), ...Object.values(profile.vehicleSkins), EXTRA_SLOT_ID]);
   const equipmentRentals = Object.fromEntries(Object.entries(profile.rentals).filter(([id]) => equippedIds.has(id) && !profile.owned.includes(id)));
-  return { equipmentRentals, utilityChoices: { ...ISSUED_UTILITIES, ...profile.utilityChoices }, mobilityAid: profile.mobilityAid ?? STANDARD_WEBBING, rigId: rig.id, plateId: plate.id, vision, weapons, carriedFamilies: carriedFamilies(options.deferRentalExpiry ? { ...profile, owned: [...profile.owned, ...Object.keys(profile.rentals)] } : profile), armorWeightKg: (rig.weightKg ?? 0) + (plate.weightKg ?? 0) + (visionItem?.weightKg ?? 0), suppliesWeightKg: beltWeightKg(supplies, supplyWeightKg), supplies, stowedSupplies: [...(profile.stowedSupplies ?? [])], vehicleSkins: { ...profile.vehicleSkins }, quickItem, quickCount: supplies[profile.quickItem] || 0, armor: plate.protection || 0, absorption: plate.absorption || 0, insert: insertTraits(plate), mobility: (rig.mobility || 1) * (plate.mobility || 1), rigName: rig.name, plateName: plate.name };
+  return { equipmentRentals, utilityChoices: { ...ISSUED_UTILITIES, ...profile.utilityChoices }, mobilityAid: profile.mobilityAid ?? STANDARD_WEBBING, grenadeSkin: profile.grenadeSkin, rigId: rig.id, plateId: plate.id, vision, weapons, carriedFamilies: carriedFamilies(options.deferRentalExpiry ? { ...profile, owned: [...profile.owned, ...Object.keys(profile.rentals)] } : profile), armorWeightKg: (rig.weightKg ?? 0) + (plate.weightKg ?? 0) + (visionItem?.weightKg ?? 0), suppliesWeightKg: beltWeightKg(supplies, supplyWeightKg), supplies, stowedSupplies: [...(profile.stowedSupplies ?? [])], vehicleSkins: { ...profile.vehicleSkins }, quickItem, quickCount: supplies[profile.quickItem] || 0, armor: plate.protection || 0, absorption: plate.absorption || 0, insert: insertTraits(plate), mobility: (rig.mobility || 1) * (plate.mobility || 1), rigName: rig.name, plateName: plate.name };
 }
 /** Tick the session's independent lease balances; menus and pauses never call this. */
 export function tickLoadoutRentals(equipment: ResolvedLoadout, elapsedMs: number): ResolvedLoadout {
@@ -411,6 +415,7 @@ export function expireLoadoutRentals(equipment: ResolvedLoadout): ResolvedLoadou
     ...(plateExpired ? { plateId: issued.plateId, plateName: issued.plateName, armor: issued.armor, absorption: issued.absorption, insert: issued.insert } : {}),
     ...(equipment.mobilityAid && expired.includes(equipment.mobilityAid) ? { mobilityAid: STANDARD_WEBBING } : {}),
     ...(visionExpired ? { vision: undefined } : {}),
+    ...(equipment.grenadeSkin && expired.includes(equipment.grenadeSkin) ? { grenadeSkin: ISSUED_GRENADES } : {}),
     armorWeightKg: (rig.weightKg ?? 0) + (plate.weightKg ?? 0) + (itemById(vision?.id ?? '')?.weightKg ?? 0),
     mobility: (rig.mobility || 1) * (plate.mobility || 1),
     carriedFamilies: withWeaponModes([main, ...(extra !== undefined && !expired.includes(EXTRA_SLOT_ID) ? [extra] : []), SIDEARM_FAMILY]),
@@ -457,6 +462,6 @@ export function claimReward(profile: ArmoryProfile, result: ExerciseReward): Arm
   return { ...profile, xp: Math.min(MAX_PROFILE_BALANCE, profile.xp + completionXp(result)), credits: Math.min(MAX_PROFILE_BALANCE, profile.credits + rewardAmount(result)), rewarded: [...profile.rewarded, result.id].slice(-100), exercises: profile.exercises + 1 };
 }
 export const SHOP_CATEGORIES = [
-  { id: 'weapon', label: 'Weapons' }, { id: 'skin', label: 'Skins' }, { id: 'armor', label: 'Armor' }, { id: 'vision', label: 'Vision' }, { id: 'mobilityAid', label: 'Mobility' }, { id: 'food', label: 'Food' }, { id: 'utility', label: 'Utilities' }, { id: 'vehicleSkin', label: 'Vehicles' },
+  { id: 'weapon', label: 'Weapons' }, { id: 'skin', label: 'Skins' }, { id: 'armor', label: 'Armor' }, { id: 'vision', label: 'Vision' }, { id: 'mobilityAid', label: 'Mobility' }, { id: 'food', label: 'Food' }, { id: 'utility', label: 'Utilities' }, { id: 'grenadeSkin', label: 'Grenade skins' }, { id: 'vehicleSkin', label: 'Vehicles' },
 ] as const;
 export const catalogSize = ARMORY_CATALOG.length;

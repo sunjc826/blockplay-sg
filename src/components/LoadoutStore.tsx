@@ -35,19 +35,19 @@ import './loadout-store.css';
 type Tour = { onComplete: () => void; onExit: () => void };
 /** One action, rendered in the page and again in the sticky footer. */
 type ItemAction = { label: ReactNode; run: () => void; disabled?: boolean; pressed?: boolean; attrs: Record<string, true> };
-const icons = { main: Crosshair, extra: Layers2, sidearm: Crosshair, rig: Backpack, plate: Shield, vision: Eye, mobilityAid: Layers2, supplies: Package, skin: Palette, vehicleSkin: Palette };
+const icons = { main: Crosshair, extra: Layers2, sidearm: Crosshair, rig: Backpack, plate: Shield, vision: Eye, mobilityAid: Layers2, supplies: Package, skin: Palette, grenadeSkin: Palette, vehicleSkin: Palette };
 // Slots and the locker share one grouping so a player sees the same four shelves everywhere.
 const slotGroups: { label: string; slots: readonly LoadoutSlot[] }[] = [
   { label: 'Weapons', slots: ['main', 'extra', 'sidearm'] },
   { label: 'Protection & equipment', slots: ['rig', 'plate', 'vision', 'mobilityAid'] },
   { label: 'Supplies', slots: ['supplies'] },
-  { label: 'Cosmetics', slots: ['skin', 'vehicleSkin'] },
+  { label: 'Cosmetics', slots: ['skin', 'grenadeSkin', 'vehicleSkin'] },
 ];
 const lockerGroups: { label: string; fits: (item: ShopItem) => boolean }[] = [
   { label: 'Weapons', fits: i => i.category === 'weapon' || i.category === 'loadout' },
   { label: 'Protection & equipment', fits: i => i.category === 'rig' || i.category === 'plate' || i.category === 'mobilityAid' || i.category === 'vision' },
   { label: 'Supplies', fits: i => i.category === 'consumable' },
-  { label: 'Cosmetics', fits: i => i.category === 'skin' || i.category === 'vehicleSkin' },
+  { label: 'Cosmetics', fits: i => i.category === 'skin' || i.category === 'grenadeSkin' || i.category === 'vehicleSkin' },
 ];
 const supplyTypes = [['all', 'All supplies'], ['medical', 'Recovery'], ['field-utility', 'Field utilities'], ['grenade', 'Grenades'], ['food', 'Food']] as const;
 const vehicles = [{ id: 'car', name: 'Utility 01 · 4×4' }, { id: 'helicopter', name: 'Falcon 01 · Helicopter' }] as const;
@@ -318,7 +318,7 @@ function Locker({ profile, heading, onOpen }: { profile: ArmoryProfile; heading:
     if (i.category === 'weapon') return loadout.carriedFamilies.includes(i.family!) && profile.guns[i.family!].variant === i.id ? i.family === carry.main ? 'Main weapon' : i.family === carry.extra ? 'Extra main' : i.family === SIDEARM_FAMILY ? 'Sidearm' : null : null;
     if (i.category === 'skin') { const on = carriedSkin(i.id); return on.length ? `On ${on.map(f => FPS_WEAPONS[f].name).join(', ')}` : null; }
     if (i.category === 'vehicleSkin') { const on = vehiclesWearing(i.id); return on.length ? `On ${on.map(v => vehicleNames[v]).join(', ')}` : null; }
-    if (i.category === 'rig' || i.category === 'plate' || i.category === 'mobilityAid' || i.category === 'vision') return profile[i.category] === i.id ? slotLabel(i.category) : null;
+    if (i.category === 'rig' || i.category === 'plate' || i.category === 'mobilityAid' || i.category === 'vision' || i.category === 'grenadeSkin') return profile[i.category] === i.id ? slotLabel(i.category) : null;
     return null;
   };
   const note = (i: ShopItem, worn: string | null) => worn ?? (i.category === 'weapon' ? FPS_WEAPONS[i.family!].name : i.category === 'consumable' ? utilityRechargeLabel(i.id) : i.category === 'loadout' ? 'Second main weapon' : i.category === 'skin' ? 'Weapon skin' : i.category === 'vehicleSkin' ? 'Vehicle skin' : slotLabel(i.category as LoadoutSlot));
@@ -356,5 +356,6 @@ function LoadoutSpecifications({ item, profile, target }: { item: ShopItem; prof
     {item.category === 'vision' && <VisionDeviceDetails item={item} />}
     {item.category === 'vehicleSkin' && <VehicleFinishDetails vehicle={target.vehicle} />}
     {item.category === 'skin' && <p>Cosmetic finish only. Performance stays unchanged.</p>}
+    {item.category === 'grenadeSkin' && <p>Changes how your frag, smoke and stun grenades look. How they fly, when they go off and what they do stay the same, and everyone in the match sees them.</p>}
   </div></section>;
 }

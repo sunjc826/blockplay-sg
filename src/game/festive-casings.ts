@@ -5,12 +5,12 @@ import type { CaseShape } from './fps-effect-styles';
  * What some skins throw from the ejection port in place of brass. It flies, bounces and rings as the case it stands in
  * for (fps-casings): only the model differs. Colours are on the vertices, so each is one material and one draw.
  */
-const paint = (geometry: THREE.BufferGeometry, at: (x: number, y: number, z: number, face: number) => string) => {
+export const paint = (geometry: THREE.BufferGeometry, at: (x: number, y: number, z: number, face: number) => string) => {
   const g = geometry.index ? geometry.toNonIndexed() : geometry, p = g.getAttribute('position'), out = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i += 3) { const mid = (get: (n: number) => number) => (get(i) + get(i + 1) + get(i + 2)) / 3; c.set(at(mid(n => p.getX(n)), mid(n => p.getY(n)), mid(n => p.getZ(n)), i / 3)); for (let k = 0; k < 3; k++) out.set([c.r, c.g, c.b], (i + k) * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(out, 3)); g.deleteAttribute('uv'); return g;
 };
-const join = (parts: THREE.BufferGeometry[]) => {
+export const join = (parts: THREE.BufferGeometry[]) => {
   const out = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'color']) { const all = parts.flatMap(p => Array.from(p.getAttribute(name).array)); out.setAttribute(name, new THREE.Float32BufferAttribute(all, 3)); }
   parts.forEach(p => p.dispose()); return out;
