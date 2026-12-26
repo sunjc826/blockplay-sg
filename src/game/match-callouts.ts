@@ -1,5 +1,5 @@
 /**
- * Encik as match announcer for Team Deathmatch, Free-for-all and Hardpoint,
+ * Encik as match announcer for Team Deathmatch, Free-for-all, Hardpoint and Stock take,
  * including killstreaks. He speaks to the whole section here, so the lines are
  * gruff but never aimed at the player, and they read the same at every rank
  * register (the personal kill/death/respawn calls still follow the register).
@@ -19,7 +19,7 @@ export type MatchMode = 'tdm' | 'ffa' | 'hardpoint' | 'stock-take';
 
 const PRIORITY: Partial<Record<MatchCallEvent, number>> = {
   'win': 10, 'loss': 10, 'draw': 10, 'ffa-win': 10, 'ffa-podium': 10, 'ffa-loss': 10,
-  'tdm-start': 8, 'ffa-start': 8, 'hp-start': 8, 'streak-enemy-strike': 8, 'streak-enemy-hunter': 8,
+  'tdm-start': 8, 'ffa-start': 8, 'hp-start': 8, 'stock-start': 8, 'streak-enemy-strike': 8, 'streak-enemy-hunter': 8,
   'overtime': 9, 'commander-inbound': 8,
   'hp-lost': 7, 'near-loss': 7,
   'hp-online': 6, 'one-minute': 6, 'near-win': 6, 'hp-next-market': 6, 'hp-next-east': 6, 'hp-next-south': 6,
@@ -39,8 +39,8 @@ export function matchMode(snapshot: Pick<ArenaSnapshot, 'hardpoint' | 'teamDeath
   if (!snapshot) return null;
   return snapshot.hardpoint ? 'hardpoint' : snapshot.teamDeathmatch ? 'tdm' : snapshot.stockTake ? 'stock-take' : snapshot.streaks ? 'ffa' : null;
 }
-/** Stock take has no opening line of its own yet, so Encik opens it as he does any other day. */
-export const matchStartEvent = (mode: MatchMode): MatchCallEvent | null => mode === 'tdm' ? 'tdm-start' : mode === 'ffa' ? 'ffa-start' : mode === 'hardpoint' ? 'hp-start' : null;
+const START: Record<MatchMode, MatchCallEvent> = { tdm: 'tdm-start', ffa: 'ffa-start', hardpoint: 'hp-start', 'stock-take': 'stock-start' };
+export const matchStartEvent = (mode: MatchMode): MatchCallEvent => START[mode];
 
 const MATCH_DURATION: Record<MatchMode, number> = { tdm: TDM_RULES.duration, ffa: ARENA_DURATION, hardpoint: HARDPOINT_RULES.duration, 'stock-take': STOCK_RULES.duration };
 const MATCH_LIMIT: Record<MatchMode, number> = { tdm: TDM_RULES.scoreLimit, ffa: ARENA_KILL_LIMIT, hardpoint: HARDPOINT_RULES.scoreLimit, 'stock-take': STOCK_RULES.scoreLimit };

@@ -8,6 +8,7 @@ export const MATCH_LINES = {
   'tdm-start': ['Team deathmatch! Thirty kills or five minutes. Move as one section, ah.', 'Two teams, thirty kills. Stick together lah, don’t anyhow run off!', 'Team deathmatch, start already! Watch your buddy, watch your sector.'],
   'ffa-start': ['Free-for-all! Everybody is enemy. Fifteen kills wins.', 'No buddy system today. Every man for himself. Go!', 'Free-for-all, start! Trust nobody, check every corner.'],
   'hp-start': ['Hardpoint! Hold the zone, earn the points. Move!', 'Hardpoint, start! Points only come from standing on the objective.', 'Objective is live! Get on the hardpoint and stay there!'],
+  'stock-start': ['Stock take! Audit tomorrow and our store is short. Go and borrow from theirs!', 'Stock take, start! Take their stores, guard ours, and don’t ask me who signed.', 'Audit tomorrow, ah! Whatever they have, bring back here. Quietly!'],
   'team-lead': ['We got the lead! Don’t relax now.', 'Our side in front! Keep the pressure.', 'We’re ahead! Steady, don’t give it back.'],
   'team-behind': ['Enemy took the lead! Wake up, section!', 'We’re behind! Regroup and push back.', 'They’re ahead now. Tighten up, move together!'],
   'ffa-lead': ['You’re in front! Now everybody coming for you.', 'Top of the board! Watch your back.', 'You got the lead! Don’t get greedy.'],

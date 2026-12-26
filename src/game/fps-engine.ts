@@ -1703,8 +1703,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function radioCall(event: EncikEvent) {
     if (disposed || conditions.deafened || !['playing', 'complete', 'defeated'].includes(hud.phase)) return;
     const mode = event === 'start' && options.arena ? matchMode(hud.arena) : null;
-    const opening = mode && matchStartEvent(mode);
-    if (opening) { matchCall(opening); return; }
+    if (mode) { matchCall(matchStartEvent(mode)); return; }
     const line = encik.emit(event, performance.now() / 1000); if (!line) return;
     hud.encikCallout = line;
     comms.add('radio', pilotEnabled ? 'Encik · AI' : 'Encik', line.text);

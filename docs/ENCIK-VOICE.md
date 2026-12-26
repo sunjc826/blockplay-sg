@@ -48,10 +48,10 @@ Registers overlay rather than replace: one declares only the events whose
 wording changes and the rest fall through to the register below, so a new one
 is as small as the joke needs.
 
-## Match announcer (TDM, FFA, Hardpoint, killstreaks)
+## Match announcer (TDM, FFA, Hardpoint, Stock take, killstreaks)
 
 In shared matches Encik also calls the match itself. `src/game/match-callout-lines.ts`
-holds **113 recorded lines** over 45 events: a start line per mode, lead taken/lost
+holds **116 recorded lines** over 46 events: a start line per mode, lead taken/lost
 (team or personal), one minute left, overtime, Black Kite's commander on his way (the first time only), nearly at the limit (yours or theirs), the result
 (win/loss/draw, or FFA first/top three/out), Hardpoint preview per site, rotation,
 capture, contest and loss, and for each of the six streaks: earned, deployed by you,
@@ -92,6 +92,9 @@ They decode and are not silent, but have not been confirmed by ear. They hold fo
 Two lines for Black Kite's commander were added on **2026-12-26**; the owner listened and approved both. A third was recorded and
 dropped (203 characters in all; the account went from 83 to 159 of 45,007). They do not mention smoke, since he walks in where there
 is a roof.
+
+Three opening lines for Stock take were added on **2026-12-27** (220 characters; the account read 574 of 45,007 before and after).
+They quote no score, since a large arena plays to a higher one. They have not been confirmed by ear.
 
 ## Game playback
 

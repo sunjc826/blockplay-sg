@@ -3,7 +3,7 @@ import { ARENA_DURATION, ARENA_KILL_LIMIT, type ArenaActor, type ArenaSnapshot }
 import { OVERTIME, TDM_RULES } from './arena-match';
 import { HARDPOINT_RULES, SMITH_CONTROL_SITES, type HardpointSnapshot } from './hardpoint';
 import { STREAKS, type StreakEffect, type StreakId } from './match-streaks';
-import { createMatchAnnouncer, createMatchCallQueue, MATCH_LINES, matchCallPriority, matchMode, matchResultEvent, type MatchCallEvent } from './match-callouts';
+import { createMatchAnnouncer, createMatchCallQueue, MATCH_LINES, matchCallPriority, matchMode, matchResultEvent, matchStartEvent, type MatchCallEvent } from './match-callouts';
 import { createEncikRadio } from './fps-callouts';
 
 const actor = (id: string, extra: Partial<ArenaActor> = {}) => ({ id, name: id, kills: 0, deaths: 0, alive: true, ...extra }) as ArenaActor;
@@ -36,6 +36,7 @@ describe('match announcer lines', () => {
     expect([TDM_RULES.scoreLimit, TDM_RULES.duration, ARENA_KILL_LIMIT, STREAKS.strike.seconds]).toEqual([30, 300, 15, 3]);
     expect(MATCH_LINES['tdm-start'][0]).toContain('Thirty kills or five minutes');
     expect(MATCH_LINES['ffa-start'][0]).toContain('Fifteen kills');
+    for (const [mode, called] of [['tdm', 'Team deathmatch'], ['ffa', 'Free-for-all'], ['hardpoint', 'Hardpoint'], ['stock-take', 'Stock take']] as const) expect(MATCH_LINES[matchStartEvent(mode)][0]).toContain(called);
     expect(MATCH_LINES.overtime.join(' ')).toContain('one more minute'); expect(OVERTIME.seconds).toBe(60);
     for (const site of SMITH_CONTROL_SITES) expect(MATCH_LINES[`hp-next-${site.id}` as MatchCallEvent].join(' ')).toContain(site.name.replace(/^./, c => c.toUpperCase()));
     const all = Object.values(MATCH_LINES).flat();

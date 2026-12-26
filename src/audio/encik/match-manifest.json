@@ -536,6 +536,33 @@
       "sha256": "3106b7b90348e946bf43460df8c0e4adfb78ef46ee91d9137b4b047e4015414e"
     },
     {
+      "id": "match-stock-start-1-60f9a491",
+      "event": "stock-start",
+      "index": 0,
+      "text": "Stock take! Audit tomorrow and our store is short. Go and borrow from theirs!",
+      "file": "match-stock-start-1-60f9a491-3092c4b2d8.mp3",
+      "bytes": 86978,
+      "sha256": "3092c4b2d8de4dfc8b0bb755d60557c0017607f2a966c766cc76e148b7da34c5"
+    },
+    {
+      "id": "match-stock-start-2-f64dff55",
+      "event": "stock-start",
+      "index": 1,
+      "text": "Stock take, start! Take their stores, guard ours, and don’t ask me who signed.",
+      "file": "match-stock-start-2-f64dff55-55176701fb.mp3",
+      "bytes": 102025,
+      "sha256": "55176701fba5141e80f43a7cb1fc3911fe5b09508f716c63e47aafa1575f8516"
+    },
+    {
+      "id": "match-stock-start-3-6c13e582",
+      "event": "stock-start",
+      "index": 2,
+      "text": "Audit tomorrow, ah! Whatever they have, bring back here. Quietly!",
+      "file": "match-stock-start-3-6c13e582-f2a9382212.mp3",
+      "bytes": 89486,
+      "sha256": "f2a9382212772c5267ee57378c2cb6bbee27415ae4222defc81614cf2228eb74"
+    },
+    {
       "id": "match-streak-destroyed-1-19d6b8c2",
       "event": "streak-destroyed",
       "index": 0,
