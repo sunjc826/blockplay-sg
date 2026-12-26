@@ -64,6 +64,20 @@ const SHAPES: Record<CaseShape, () => THREE.BufferGeometry> = {
   lamp() {
     const bowl = new THREE.LatheGeometry([[0, -.42], [.3, -.42], [.36, -.2], [.4, .06], [.26, .2], [.1, .24], [.08, .42], [0, .42]].map(([x, y]) => new THREE.Vector2(x, y)), 12); return paint(bowl, (_x, y) => y > .3 ? '#3a2a1c' : y > .1 ? '#f0b85a' : '#c47a30');
   },
+  // A spent rocket: a striped tube with its nose still on.
+  rocket() {
+    return join([paint(new THREE.CylinderGeometry(.3, .3, .7, 10, 5), (_x, y) => Math.abs(y) > .349 ? '#3a3038' : Math.floor((y + .35) / .14) % 2 ? '#ffd06a' : '#d8262c'), paint(new THREE.ConeGeometry(.36, .36, 10).translate(0, .52, 0), () => '#22306a')]);
+  },
+  // A chip of glazed tile.
+  tile() { return paint(new THREE.BoxGeometry(.8, .26, .8, 2, 1, 2), (x, y, z) => y < .129 ? '#cdbfa4' : x * z > 0 ? '#e0601e' : '#2f8a92'); },
+  // An orchid bud on a bit of stem.
+  bud() {
+    return join([paint(new THREE.SphereGeometry(.34, 10, 8).scale(1, 1.35, 1).translate(0, .14, 0), (_x, y) => y > .34 ? '#f0bdea' : y > .06 ? '#cf74c8' : '#8a2f82'), paint(new THREE.CylinderGeometry(.09, .07, .42, 6).translate(0, -.42, 0), () => '#3f8a4a')]);
+  },
+  // A wooden clothes peg.
+  peg() {
+    return join([...[-1, 1].map(side => paint(new THREE.BoxGeometry(.2, 1.1, .3).rotateZ(side * .1).translate(side * .17, 0, 0), (_x, y) => y > .3 ? '#d9a86a' : '#e8c08a')), paint(new THREE.CylinderGeometry(.15, .15, .36, 8).rotateX(Math.PI / 2).translate(0, .1, 0), () => '#9aa0a8')]);
+  },
 };
 export function createFestiveCasings(shape: CaseShape, count: number) {
   const geometry = SHAPES[shape](), material = shape === 'bulb' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: 0 });

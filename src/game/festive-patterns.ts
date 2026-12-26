@@ -4,13 +4,14 @@ import * as THREE from 'three';
  * Printed patterns for weapon skins and vehicle wraps, where a palette alone gives digital camouflage. Each is one square
  * that repeats without a seam. They are looks only: nothing here, or in the items that use them, touches a stat.
  */
-export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh' | 'packet' | 'mandarin' | 'tart' | 'cracker' | 'ketupat' | 'songket' | 'lapis' | 'pelita';
+export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh' | 'packet' | 'mandarin' | 'tart' | 'cracker' | 'ketupat' | 'songket' | 'lapis' | 'pelita' | 'fireworks' | 'playground' | 'vanda' | 'flats';
 /** Metres one repeat covers on a weapon, and the finish it has. A vehicle's repeat is `VEHICLE_PATTERN_SCALE` times as large. */
 export const FESTIVE_PATTERNS: Readonly<Record<FestivePattern, { tile: number; roughness: number; metalness: number }>> = {
   knit: { tile: .13, roughness: .96, metalness: 0 }, candy: { tile: .09, roughness: .3, metalness: 0 }, wrap: { tile: .16, roughness: .34, metalness: .1 },
   lights: { tile: .15, roughness: .55, metalness: .1 }, sleigh: { tile: .16, roughness: .4, metalness: .15 },
   packet: { tile: .15, roughness: .42, metalness: .18 }, mandarin: { tile: .13, roughness: .5, metalness: 0 }, tart: { tile: .12, roughness: .7, metalness: 0 }, cracker: { tile: .11, roughness: .6, metalness: .05 },
   ketupat: { tile: .1, roughness: .62, metalness: 0 }, songket: { tile: .15, roughness: .46, metalness: .22 }, lapis: { tile: .1, roughness: .3, metalness: 0 }, pelita: { tile: .16, roughness: .55, metalness: .08 },
+  fireworks: { tile: .17, roughness: .42, metalness: .12 }, playground: { tile: .16, roughness: .34, metalness: 0 }, vanda: { tile: .13, roughness: .5, metalness: 0 }, flats: { tile: .15, roughness: .7, metalness: 0 },
 };
 export const VEHICLE_PATTERN_SCALE = 9;
 const SIZE = 512;
@@ -167,6 +168,45 @@ const PATTERNS: Record<FestivePattern, Draw> = {
         ctx.fillStyle = colors[2]; ctx.beginPath(); ctx.moveTo(-17, 22); ctx.lineTo(-20, -4); ctx.quadraticCurveTo(0, -16, 20, -4); ctx.lineTo(17, 22); ctx.fill(); ctx.fillStyle = 'rgba(255,240,190,.4)'; ctx.fillRect(-12, -2, 5, 22); ctx.fillStyle = '#4a3218'; ctx.fillRect(-4, -20, 8, 12);
         for (const [w, h, c] of [[13, 50, '#ff8a24'], [9, 38, colors[1]], [5, 22, '#fff6d8']] as const) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, -20); ctx.bezierCurveTo(-w * 1.5, -20 - h * .3, -w * .4, -20 - h * .62, 0, -20 - h); ctx.bezierCurveTo(w * .4, -20 - h * .62, w * 1.5, -20 - h * .3, 0, -20); ctx.fill(); }
       });
+    }
+  },
+  fireworks(ctx, colors, rng) {
+    // Shells opening over the bay: streaks from a bright heart, each ending in a spark.
+    const g = ctx.createLinearGradient(0, 0, 0, SIZE); g.addColorStop(0, colors[0]); g.addColorStop(.5, '#16224a'); g.addColorStop(1, colors[0]); ctx.fillStyle = g; ctx.fillRect(0, 0, SIZE, SIZE);
+    for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(210,225,255,${.15 + rng() * .4})`; ctx.fillRect(rng() * SIZE, rng() * SIZE, 2, 2); }
+    for (const [x, y, r, c] of [[130, 140, 128, 1], [392, 104, 96, 2], [330, 356, 138, 3], [80, 402, 92, 2], [486, 268, 60, 1], [216, 268, 54, 3]] as const) wrapped(ctx, x, y, () => {
+      const h = ctx.createRadialGradient(0, 0, 0, 0, 0, r); h.addColorStop(0, 'rgba(255,240,210,.55)'); h.addColorStop(.3, 'rgba(255,120,80,.16)'); h.addColorStop(1, 'rgba(255,80,60,0)'); ctx.fillStyle = h; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.lineCap = 'round';
+      for (const [ring, n] of [[1, 30], [.62, 20], [.32, 12]] as const) for (let k = 0; k < n; k++) { const a = (k + ring) / n * Math.PI * 2, q = r * ring * (.88 + .12 * Math.sin(k * 5.3)), cx = Math.cos(a), cy = Math.sin(a); ctx.strokeStyle = colors[c]; ctx.globalAlpha = .75; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(cx * q * .5, cy * q * .5); ctx.quadraticCurveTo(cx * q * .8, cy * q * .8, cx * q, cy * q + r * .05); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = '#fff6e2'; ctx.beginPath(); ctx.arc(cx * q, cy * q + r * .05, 3.4, 0, Math.PI * 2); ctx.fill(); }
+    });
+  },
+  playground(ctx, colors, rng) {
+    // The broken tiles of an old playground: small glazed squares set by hand, laid in overlapping scales.
+    const n = 32, cell = SIZE / n; ctx.fillStyle = '#5b4638'; ctx.fillRect(0, 0, SIZE, SIZE);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      // A scale hangs over the row below it, so the first round to cover a tile has it.
+      let tone = 0; for (let row = -2; row < 10; row++) { const d = Math.hypot(((x + .5 + (row & 1) * 4) % 8 + 8) % 8 - 4, y + .5 - row * 4); if (d < 5.3) { tone = d > 4.2 ? 1 : d > 2.9 ? 0 : d > 1.7 ? 2 : 3; break; } }
+      const c = new THREE.Color(colors[tone]), light = .72 + rng() * .3; c.multiplyScalar(light); ctx.fillStyle = `#${c.getHexString()}`; ctx.save(); ctx.translate((x + .5) * cell, (y + .5) * cell); ctx.rotate((rng() - .5) * .14); const w = cell * .86; ctx.fillRect(-w / 2, -w / 2, w, w); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-w / 2, -w / 2, w, w * .2); ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(-w / 2, w * .32, w, w * .18); ctx.restore();
+    }
+  },
+  vanda(ctx, colors) {
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE);
+    const petal = (a: number, long: number, wide: number, fill: string, edge: string) => { ctx.save(); ctx.rotate(a); const g = ctx.createLinearGradient(0, 0, 0, -long); g.addColorStop(0, edge); g.addColorStop(.45, fill); g.addColorStop(1, '#f3cdee'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-wide * 1.3, -long * .35, -wide, -long * .95, 0, -long); ctx.bezierCurveTo(wide, -long * .95, wide * 1.3, -long * .35, 0, 0); ctx.fill(); ctx.strokeStyle = 'rgba(150,40,140,.35)'; ctx.lineWidth = 1.6; ctx.stroke(); for (const k of [-.4, 0, .4]) { ctx.beginPath(); ctx.moveTo(0, -long * .15); ctx.quadraticCurveTo(k * wide, -long * .5, k * wide * .7, -long * .85); ctx.stroke(); } ctx.restore(); };
+    const stem = (x: number, y: number, a: number, l: number) => wrapped(ctx, x, y, () => { ctx.rotate(a); ctx.fillStyle = colors[3]; ctx.beginPath(); ctx.ellipse(0, 0, 9, l, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(-2, -l * .8, 3, l * 1.6); });
+    for (const [x, y, a, l] of [[256, 120, .6, 74], [30, 256, -.5, 80], [270, 380, -.8, 70], [440, 262, .9, 72], [150, 250, 1.3, 62], [500, 480, .3, 66]] as const) stem(x, y, a, l);
+    for (const [x, y, r, t] of [[118, 112, 104, .15], [384, 150, 92, -.4], [246, 330, 100, .5], [474, 398, 88, -.1], [44, 398, 84, -.6]] as const) wrapped(ctx, x, y, () => {
+      ctx.rotate(t); for (const a of [0, 2.2, -2.2]) petal(a, r, r * .3, '#d78fd2', colors[1]); for (const a of [1.05, -1.05]) petal(a, r * .98, r * .5, '#c76ac4', colors[1]);
+      petal(Math.PI, r * .8, r * .5, colors[2], '#6d1468'); ctx.fillStyle = '#ffa52e'; ctx.beginPath(); ctx.ellipse(0, r * .2, r * .12, r * .2, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#8d1b2a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc((i - 2) * r * .045, r * (.12 + i % 2 * .12), r * .018, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#fff6fb'; ctx.beginPath(); ctx.arc(0, 0, r * .085, 0, Math.PI * 2); ctx.fill();
+    });
+  },
+  flats(ctx, colors, rng) {
+    // A block at dusk: corridors one over another, doors and louvred windows, some lit, and washing out on its poles.
+    const floors = 4, tall = SIZE / floors, bays = 4, wide = SIZE / bays; for (let f = 0; f < floors; f++) {
+      const y = f * tall; ctx.fillStyle = '#2b323b'; ctx.fillRect(0, y, SIZE, tall); ctx.fillStyle = colors[f % 2 ? 1 : 0]; ctx.fillRect(0, y + tall * .62, SIZE, tall * .38); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, y + tall * .62, SIZE, 4); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(0, y, SIZE, 9); ctx.fillRect(0, y + tall - 4, SIZE, 4);
+      for (let b = 0; b < bays; b++) {
+        const x = b * wide, on = rng() < .6; ctx.fillStyle = '#8f8878'; ctx.fillRect(x, y + 9, 8, tall * .62 - 9); ctx.fillStyle = b % 2 ? '#7b4a2e' : '#3d5a58'; ctx.fillRect(x + 18, y + 16, 26, tall * .62 - 16); ctx.fillStyle = on ? '#e8a23c' : '#141c26'; ctx.fillRect(x + 56, y + 18, 58, 42); ctx.fillStyle = 'rgba(30,30,40,.5)'; for (let k = 1; k < 5; k++) ctx.fillRect(x + 56, y + 18 + k * 8.4, 58, 2); ctx.fillRect(x + 84, y + 18, 3, 42);
+        if ((b + f) % 2) { ctx.fillStyle = '#d9c9a0'; ctx.fillRect(x + 10, y + tall * .66, 108, 4); for (let k = 0; k < 4; k++) { ctx.fillStyle = [colors[2], '#ffffff', colors[3], '#f3c13a'][(k + b + f) % 4]; const w = 17 + rng() * 5, h = 22 + rng() * 14; ctx.fillRect(x + 15 + k * 26, y + tall * .66 + 3, w, h); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(x + 15 + k * 26 + w * .7, y + tall * .66 + 3, w * .3, h); } }
+      }
     }
   },
 };

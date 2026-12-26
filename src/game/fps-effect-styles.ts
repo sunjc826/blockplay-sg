@@ -27,7 +27,7 @@ import type { EquippedWeapon } from './armory-state';
  * multipliers, so the whole resolution is testable without a renderer.
  */
 /** Small shapes the flash throws out with its fire (festive-flash.ts, muzzle-particles.ts). */
-export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper' | 'ketupat' | 'lapis' | 'songket' | 'flame';
+export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper' | 'ketupat' | 'lapis' | 'songket' | 'flame' | 'shell' | 'mosaic' | 'vanda' | 'washing';
 export interface FlareStyle {
   /** The near-white heart of the flash, the petals around it and the cone down the bore. */
   core: string; star: string; cone: string;
@@ -40,7 +40,7 @@ export interface FlareStyle {
 export interface SparkStyle { hot: string; cold: string; streak: number }
 export interface RingStyle { surface: string; target: string }
 /** What leaves the port in place of a brass case (festive-casings.ts). */
-export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker' | 'ketupat' | 'lapis' | 'spool' | 'lamp';
+export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker' | 'ketupat' | 'lapis' | 'spool' | 'lamp' | 'rocket' | 'tile' | 'bud' | 'peg';
 export interface BrassStyle { colour: string; metalness: number; roughness: number; shape?: CaseShape }
 /** `stripe` is a second colour the streak is banded with. */
 export interface TracerStyle { colour: string; opacity: number; stripe?: string }
@@ -209,6 +209,11 @@ const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
   'skin-lapis': { flare: { shape: 'lapis', core: '#fff2f4', star: '#ffa0bc', cone: '#ff6f98', light: '#ffc4d2' }, tracer: { colour: '#ff5a8c', stripe: '#7ee08c' }, brass: { shape: 'lapis' }, rounds: { cases: ['#d8386e', '#f4ead8'], tips: ['#3fa45c', '#f0b43c'] } },
   'skin-songket': { flare: { shape: 'songket', core: '#fff6d8', star: '#ffd468', cone: '#f0b040', light: '#ffdc94' }, tracer: { colour: '#ffd060', stripe: '#1f7a5c' }, brass: { shape: 'spool' }, rounds: { cases: ['#14604a'], tips: ['#f0c85c'] } },
   'skin-pelita': { flare: { shape: 'flame', core: '#fff4d4', star: '#ffb04a', cone: '#ff8424', light: '#ffbe78' }, tracer: { colour: '#ff9a38' }, brass: { shape: 'lamp' } },
+  // National Day's.
+  'skin-flats': { flare: { shape: 'washing', core: '#fff6e4', star: '#ffc27a', cone: '#ff9a5c', light: '#ffd4a0' }, brass: { shape: 'peg' }, rounds: { cases: ['#c96a42', '#3f8a84'], tips: ['#f3ead8'] } },
+  'skin-playground': { flare: { shape: 'mosaic', core: '#fff4da', star: '#ffb04a', cone: '#ff7a34', light: '#ffc48a' }, tracer: { colour: '#ff8a3c', stripe: '#3fa8b0' }, brass: { shape: 'tile' }, rounds: { cases: ['#d8541e'], tips: ['#2f7f86', '#f2c14e'] } },
+  'skin-vanda': { flare: { shape: 'vanda', core: '#fff4fd', star: '#eaa0e6', cone: '#c968c6', light: '#efc0ec' }, tracer: { colour: '#e07ad8' }, brass: { shape: 'bud' }, rounds: { cases: ['#2f7a44'], tips: ['#c964c0'] } },
+  'skin-fireworks': { flare: { shape: 'shell', core: '#fff8ea', star: '#ff8a5a', cone: '#ff4a3c', light: '#ffc0a0' }, tracer: { colour: '#ff5a48', stripe: '#ffd878' }, brass: { shape: 'rocket' }, rounds: { cases: ['#1a2452'], tips: ['#ff5348', '#ffd06a'] } },
 };
 const registry = new Map<string, EffectStylePatch>(Object.entries(FESTIVE_SHOTS));
 /**

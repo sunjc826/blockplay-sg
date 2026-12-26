@@ -77,6 +77,28 @@ const SHAPES: Record<FlareShape, (x: number, y: number) => Paint> = {
     const v = (y + .8) / 1.62, half = v > 0 && v < 1 ? .4 * Math.sqrt(v) * (1 - v) * 2.1 : 0, edge = half ? Math.abs(x + .06 * Math.sin(y * 4)) - half : Math.hypot(x, y + (v < .5 ? .8 : -.82)), body = inside(edge, .07), heart = inside(Math.hypot(x / .55, (y + .36) / 1.3) - .3, .3);
     return over(mix(mix([255, 112, 22], [255, 196, 70], clamp(-edge * 7)), [255, 250, 226], heart), Math.max(body, Math.exp(-(Math.max(0, edge) ** 2) * 70) * .4 * clamp((1 - Math.hypot(x, y)) * 5)));
   },
+  shell(x, y) {
+    // A shell just opened: streaks from a white heart, each with a spark at its end.
+    const r = Math.hypot(x, y), step = Math.PI / 6, turn = Math.atan2(y, x), n = Math.round(turn / step), a = turn - n * step, reach = n % 2 ? .62 : .84, across = Math.abs(Math.sin(a)) * r, along = Math.cos(a) * r;
+    const streak = inside(Math.max(across - .012 - .03 * along, along - reach, .16 - along), .05), spark = inside(Math.hypot(along - reach, across) - .085, .05), heart = Math.exp(-r * r * 18);
+    return over(mix(mix([255, 70, 58], GOLD, n % 2 ? .9 : clamp(r * 1.1 - .2)), [255, 252, 240], Math.max(spark, heart)), Math.max(streak * .95, spark, heart, Math.exp(-r * r * 7) * .4 * clamp((1 - r) * 6)));
+  },
+  mosaic(x, y) {
+    // One scale of the dragon: small square tiles in rings, set by hand.
+    const cell = .23, i = Math.round(x / cell), j = Math.round(y / cell), far = Math.hypot(i, j), grout = inside(Math.max(Math.abs(x - i * cell), Math.abs(y - j * cell)) - .098, .03), tone = far < .8 ? [246, 236, 212] : far < 1.8 ? [38, 122, 130] : far < 2.9 ? [226, 88, 30] : [246, 190, 66];
+    return over(mix([92, 70, 56], tone, grout), far < 3.7 ? inside(Math.max(Math.abs(x - i * cell), Math.abs(y - j * cell)) - .13, .03) : 0);
+  },
+  vanda(x, y) {
+    // Miss Joaquim: three narrow petals behind, two broad ones, and the lip.
+    const petal = (angle: number, long: number, wide: number) => { const u = x * Math.cos(angle) - y * Math.sin(angle), v = x * Math.sin(angle) + y * Math.cos(angle); return Math.hypot(u / wide, (v - long / 2) / (long / 2)) - 1; };
+    const back = Math.min(petal(0, .88, .21), petal(2.2, .86, .21), petal(-2.2, .86, .21)), front = Math.min(petal(1.05, .9, .32), petal(-1.05, .9, .32)), lip = petal(Math.PI, .62, .24), eye = Math.hypot(x, y + .12) - .1;
+    return over(mix(mix(mix([242, 200, 238], [222, 140, 216], inside(front, .12)), [160, 34, 142], inside(lip, .12)), [255, 172, 52], inside(eye, .05)), Math.max(inside(back, .12), inside(front, .12), inside(lip, .12)));
+  },
+  washing(x, y) {
+    // A shirt off the bamboo pole, red with a white band.
+    const u = Math.abs(x), body = Math.max(u - .42, Math.abs(y + .1) - .68), sleeve = Math.max(Math.abs((u - .58) * .8 + (y - .36) * .6) - .24, Math.abs((u - .58) * -.6 + (y - .36) * .8) - .2), neck = .2 - Math.hypot(x, y - .62), shape = Math.max(Math.min(body, sleeve), neck);
+    return over(mix(mix([214, 44, 52], WHITE, inside(Math.abs(y + .12) - .12)), [120, 16, 28], clamp(1 + shape * 14) * .6), inside(shape));
+  },
   star(x, y) {
     // A tall four-pointed star, a small one turned between its points, and a ring of bulbs.
     const point = (u: number, v: number, long: number) => Math.pow(Math.abs(u), .5) + Math.pow(Math.abs(v), .5) - Math.sqrt(long);
