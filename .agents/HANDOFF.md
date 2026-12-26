@@ -23309,3 +23309,14 @@ a crown shows through the gaps there as it does to the eye.
 - The flash's pictures now have room for 32 (`PICTURES` in `muzzle-particles.ts`); twenty are used.
 - Little India's draws about 310,000 triangles, twice Geylang's Hari Raya. Not measured: frame rate with it up.
 - That is the last of the four festivals agreed on 26 December. Hari Raya's and Deepavali's dates need adding each year.
+
+## 2026-12-26: Halloween
+
+- Upper Thomson, Raffles Place, Marina Bay and Yishun in full, and the other HDB towns' void decks (`halloween-lights.ts`;
+  docs/WORLD-EVENTS.md), and four skins: Jack-o'-lantern, Old bones, Black widow and Pontianak.
+- Decorations only. The first mockup had wandering ghosts, bats and a pontianak, and the owner found them too much. Do not add moving
+  figures unless the owner asks for that round.
+- In 2027 it runs 29 October to 7 November, and Deepavali ends on the 28th outside Little India. The owner agreed to shorten Deepavali.
+- A frame took at most about 0.4 ms longer with it up, in all four districts, on this VM's virtual GPU (Metal). Not measured on Direct3D.
+- `world-events.test.ts` had a test that failed after dark, when the first fireworks add to the pool; it now runs at midday.
+- 24 of the flash's 32 pictures are used.

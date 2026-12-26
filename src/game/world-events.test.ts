@@ -36,8 +36,15 @@ describe('Singapore event calendar', () => {
     expect([shells('2027-08-01T12:00:00Z'), shells('2027-08-09T15:59:59Z'), shells('2027-08-09T16:00:00Z'), shells('2027-08-20T12:00:00Z', 'national-day'), shells('2027-12-31T12:00:00Z'), shells('2027-08-05T12:00:00Z', 'christmas')]).toEqual([true, true, false, true, true, false]);
   });
   it('has Deepavali up from five weeks before it to a fortnight after', () => {
-    expect(['2027-09-22T15:59:59Z', '2027-09-22T16:00:00Z', '2027-10-28T04:00:00Z', '2027-11-11T15:59:59Z', '2027-11-11T16:00:00Z'].map(d => seasonalCelebration(at(d)))).toEqual(['none', 'deepavali', 'deepavali', 'deepavali', 'none']);
+    expect(['2027-09-22T15:59:59Z', '2027-09-22T16:00:00Z', '2027-10-28T04:00:00Z', '2027-11-11T15:59:59Z', '2027-11-11T16:00:00Z'].map(d => seasonalCelebration(at(d), 'little-india'))).toEqual(['none', 'deepavali', 'deepavali', 'deepavali', 'none']);
     expect(seasonalCelebration(at('2028-10-20T04:00:00Z'))).toBe('none'); expect(resolveEnvironment({ ...DEFAULT_ENVIRONMENT, celebration: 'deepavali' }, at('2028-06-01'))).toMatchObject({ celebration: 'deepavali', fireworks: false });
+  });
+  it('has Halloween in the last week of October, and never on Deepavali', () => {
+    expect(['2028-10-23T15:59:59Z', '2028-10-23T16:00:00Z', '2028-11-01T15:59:59Z', '2028-11-01T16:00:00Z'].map(d => seasonalCelebration(at(d)))).toEqual(['none', 'halloween', 'halloween', 'none']);
+    // In 2027 it waits for the day after Deepavali and stays ten days. Little India keeps its own lights.
+    const days = ['2027-10-24T04:00:00Z', '2027-10-28T15:59:59Z', '2027-10-28T16:00:00Z', '2027-11-07T15:59:59Z', '2027-11-07T16:00:00Z'].map(at);
+    expect(days.map(d => seasonalCelebration(d))).toEqual(['deepavali', 'deepavali', 'halloween', 'halloween', 'none']); expect(days.map(d => seasonalCelebration(d, 'little-india'))).toEqual(Array(5).fill('deepavali'));
+    expect(resolveEnvironment(DEFAULT_ENVIRONMENT, days[2])).toMatchObject({ celebration: 'halloween', fireworks: false }); expect(resolveEnvironment(DEFAULT_ENVIRONMENT, days[2], 'little-india').celebration).toBe('deepavali');
   });
   it('uses the national flag only from July to September', () => {
     expect(['2027-06-30T15:59:59Z', '2027-06-30T16:00:00Z', '2027-09-30T15:59:59Z', '2027-09-30T16:00:00Z'].map(d => flagSeason(at(d)))).toEqual([false, true, true, false]);
@@ -86,7 +93,7 @@ describe('world atmosphere lifecycle', () => {
     const { camera, atmosphere } = setup();
     const count: THREE.Object3D[] = []; atmosphere.root.traverse(o => count.push(o));
     for (const celebration of Object.keys(CELEBRATIONS) as (keyof typeof CELEBRATIONS)[]) {
-      setEnvironmentSettings({ weather: 'squall', celebration }); atmosphere.update(.1, camera);
+      setEnvironmentSettings({ weather: 'squall', celebration }); atmosphere.update(.1, camera, at('2026-06-01T04:00:00Z')); // By day: the first shells after dark add to the pool.
       expect(atmosphere.root.userData.celebration).toBe(celebration);
       const after: THREE.Object3D[] = []; atmosphere.root.traverse(o => after.push(o)); expect(after).toEqual(count);
     }

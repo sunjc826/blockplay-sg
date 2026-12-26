@@ -4,6 +4,7 @@ import { LUNAR_LAYOUTS } from './lunar-layouts';
 import { createLunarLights } from './lunar-lights';
 import { createFireworks, FIREWORK_COLOURS, showOver } from './fireworks';
 import { createDeepavaliLights, DEEPAVALI_LAYOUTS } from './deepavali-lights';
+import { createHalloweenLights, HALLOWEEN_LAYOUTS } from './halloween-lights';
 import { createNationalLights, NATIONAL_LAYOUTS } from './national-lights';
 import { createRayaLights, RAYA_LAYOUTS } from './raya-lights';
 import { takeAllSteps } from './district-standby';
@@ -155,12 +156,13 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   bulbs.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); });
   cordGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3)); celebrationRoot.add(new THREE.LineSegments(cordGeometry, cordMaterial));
   /** A district with a light-up of its own for a celebration puts it up the first time that comes round, in place of the strings above. */
-  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district], rayaLayout = RAYA_LAYOUTS[district], nationalLayout = NATIONAL_LAYOUTS[district], deepavaliLayout = DEEPAVALI_LAYOUTS[district];
+  const district = districtOf(scene) ?? '', christmasLayout = CHRISTMAS_LAYOUTS[district], lunarLayout = LUNAR_LAYOUTS[district], rayaLayout = RAYA_LAYOUTS[district], nationalLayout = NATIONAL_LAYOUTS[district], deepavaliLayout = DEEPAVALI_LAYOUTS[district], halloweenLayout = HALLOWEEN_LAYOUTS[district];
   const ownLights: Partial<Record<CelebrationId, () => ChristmasLights>> = {
     ...(christmasLayout ? { christmas: () => createChristmasLights(scene, christmasLayout, groundHeight, obstacles) } : {}),
     ...(lunarLayout ? { 'lunar-new-year': () => createLunarLights(scene, lunarLayout, groundHeight, obstacles) } : {}),
     ...(nationalLayout ? { 'national-day': () => createNationalLights(scene, nationalLayout, groundHeight, obstacles, flagSeason(Date.now())) } : {}),
     ...(deepavaliLayout ? { deepavali: () => createDeepavaliLights(scene, deepavaliLayout, groundHeight, obstacles) } : {}),
+    ...(halloweenLayout ? { halloween: () => createHalloweenLights(scene, halloweenLayout, groundHeight, obstacles) } : {}),
     ...(rayaLayout ? { 'hari-raya': () => createRayaLights(scene, rayaLayout, groundHeight, obstacles) } : {}),
   };
   const put = new Map<CelebrationId, ChristmasLights>();
@@ -177,9 +179,9 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
   const motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let previousEvent: CelebrationId | undefined, lastCheck = -Infinity, lastNow = -Infinity;
   const courseSettings = (settings: ReturnType<typeof getEnvironmentSettings>) => tutorialDaylight ? { ...settings, timeOfDay: 'noon' as const, weather: 'sunny' as const, celebration: 'none' as const } : settings;
-  let active = resolveEnvironment(courseSettings(getEnvironmentSettings())), lastSettings = getEnvironmentSettings();
+  let active = resolveEnvironment(courseSettings(getEnvironmentSettings()), Date.now(), district), lastSettings = getEnvironmentSettings();
   // Up before the first frame, so the night lights bake its pools with their own.
-  lightUp((multiplayer ? resolveEnvironment(DEFAULT_ENVIRONMENT) : active).celebration);
+  lightUp((multiplayer ? resolveEnvironment(DEFAULT_ENVIRONMENT, Date.now(), district) : active).celebration);
   const targetColor = new THREE.Color();
   let wetness = 0, wind = 0, haze = 0, sunlight = 1, disposed = false, started = false;
   const sky = { x: 0, y: 0, z: 0 };
@@ -207,7 +209,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       waterX = NaN; // The water moves: an answer is only good within the frame.
       const settings = getEnvironmentSettings();
       if (settings !== lastSettings || now - lastCheck >= 1000 || now < lastNow) {
-        active = resolveEnvironment(multiplayer ? { ...DEFAULT_ENVIRONMENT, reducedEffects: settings.reducedEffects, shadows: settings.shadows, occlusion: settings.occlusion } : courseSettings(settings), now);
+        active = resolveEnvironment(multiplayer ? { ...DEFAULT_ENVIRONMENT, reducedEffects: settings.reducedEffects, shadows: settings.shadows, occlusion: settings.occlusion } : courseSettings(settings), now, district);
         lastCheck = now; lastSettings = settings;
       }
       lastNow = now;

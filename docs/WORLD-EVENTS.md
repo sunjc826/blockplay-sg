@@ -17,7 +17,8 @@ the legacy reconstructed panorama, or the generic Joyride scene.
 | Lunar New Year | First 15 days, dates supplied for 2025–2034 | Red/gold lights and lanterns |
 | Hari Raya Puasa | February 21–March 24, 2027; later years once announced | Green/gold lights |
 | National Day | August; fireworks to the 9th | Red/white lights, flags, and fireworks after dark |
-| Deepavali | September 23–November 11, 2027; later years once announced | Orange/purple lights |
+| Deepavali | September 23–October 28, 2027 (to November 11 in Little India); later years once announced | Orange/purple lights |
+| Halloween | October 24–November 1; October 29–November 7 in 2027, after Deepavali | Orange/violet lights, pumpkins and webs |
 
 These are game event windows, not public-holiday claims or real event schedules.
 Decorations hang around up to eight existing landmark/stamp anchors per district.
@@ -89,9 +90,22 @@ the lamps on their posts. The peacock and the kolam follow one resident's handma
 over Campbell Lane and Kerbau Road (the photographs show them only on the stalls), the lights along the district's own three arches, and
 where each thing stands. The real gateways carry figures of Krishna; those are left out, and there is no writing.
 
-It runs from five weeks before Deepavali, as the 2026 lights did, to a fortnight after. The date is in `DEEPAVALI`, from the Ministry of
+It runs from five weeks before Deepavali, as the 2026 lights did, to a fortnight after, unless Halloween follows it (below). The date is in `DEEPAVALI`, from the Ministry of
 Manpower's list: add each year once it is out. It has no fireworks. `deepavali-lights.test.ts` checks that no frame runs through anything
 and that every kolam lies on level ground.
+
+Halloween (`halloween-lights.ts`) is the one festival that need not be likely: the owner calls it the fantastical one. It is still
+decorations only, also by the owner's choice: no ghosts, and nothing that moves about. Only candles, bulbs and lit windows flicker. Four
+districts have something far too big to be there: a skeleton standing in the reservoir behind Upper Thomson, a spider's web between the
+towers at Raffles Place, tentacles out of Marina Bay, and a block in Yishun whose lit windows make a grinning face. Round them are carved
+pumpkins, strings of paper bats and pumpkin lanterns, and webs on Upper Thomson's houses, after photographs of the gates at Woodgrove.
+The other seven HDB towns have a few decorated void decks and the plain strings; everywhere else has plain orange and violet strings. An
+orange moon rises over the dressed districts at night only (`halloween-lanterns.ts`).
+
+It runs from 24 October to 1 November. If Deepavali falls in that week, as in 2027, Halloween waits until the day after it and runs for ten
+days, and Deepavali comes down everywhere but in Little India, which keeps its own lights for the full fortnight and has no Halloween.
+`seasonalCelebration` takes the district for that. `halloween-lights.test.ts` checks that no pumpkin on the ground is tall enough to hide
+behind, that strings and webs run through nothing, and that the giants stand clear of anywhere to walk.
 
 These festivals are put up with `light-up-kit.ts`, which the next ones should use too.
 

@@ -18,6 +18,7 @@ export const CELEBRATIONS = {
   'lunar-new-year': { name: 'Lunar New Year', colors: ['#ff5345', '#ffd36b'], fireworks: false },
   'hari-raya': { name: 'Hari Raya Puasa', colors: ['#3fd98a', '#ffc85a'], fireworks: false },
   'national-day': { name: 'National Day', colors: ['#ff5050', '#ffffff'], fireworks: true },
+  halloween: { name: 'Halloween', colors: ['#ff8a1e', '#8a4bff'], fireworks: false },
   deepavali: { name: 'Deepavali', colors: ['#ff9a2e', '#d04bff'], fireworks: false },
 } as const;
 export type CelebrationId = keyof typeof CELEBRATIONS;
@@ -57,7 +58,8 @@ export function lunarYear(now: number) {
   const year = singaporeDate(now).getUTCFullYear(), start = LUNAR_NEW_YEAR_STARTS[year];
   return start && now >= Date.parse(`${year}-${start}T00:00:00+08:00`) + 15 * 86400_000 ? year + 1 : year;
 }
-export function seasonalCelebration(now: number): CelebrationId {
+/** What is on at `now`. Only Little India differs from the rest, and only while Halloween and Deepavali meet. */
+export function seasonalCelebration(now: number, district?: string): CelebrationId {
   const local = singaporeDate(now), month = local.getUTCMonth() + 1, day = local.getUTCDate();
   if ((month === 12 && day === 31) || (month === 1 && day <= 2)) return 'new-year';
   if (month === 12) return 'christmas';
@@ -70,9 +72,12 @@ export function seasonalCelebration(now: number): CelebrationId {
   // The lights are up through the fasting month, from when Lunar New Year's come down, and for a fortnight after the day.
   const raya = HARI_RAYA_PUASA[year], day0 = raya ? Date.parse(`${year}-${raya}T00:00:00+08:00`) : NaN;
   if (now >= day0 - 17 * 86400_000 && now < day0 + 15 * 86400_000) return 'hari-raya';
-  // Up from five weeks before Deepavali, as Serangoon Road's are, until a fortnight after it.
-  const lamps = DEEPAVALI[year], day1 = lamps ? Date.parse(`${year}-${lamps}T00:00:00+08:00`) : NaN;
-  if (now >= day1 - 35 * 86400_000 && now < day1 + 15 * 86400_000) return 'deepavali';
+  // Up from five weeks before Deepavali, as Serangoon Road's are, until a fortnight after it. Halloween never takes the day itself: when Deepavali
+  // falls in Halloween's week, Halloween waits for the day after and runs for ten days, and Deepavali comes down for good, everywhere but in Little India.
+  const lamps = DEEPAVALI[year], day1 = lamps ? Date.parse(`${year}-${lamps}T00:00:00+08:00`) : NaN, eve = Date.parse(`${year}-10-24T00:00:00+08:00`), clash = day1 >= eve && day1 < eve + 9 * 86400_000;
+  const spooks = clash ? day1 + 86400_000 : eve, over = clash ? spooks + 10 * 86400_000 : eve + 9 * 86400_000;
+  if (now >= day1 - 35 * 86400_000 && now < (clash && district !== 'little-india' ? spooks : day1 + 15 * 86400_000)) return 'deepavali';
+  if (now >= spooks && now < over) return 'halloween';
   return 'none';
 }
 /**
@@ -94,8 +99,8 @@ export function automaticWeather(now: number): WeatherId {
   const hash = Math.imul(slot ^ (slot >>> 16), 0x45d9f3b) >>> 0;
   return choices[hash % choices.length];
 }
-export function resolveEnvironment(settings: EnvironmentSettings, now = Date.now()) {
-  const celebration = settings.celebration === 'auto' ? seasonalCelebration(now) : settings.celebration;
+export function resolveEnvironment(settings: EnvironmentSettings, now = Date.now(), district?: string) {
+  const celebration = settings.celebration === 'auto' ? seasonalCelebration(now, district) : settings.celebration;
   // National Day's lights stay up all of August, but the last shells go up on the day itself. Chosen by hand, it always has them.
   const over = settings.celebration === 'auto' && celebration === 'national-day' && singaporeDate(now).getUTCDate() > 9;
   return { weather: settings.weather === 'auto' ? automaticWeather(now) : settings.weather, celebration, fireworks: CELEBRATIONS[celebration].fireworks && !over,
