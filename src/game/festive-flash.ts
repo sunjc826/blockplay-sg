@@ -38,6 +38,24 @@ const SHAPES: Record<FlareShape, (x: number, y: number) => Paint> = {
     const shade = Math.max(inside(hole, .05) * (1 - inside(knot)), inside(Math.abs(knot) - .012) * .8);
     return over(mix(mix(GOLD, PALE, clamp(.35 + y * .8)), [176, 92, 12], shade * .85), body);
   },
+  coin(x, y) {
+    const r = Math.hypot(x, y), hole = Math.max(Math.abs(x), Math.abs(y)) - .2, body = Math.min(inside(r - .84), 1 - inside(hole)), rim = Math.max(inside(Math.abs(r - .72) - .035), inside(Math.abs(hole - .05) - .03));
+    return over(mix(mix(GOLD, PALE, clamp(.45 + (x + y) * .5)), [168, 96, 10], rim * .8), body);
+  },
+  orange(x, y) {
+    // A slice: ten segments in a pale pith, inside the peel.
+    const r = Math.hypot(x, y), step = Math.PI / 5, turn = Math.atan2(y, x), a = turn - Math.round(turn / step) * step, seam = Math.abs(Math.abs(a) - step / 2) * r, flesh = Math.min(inside(r - .68), inside(.09 - r), clamp((seam - .025) * 40));
+    return over(mix(mix([255, 122, 12], [255, 226, 170], inside(r - .76)), [255, 160 - r * 40, 34], flesh), inside(r - .86));
+  },
+  tart(x, y) {
+    // A round of pastry with a crimped edge, jam in the middle and a cross of pastry on it.
+    const r = Math.hypot(x, y), edge = .8 + .05 * Math.cos(Math.atan2(y, x) * 14), jam = inside(r - .52), cross = Math.max(inside(Math.abs(x + y) - .13), inside(Math.abs(x - y) - .13)) * jam;
+    const pastry = mix([222, 160, 74], [255, 220, 142], clamp(.5 + y * .6)); return over(mix(mix(pastry, [214, 112, 14], jam), [255, 212, 128], cross), inside(r - edge));
+  },
+  paper(x, y) {
+    // A torn scrap of red wrapper, paler on its torn side.
+    const edge = Math.max(Math.abs(x) - .56 - .09 * Math.sin(y * 9), Math.abs(y) - .74 - .1 * Math.sin(x * 11 + 1)); return over(mix(RED, [255, 176, 150], clamp((x + .16 * Math.sin(y * 7) - .28) * 5)), inside(edge));
+  },
   star(x, y) {
     // A tall four-pointed star, a small one turned between its points, and a ring of bulbs.
     const point = (u: number, v: number, long: number) => Math.pow(Math.abs(u), .5) + Math.pow(Math.abs(v), .5) - Math.sqrt(long);

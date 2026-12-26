@@ -4,11 +4,12 @@ import * as THREE from 'three';
  * Printed patterns for weapon skins and vehicle wraps, where a palette alone gives digital camouflage. Each is one square
  * that repeats without a seam. They are looks only: nothing here, or in the items that use them, touches a stat.
  */
-export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh';
+export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh' | 'packet' | 'mandarin' | 'tart' | 'cracker';
 /** Metres one repeat covers on a weapon, and the finish it has. A vehicle's repeat is `VEHICLE_PATTERN_SCALE` times as large. */
 export const FESTIVE_PATTERNS: Readonly<Record<FestivePattern, { tile: number; roughness: number; metalness: number }>> = {
   knit: { tile: .13, roughness: .96, metalness: 0 }, candy: { tile: .09, roughness: .3, metalness: 0 }, wrap: { tile: .16, roughness: .34, metalness: .1 },
   lights: { tile: .15, roughness: .55, metalness: .1 }, sleigh: { tile: .16, roughness: .4, metalness: .15 },
+  packet: { tile: .15, roughness: .42, metalness: .18 }, mandarin: { tile: .13, roughness: .5, metalness: 0 }, tart: { tile: .12, roughness: .7, metalness: 0 }, cracker: { tile: .11, roughness: .6, metalness: .05 },
 };
 export const VEHICLE_PATTERN_SCALE = 9;
 const SIZE = 512;
@@ -78,6 +79,50 @@ const PATTERNS: Record<FestivePattern, Draw> = {
     ctx.fillStyle = colors[1]; for (let i = 0; i < 34; i++) { const x = rng() * SIZE, y = rng() * 370, r = 2 + rng() * 4; wrapped(ctx, x, y, () => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }); }
     ctx.fillStyle = colors[2]; ctx.fillRect(0, 404, SIZE, 14); ctx.fillRect(0, 482, SIZE, 14);
     ctx.fillStyle = colors[3]; ctx.fillRect(0, 418, SIZE, 64); ctx.fillStyle = colors[2]; for (let i = 0; i < 8; i++) { ctx.save(); ctx.translate(32 + i * 64, 450); star(ctx, 4, 22, 7); ctx.restore(); }
+  },
+  packet(ctx, colors) {
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE);
+    // A window lattice, faint, then coins and plum blossom printed in gold: nothing that reads backwards on the gun's other side.
+    ctx.strokeStyle = colors[2]; ctx.lineWidth = 3; const cell = SIZE / 8;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { ctx.strokeRect(x * cell, y * cell, cell, cell); if ((x + y) % 2) ctx.strokeRect((x + .28) * cell, (y + .28) * cell, cell * .44, cell * .44); }
+    const coin = (x: number, y: number, r: number) => wrapped(ctx, x, y, () => {
+      ctx.fillStyle = colors[0]; ctx.beginPath(); ctx.arc(0, 0, r * 1.14, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = colors[1]; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = colors[0]; ctx.lineWidth = r * .07; ctx.beginPath(); ctx.arc(0, 0, r * .84, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = colors[0]; ctx.fillRect(-r * .25, -r * .25, r * .5, r * .5);
+      for (let i = 0; i < 4; i++) { ctx.save(); ctx.rotate(i * Math.PI / 2); ctx.fillRect(-r * .05, -r * .7, r * .1, r * .28); ctx.fillRect(-r * .17, -r * .6, r * .34, r * .07); ctx.restore(); }
+    });
+    const plum = (x: number, y: number, r: number) => wrapped(ctx, x, y, () => { ctx.fillStyle = colors[0]; ctx.beginPath(); ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = colors[1]; for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4; ctx.beginPath(); ctx.arc(Math.sin(a) * r * .56, -Math.cos(a) * r * .56, r * .37, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = colors[0]; ctx.beginPath(); ctx.arc(0, 0, r * .17, 0, Math.PI * 2); ctx.fill(); });
+    coin(128, 128, 92); coin(384, 384, 92); plum(384, 120, 70); plum(128, 392, 70); plum(256, 256, 36); plum(0, 0, 36); plum(256, 0, 26); plum(0, 256, 26);
+  },
+  mandarin(ctx, colors) {
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE);
+    const leaf = (x: number, y: number, turn: number, long: number, color: string) => wrapped(ctx, x, y, () => { ctx.rotate(turn); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-long, 0); ctx.quadraticCurveTo(0, -long * .62, long, 0); ctx.quadraticCurveTo(0, long * .62, -long, 0); ctx.fill(); ctx.strokeStyle = colors[0]; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-long * .9, 0); ctx.lineTo(long * .8, 0); ctx.stroke(); });
+    for (const [x, y, a, l, k] of [[250, 60, .5, 62, 1], [20, 230, -.8, 66, 0], [270, 262, 1.2, 60, 1], [480, 270, .2, 64, 0], [250, 470, -.4, 66, 0], [30, 480, .9, 58, 1], [385, 20, -.9, 50, 1], [130, 262, -.2, 52, 0], [500, 90, 1.4, 54, 1]] as const) leaf(x, y, a, l, k ? colors[2] : colors[3]);
+    for (const [x, y, r] of [[118, 120, 88], [380, 146, 82], [150, 382, 80], [398, 396, 90]] as const) wrapped(ctx, x, y, () => {
+      const g = ctx.createRadialGradient(-r * .3, -r * .35, r * .08, 0, 0, r); g.addColorStop(0, '#ffc766'); g.addColorStop(.35, colors[1]); g.addColorStop(1, '#c9560a'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(160,66,4,.35)'; for (let i = 0; i < 46; i++) { const q = r * .9 * Math.sqrt((i + .5) / 46), a = i * 2.399963; ctx.beginPath(); ctx.arc(Math.cos(a) * q, Math.sin(a) * q, 2.2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = colors[3]; star(ctx, 5, r * .17, r * .07);
+    });
+  },
+  tart(ctx, colors, rng) {
+    // Jam in the gaps, and strips of pastry woven over it on the slant.
+    ctx.fillStyle = colors[1]; ctx.fillRect(0, 0, SIZE, SIZE); for (let i = 0; i < 160; i++) { ctx.fillStyle = i % 2 ? 'rgba(255,190,70,.3)' : 'rgba(110,44,4,.25)'; const x = rng() * SIZE, y = rng() * SIZE, r = 4 + rng() * 9; wrapped(ctx, x, y, () => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }); }
+    // On a grid turned forty-five degrees whose step is a whole share of the square, so that it meets at the edges.
+    const step = SIZE / 2, unit = step * Math.SQRT1_2, wide = unit * .46;
+    const strip = (u: number, v: number, way: number) => { const x = (u - v) * step / 2, y = (u + v) * step / 2; wrapped(ctx, x, y, () => {
+      ctx.rotate(Math.PI / 4 + way * Math.PI / 2); const long = unit * 1.02; ctx.fillStyle = 'rgba(96,42,6,.45)'; ctx.fillRect(-long, -wide / 2 + 9, long * 2, wide); const g = ctx.createLinearGradient(0, -wide / 2, 0, wide / 2); g.addColorStop(0, '#b9782c'); g.addColorStop(.22, colors[0]); g.addColorStop(.5, colors[2]); g.addColorStop(.8, colors[0]); g.addColorStop(1, '#a9661f'); ctx.fillStyle = g; ctx.fillRect(-long, -wide / 2, long * 2, wide); }); };
+    // Each strip passes over one and under the next: all the unders are laid first.
+    for (const over of [0, 1]) for (let u = 0; u < 4; u++) for (let v = 0; v < 4; v++) { const way = (u + v) % 2; if (over) strip(u, v, way); else strip(u, v, 1 - way); }
+    ctx.fillStyle = 'rgba(120,64,16,.4)'; for (let i = 0; i < 260; i++) ctx.fillRect(rng() * SIZE, rng() * SIZE, 2, 2);
+  },
+  cracker(ctx, colors) {
+    ctx.fillStyle = colors[3]; ctx.fillRect(0, 0, SIZE, SIZE);
+    const wide = SIZE / 8, tall = SIZE / 2;
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 8; col++) wrapped(ctx, (col + .5 + row * .5) * wide, (row + .5) * tall, () => {
+      const w = wide * .9, h = tall * .8, g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, '#6d090d'); g.addColorStop(.3, colors[0]); g.addColorStop(.42, '#ff5648'); g.addColorStop(.6, colors[0]); g.addColorStop(1, '#6d090d'); ctx.fillStyle = g; ctx.fillRect(-w / 2, -h / 2, w, h);
+      const gold = ctx.createLinearGradient(-w / 2, 0, w / 2, 0); gold.addColorStop(0, '#7a4d0c'); gold.addColorStop(.35, colors[2]); gold.addColorStop(.5, colors[1]); gold.addColorStop(1, '#7a4d0c'); ctx.fillStyle = gold; for (const y of [-h / 2, h / 2 - h * .14]) ctx.fillRect(-w / 2, y, w, h * .14); ctx.fillRect(-w / 2, -h * .045, w, h * .09);
+    });
+    // The cord they are plaited on.
+    for (let row = 0; row < 2; row++) { const y = row * tall; ctx.lineWidth = 9; for (const [phase, color] of [[0, colors[2]], [Math.PI, colors[1]]] as const) for (const at of [y, y + SIZE]) { ctx.strokeStyle = color; ctx.beginPath(); for (let x = 0; x <= SIZE; x += 8) { const v = at + Math.sin(x / SIZE * Math.PI * 16 + phase) * 9; if (x) ctx.lineTo(x, v); else ctx.moveTo(x, v); } ctx.stroke(); } }
   },
 };
 export function festiveTexture(pattern: FestivePattern, colors: readonly string[]) {

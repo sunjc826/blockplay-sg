@@ -27,7 +27,7 @@ import type { EquippedWeapon } from './armory-state';
  * multipliers, so the whole resolution is testable without a renderer.
  */
 /** Small shapes the flash throws out with its fire (festive-flash.ts, muzzle-particles.ts). */
-export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star';
+export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper';
 export interface FlareStyle {
   /** The near-white heart of the flash, the petals around it and the cone down the bore. */
   core: string; star: string; cone: string;
@@ -40,7 +40,7 @@ export interface FlareStyle {
 export interface SparkStyle { hot: string; cold: string; streak: number }
 export interface RingStyle { surface: string; target: string }
 /** What leaves the port in place of a brass case (festive-casings.ts). */
-export type CaseShape = 'candy' | 'gift' | 'bulb';
+export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker';
 export interface BrassStyle { colour: string; metalness: number; roughness: number; shape?: CaseShape }
 /** `stripe` is a second colour the streak is banded with. */
 export interface TracerStyle { colour: string; opacity: number; stripe?: string }
@@ -199,6 +199,11 @@ const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
   'skin-candy': { flare: { shape: 'peppermint', core: '#fff2f0', star: '#ff9a94', cone: '#ff6a68', light: '#ffc2b8' }, tracer: { colour: '#ff3a44', stripe: '#fff4ec' }, brass: { shape: 'candy' }, rounds: { cases: ['#c8202e', '#f8f1e6'], tips: ['#f8f1e6', '#c8202e'] } },
   'skin-giftwrap': { flare: { shape: 'bow', core: '#fff3d2', star: '#ffcf70', cone: '#ffb63e', light: '#ffd08a' }, brass: { shape: 'gift' } },
   'skin-lightup': { flare: { shape: 'star', core: '#fff8e6', star: '#ffd070', cone: '#ffb84a', light: '#ffd48c' }, tracer: { colour: '#ffc85a', stripe: '#5a3a10' }, brass: { shape: 'bulb' }, rounds: { cases: ['#24305c'], tips: ['#ffd36e'] } },
+  // Lunar New Year's. The tart keeps its brass, which is much the colour of pastry already.
+  'skin-redpacket': { flare: { shape: 'coin', core: '#fff3d2', star: '#ffc75a', cone: '#ff9a3c', light: '#ffcf86' }, tracer: { colour: '#ffcf5e' }, brass: { shape: 'ingot' } },
+  'skin-mandarin': { flare: { shape: 'orange', core: '#fff2d8', star: '#ffb04a', cone: '#ff8a24', light: '#ffc07a' }, tracer: { colour: '#ff9a2e' }, brass: { shape: 'mandarin' }, rounds: { cases: ['#f08a1c'], tips: ['#3f9a3c'] } },
+  'skin-tart': { flare: { shape: 'tart', core: '#fff4da', star: '#ffd27a', cone: '#ffb64e', light: '#ffd79a' } },
+  'skin-firecracker': { flare: { shape: 'paper', core: '#fff6e0', star: '#ff8a5a', cone: '#ff4a34', light: '#ffb092' }, tracer: { colour: '#ff4436', stripe: '#ffd36e' }, brass: { shape: 'cracker' }, rounds: { cases: ['#c8161e'], tips: ['#f0bd48'] } },
 };
 const registry = new Map<string, EffectStylePatch>(Object.entries(FESTIVE_SHOTS));
 /**

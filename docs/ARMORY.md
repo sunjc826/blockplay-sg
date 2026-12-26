@@ -15,9 +15,9 @@ The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) lists nine excha
 | Level | Newly purchasable equipment |
 | --- | --- |
 | 1 | Issued weapons/finish/rig, no inserts, soft armor |
-| 2 | Steady Lah, Route March, jungle/urban/Ugly jumper/Candy cane skins, enhanced LBS, ceramic plates |
-| 3 | Garang, P30 Blur Like Sotong, Ultimax Jalan Jalan, gold and Gift wrap skins |
-| 4 | Orchid and Orchard light-up skins, Sentinel rig, Aegis ceramic inserts |
+| 2 | Steady Lah, Route March, jungle/urban/Ugly jumper/Candy cane/Mandarin orange/Pineapple tart skins, enhanced LBS, ceramic plates |
+| 3 | Garang, P30 Blur Like Sotong, Ultimax Jalan Jalan, gold, Gift wrap and Red packet skins |
+| 4 | Orchid, Orchard light-up and Firecracker skins, Sentinel rig, Aegis ceramic inserts |
 | 5 | Encik’s Favourite, SAR 21 Sharpshooter |
 | 6 | Own Time, Own Target, Ultimax Kongsi |
 | 7 | Fort Siloso |
@@ -1342,14 +1342,14 @@ Desktop Enter/Resume requests browser pointer lock directly from the user click.
 - `src/game/progression.ts`: XP thresholds, level pricing and timed elimination chains.
 - `src/game/rank-insignia.ts`: the rank sets and their bands; `RankBadge.tsx` draws them.
 - `src/game/encik-registers.ts`: what the Encik says, and how it changes with your rank.
-- `src/game/festive-patterns.ts`: the Christmas skins' and wraps' prints. An item with a `pattern` wears that print in its palette's
+- `src/game/festive-patterns.ts`: the Christmas and Lunar New Year skins' and the Christmas wraps' prints. An item with a `pattern` wears that print in its palette's
   colours; a `palette` alone is digital camouflage. A print is laid on at its true size (`printedGeometry`), since the models' own
   mapping stretches a square over each face. They are looks only and are on sale all year.
 - `src/game/muzzle-particles.ts`: what every shot throws out of the muzzle: tongues of flame that billow and burn away, sparks, a
-  breath of smoke, and a Christmas skin's own small shapes (drawn in `festive-flash.ts`). They move in the world and are drawn with the
+  breath of smoke, and a festive skin's own small shapes (drawn in `festive-flash.ts`). They move in the world and are drawn with the
   gun in one call. Colours are the style's `flare`; a muzzle device scales how much there is. Aimed, there is less of it and it is thinner.
 - What a skin may change about a shot is all optional (`FESTIVE_SHOTS` in `fps-effect-styles`): the flash's colours and `flare.shape`, the
-  tracer's `colour` and `stripe`, the spent case (`brass.shape`: candy stick, present or bulb, from `festive-casings.ts`), and the `rounds`
+  tracer's `colour` and `stripe`, the spent case (`brass.shape`: candy stick, present, bulb, gold ingot, mandarin or firecracker, from `festive-casings.ts`), and the `rounds`
   seen in a clear magazine. What it does not name stays the weapon's. Other
   players see the skin, the flash and its shapes, but not the spent cases or the magazine rounds.
 - `src/game/figure-guns.ts`: the guns other people are seen holding. Each is the first-person model, dressed in its skin, then reduced to one mesh

@@ -9,7 +9,7 @@ import { flashPixels } from './festive-flash';
  */
 export const MAX_BURST = 180;
 export type BurstKind = 'flame' | 'spark' | 'smoke' | 'shape';
-const SHAPES: readonly FlareShape[] = ['snowflake', 'peppermint', 'bow', 'star'];
+const SHAPES: readonly FlareShape[] = ['snowflake', 'peppermint', 'bow', 'star', 'coin', 'orange', 'tart', 'paper'];
 const KIND: Record<BurstKind, number> = { flame: 0, spark: 1, smoke: 2, shape: 3 };
 export interface BurstParticle {
   kind: BurstKind; age: number; life: number; seed: number;
@@ -28,6 +28,10 @@ export const SHAPE_MOTION: Readonly<Record<FlareShape, { count: number; size: nu
   peppermint: { count: 4, size: .08, speed: 2.2, drag: 2.2, fall: 6, life: .55, tumble: 0, spin: 14 },
   bow: { count: 3, size: .12, speed: 1.9, drag: 3.6, fall: 2.6, life: .6, tumble: 7, spin: 2 },
   star: { count: 6, size: .1, speed: 2.3, drag: 6, fall: .2, life: .5, tumble: 0, spin: 1.5 },
+  coin: { count: 4, size: .085, speed: 2.2, drag: 2.4, fall: 5, life: .55, tumble: 11, spin: 1 },
+  orange: { count: 3, size: .095, speed: 2, drag: 2.6, fall: 4.5, life: .58, tumble: 0, spin: 7 },
+  tart: { count: 3, size: .09, speed: 1.9, drag: 2.6, fall: 5, life: .55, tumble: 5, spin: 3 },
+  paper: { count: 9, size: .055, speed: 2.7, drag: 6, fall: .9, life: .7, tumble: 13, spin: 9 },
 };
 export interface BurstShot {
   at: THREE.Vector3; /** Unit axes of the muzzle: to its right, up, and out along the bore. */ right: THREE.Vector3; up: THREE.Vector3; ahead: THREE.Vector3;
@@ -99,7 +103,7 @@ void main() {
   // lay: the long axis on screen, then half the width and half the length.
   vec2 p = position.xy, along = lay.xy, across = vec2(-along.y, along.x);
   // look.x packs three things: the kind, then the picture, then the colours.
-  float code = look.x; int tint = int(floor(code / 16.0 + .01)); code -= float(tint) * 16.0; vCell = floor(code / 4.0 + .01); code -= vCell * 4.0;
+  float code = look.x; int tint = int(floor(code / 32.0 + .01)); code -= float(tint) * 32.0; vCell = floor(code / 4.0 + .01); code -= vCell * 4.0;
   vCore = core[tint]; vStar = star[tint]; vCone = cone[tint]; vHot = hot[tint]; vSmoke = smoke[tint];
   vAt = p; vLook = vec4(code, look.yzw);
   #ifdef IN_WORLD
@@ -187,7 +191,7 @@ export function createMuzzleParticles(view: THREE.Scene, options: { world?: bool
           length = p.kind === 'spark' ? Math.max(width * 1.5, fast * .011) : width * (1 + Math.min(1.1, fast * .32));
         } else if (p.tumble) across = width * (.25 + .75 * Math.abs(Math.cos(p.age * p.tumble * 2 + p.seed * 6)));
         // A shape's picture stands on its long axis.
-        centre.setXYZ(n, at.x, at.y, at.z); lay.setXYZW(n, x, y, across, length); look.setXYZW(n, KIND[p.kind] + p.cell * 4 + p.tint * 16, t, p.seed, p.alpha); n++;
+        centre.setXYZ(n, at.x, at.y, at.z); lay.setXYZW(n, x, y, across, length); look.setXYZW(n, KIND[p.kind] + p.cell * 4 + p.tint * 32, t, p.seed, p.alpha); n++;
       }
       geometry.instanceCount = Math.max(2, n); for (let i = n; i < 2; i++) lay.setXYZW(i, 1, 0, 0, 0);
       centre.needsUpdate = lay.needsUpdate = look.needsUpdate = true; mesh.visible = n > 0;

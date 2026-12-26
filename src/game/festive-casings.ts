@@ -34,6 +34,20 @@ const SHAPES: Record<CaseShape, () => THREE.BufferGeometry> = {
     const glass = new THREE.LatheGeometry([[0, .62], [.2, .56], [.36, .36], [.38, .16], [.28, -.08], [.17, -.24]].map(([x, y]) => new THREE.Vector2(x, y)), 10), cap = new THREE.CylinderGeometry(.18, .15, .3, 8); cap.translate(0, -.38, 0);
     return join([paint(glass, (_x, y) => y > .5 ? '#fff8e2' : y > .28 ? '#ffe9b4' : y > .02 ? '#ffcf72' : '#e8952c'), paint(cap, () => '#6b5426')]);
   },
+  // A gold ingot, boat-shaped, its two ends turned up round a dome.
+  ingot() {
+    const hull = new THREE.SphereGeometry(.5, 14, 8), p = hull.getAttribute('position'); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * 1.25, Math.min(y, .02) * .8 + 1.5 * x * x * (y > -.2 ? 1 : .5), p.getZ(i) * .72); } hull.computeVertexNormals();
+    const dome = new THREE.SphereGeometry(.26, 10, 6); dome.scale(1.1, .9, .9); dome.translate(0, .08, 0); return join([paint(hull, (_x, y) => y > .12 ? '#ffe08a' : '#dca436'), paint(dome, () => '#ffe9a6')]);
+  },
+  // A small mandarin with a leaf on.
+  mandarin() {
+    const fruit = new THREE.SphereGeometry(.46, 12, 8); fruit.scale(1, .86, 1); const leaves = [-1, 1].map(side => { const g = new THREE.SphereGeometry(.2, 6, 4); g.scale(1.2, .22, .6); g.rotateZ(side * .45); g.translate(side * .2, .44, 0); return paint(g, () => '#3f9a3c'); });
+    return join([paint(fruit, (_x, y) => y > .2 ? '#ff9f2c' : '#f2811a'), ...leaves]);
+  },
+  // A spent cracker: a red paper tube with a gold band at each end, as long as the case is.
+  cracker() {
+    return paint(new THREE.CylinderGeometry(.5, .5, 1, 10, 6), (_x, y) => Math.abs(y) > .499 ? '#5a4a40' : Math.abs(y) > .33 ? '#edb848' : '#cc1720');
+  },
 };
 export function createFestiveCasings(shape: CaseShape, count: number) {
   const geometry = SHAPES[shape](), material = shape === 'bulb' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: 0 });
@@ -41,7 +55,7 @@ export function createFestiveCasings(shape: CaseShape, count: number) {
   return {
     mesh,
     /** A case's own width and length become the stick's; the others are as wide all round as the case is big. */
-    size(casing: { diameter: number; length: number }, out: THREE.Vector3) { if (shape === 'candy') return out.set(casing.diameter, casing.length, casing.diameter); return out.setScalar(Math.cbrt(casing.diameter * casing.diameter * casing.length) * (shape === 'gift' ? 1.5 : 1.7)); },
+    size(casing: { diameter: number; length: number }, out: THREE.Vector3) { if (shape === 'candy' || shape === 'cracker') return out.set(casing.diameter, casing.length, casing.diameter); return out.setScalar(Math.cbrt(casing.diameter * casing.diameter * casing.length) * (shape === 'gift' ? 1.5 : 1.7)); },
     dispose() { mesh.removeFromParent(); mesh.dispose(); geometry.dispose(); material.dispose(); },
   };
 }
