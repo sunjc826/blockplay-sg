@@ -48,6 +48,22 @@ const SHAPES: Record<CaseShape, () => THREE.BufferGeometry> = {
   cracker() {
     return paint(new THREE.CylinderGeometry(.5, .5, 1, 10, 6), (_x, y) => Math.abs(y) > .499 ? '#5a4a40' : Math.abs(y) > .33 ? '#edb848' : '#cc1720');
   },
+  // A ketupat on its corner: four strips a side, over and under.
+  ketupat() {
+    const g = new THREE.BoxGeometry(.72, .72, .5, 4, 4, 2), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x, y, p.getZ(i) * (1 - .55 * Math.max(Math.abs(x), Math.abs(y)) / .36)); } g.computeVertexNormals();
+    const body = paint(g, (x, y, z) => (Math.floor((x + .36) / .18) + Math.floor((y + .36) / .18) + (z > 0 ? 1 : 0)) % 2 ? '#7cae30' : '#ece07c'); body.rotateZ(Math.PI / 4);
+    return join([body, ...[-1, 1].map(side => paint(new THREE.BoxGeometry(.07, .4, .03).rotateZ(side * .35).translate(side * .08, -.6, 0), () => '#c8cc64'))]);
+  },
+  // A slice of layer cake.
+  lapis() { return paint(new THREE.BoxGeometry(.9, .8, .6, 1, 8, 1), (_x, y) => ['#de2f6e', '#f7eedd', '#34a056', '#fbb834'][Math.max(0, Math.min(7, Math.floor((y + .4) / .1))) % 4]); },
+  // A reel of gold thread on a wooden bobbin.
+  spool() {
+    return join([paint(new THREE.CylinderGeometry(.3, .3, .62, 12, 6), (_x, y) => Math.floor((y + .31) / .103) % 2 ? '#ffd76a' : '#e0a63a'), ...[-1, 1].map(side => paint(new THREE.CylinderGeometry(.42, .42, .12, 12).translate(0, side * .37, 0), () => '#7a4a26'))]);
+  },
+  // An oil lamp, blown out.
+  lamp() {
+    const bowl = new THREE.LatheGeometry([[0, -.42], [.3, -.42], [.36, -.2], [.4, .06], [.26, .2], [.1, .24], [.08, .42], [0, .42]].map(([x, y]) => new THREE.Vector2(x, y)), 12); return paint(bowl, (_x, y) => y > .3 ? '#3a2a1c' : y > .1 ? '#f0b85a' : '#c47a30');
+  },
 };
 export function createFestiveCasings(shape: CaseShape, count: number) {
   const geometry = SHAPES[shape](), material = shape === 'bulb' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: 0 });

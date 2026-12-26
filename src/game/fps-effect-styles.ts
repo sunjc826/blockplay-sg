@@ -27,7 +27,7 @@ import type { EquippedWeapon } from './armory-state';
  * multipliers, so the whole resolution is testable without a renderer.
  */
 /** Small shapes the flash throws out with its fire (festive-flash.ts, muzzle-particles.ts). */
-export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper';
+export type FlareShape = 'snowflake' | 'peppermint' | 'bow' | 'star' | 'coin' | 'orange' | 'tart' | 'paper' | 'ketupat' | 'lapis' | 'songket' | 'flame';
 export interface FlareStyle {
   /** The near-white heart of the flash, the petals around it and the cone down the bore. */
   core: string; star: string; cone: string;
@@ -40,7 +40,7 @@ export interface FlareStyle {
 export interface SparkStyle { hot: string; cold: string; streak: number }
 export interface RingStyle { surface: string; target: string }
 /** What leaves the port in place of a brass case (festive-casings.ts). */
-export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker';
+export type CaseShape = 'candy' | 'gift' | 'bulb' | 'ingot' | 'mandarin' | 'cracker' | 'ketupat' | 'lapis' | 'spool' | 'lamp';
 export interface BrassStyle { colour: string; metalness: number; roughness: number; shape?: CaseShape }
 /** `stripe` is a second colour the streak is banded with. */
 export interface TracerStyle { colour: string; opacity: number; stripe?: string }
@@ -204,6 +204,11 @@ const FESTIVE_SHOTS: Record<string, EffectStylePatch> = {
   'skin-mandarin': { flare: { shape: 'orange', core: '#fff2d8', star: '#ffb04a', cone: '#ff8a24', light: '#ffc07a' }, tracer: { colour: '#ff9a2e' }, brass: { shape: 'mandarin' }, rounds: { cases: ['#f08a1c'], tips: ['#3f9a3c'] } },
   'skin-tart': { flare: { shape: 'tart', core: '#fff4da', star: '#ffd27a', cone: '#ffb64e', light: '#ffd79a' } },
   'skin-firecracker': { flare: { shape: 'paper', core: '#fff6e0', star: '#ff8a5a', cone: '#ff4a34', light: '#ffb092' }, tracer: { colour: '#ff4436', stripe: '#ffd36e' }, brass: { shape: 'cracker' }, rounds: { cases: ['#c8161e'], tips: ['#f0bd48'] } },
+  // Hari Raya's.
+  'skin-ketupat': { flare: { shape: 'ketupat', core: '#fbffe0', star: '#e6e86a', cone: '#b8d63e', light: '#e2ec9a' }, tracer: { colour: '#c8e050' }, brass: { shape: 'ketupat' }, rounds: { cases: ['#6f9e2c'], tips: ['#e4e08a'] } },
+  'skin-lapis': { flare: { shape: 'lapis', core: '#fff2f4', star: '#ffa0bc', cone: '#ff6f98', light: '#ffc4d2' }, tracer: { colour: '#ff5a8c', stripe: '#7ee08c' }, brass: { shape: 'lapis' }, rounds: { cases: ['#d8386e', '#f4ead8'], tips: ['#3fa45c', '#f0b43c'] } },
+  'skin-songket': { flare: { shape: 'songket', core: '#fff6d8', star: '#ffd468', cone: '#f0b040', light: '#ffdc94' }, tracer: { colour: '#ffd060', stripe: '#1f7a5c' }, brass: { shape: 'spool' }, rounds: { cases: ['#14604a'], tips: ['#f0c85c'] } },
+  'skin-pelita': { flare: { shape: 'flame', core: '#fff4d4', star: '#ffb04a', cone: '#ff8424', light: '#ffbe78' }, tracer: { colour: '#ff9a38' }, brass: { shape: 'lamp' } },
 };
 const registry = new Map<string, EffectStylePatch>(Object.entries(FESTIVE_SHOTS));
 /**

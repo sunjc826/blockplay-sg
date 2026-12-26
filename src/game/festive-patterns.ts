@@ -4,12 +4,13 @@ import * as THREE from 'three';
  * Printed patterns for weapon skins and vehicle wraps, where a palette alone gives digital camouflage. Each is one square
  * that repeats without a seam. They are looks only: nothing here, or in the items that use them, touches a stat.
  */
-export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh' | 'packet' | 'mandarin' | 'tart' | 'cracker';
+export type FestivePattern = 'knit' | 'candy' | 'wrap' | 'lights' | 'sleigh' | 'packet' | 'mandarin' | 'tart' | 'cracker' | 'ketupat' | 'songket' | 'lapis' | 'pelita';
 /** Metres one repeat covers on a weapon, and the finish it has. A vehicle's repeat is `VEHICLE_PATTERN_SCALE` times as large. */
 export const FESTIVE_PATTERNS: Readonly<Record<FestivePattern, { tile: number; roughness: number; metalness: number }>> = {
   knit: { tile: .13, roughness: .96, metalness: 0 }, candy: { tile: .09, roughness: .3, metalness: 0 }, wrap: { tile: .16, roughness: .34, metalness: .1 },
   lights: { tile: .15, roughness: .55, metalness: .1 }, sleigh: { tile: .16, roughness: .4, metalness: .15 },
   packet: { tile: .15, roughness: .42, metalness: .18 }, mandarin: { tile: .13, roughness: .5, metalness: 0 }, tart: { tile: .12, roughness: .7, metalness: 0 }, cracker: { tile: .11, roughness: .6, metalness: .05 },
+  ketupat: { tile: .1, roughness: .62, metalness: 0 }, songket: { tile: .15, roughness: .46, metalness: .22 }, lapis: { tile: .1, roughness: .3, metalness: 0 }, pelita: { tile: .16, roughness: .55, metalness: .08 },
 };
 export const VEHICLE_PATTERN_SCALE = 9;
 const SIZE = 512;
@@ -123,6 +124,50 @@ const PATTERNS: Record<FestivePattern, Draw> = {
     });
     // The cord they are plaited on.
     for (let row = 0; row < 2; row++) { const y = row * tall; ctx.lineWidth = 9; for (const [phase, color] of [[0, colors[2]], [Math.PI, colors[1]]] as const) for (const at of [y, y + SIZE]) { ctx.strokeStyle = color; ctx.beginPath(); for (let x = 0; x <= SIZE; x += 8) { const v = at + Math.sin(x / SIZE * Math.PI * 16 + phase) * 9; if (x) ctx.lineTo(x, v); else ctx.moveTo(x, v); } ctx.stroke(); } }
+  },
+  ketupat(ctx, colors) {
+    // Young palm leaf plaited on the slant, each strip over one and under the next, ribbed along its length.
+    ctx.fillStyle = colors[3]; ctx.fillRect(0, 0, SIZE, SIZE); const step = SIZE / 3, unit = step * Math.SQRT1_2, wide = unit * .96;
+    const strip = (u: number, v: number, way: number) => wrapped(ctx, (u - v) * step / 2, (u + v) * step / 2, () => {
+      ctx.rotate(Math.PI / 4 + way * Math.PI / 2); const long = unit * .5, g = ctx.createLinearGradient(-long, 0, long, 0), tone = way ? colors[0] : colors[1];
+      ctx.fillStyle = tone; ctx.fillRect(-long, -wide / 2, long * 2, wide); ctx.fillStyle = colors[2]; ctx.globalAlpha = .5; ctx.fillRect(-long, -wide * .06, long * 2, wide * .12); ctx.globalAlpha = .22; for (const y of [-.36, -.24, .2, .32]) ctx.fillRect(-long, wide * y, long * 2, 3); ctx.globalAlpha = 1;
+      g.addColorStop(0, 'rgba(20,46,8,.5)'); g.addColorStop(.2, 'rgba(20,46,8,0)'); g.addColorStop(.8, 'rgba(20,46,8,0)'); g.addColorStop(1, 'rgba(20,46,8,.5)'); ctx.fillStyle = g; ctx.fillRect(-long, -wide / 2, long * 2, wide);
+      ctx.fillStyle = colors[3]; ctx.fillRect(-long, -wide / 2, long * 2, 3); ctx.fillRect(-long, wide / 2 - 3, long * 2, 3);
+    });
+    for (let u = 0; u < 6; u++) for (let v = 0; v < 6; v++) strip(u, v, (u + v) % 2);
+  },
+  songket(ctx, colors) {
+    // Gold thread woven into silk: everything is built of small stitches, so the edges step as the cloth's do.
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE); const n = 64, cell = SIZE / n;
+    const gold = (x: number, y: number, tone: number) => { ctx.fillStyle = tone ? colors[1] : colors[2]; ctx.fillRect(((x % n + n) % n) * cell + .8, ((y % n + n) % n) * cell + 1.6, cell - 1.6, cell - 3.2); };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (y >= 50) { // The border: two gold lines, and a row of pointed shoots between them.
+        const v = y - 50, u = Math.abs(x % 8 - 3.5); if (v === 0 || v === 1 || v === 12 || v === 13) gold(x, y, 1); else if (v > 2 && v < 11 && u < (v - 2) * .5 && !(u < 1 && v > 7)) gold(x, y, v % 2); continue;
+      }
+      // The field: a lattice of diamonds with an eight-petalled flower in each.
+      const px = x % 16 - 7.5, py = (y + 7) % 25 - 12, a = Math.abs(px), b = Math.abs(py), edge = a / 8 + b / 12.5, r = Math.hypot(px, py), t = Math.atan2(py, px);
+      if (Math.abs(edge - .97) < .06) gold(x, y, 0); else if (r < 1.2) gold(x, y, 0); else if (r > 1.6 && r < 3.4 + 1.9 * Math.cos(t * 4) && edge < .85) gold(x, y, 1);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 0; y < SIZE; y += 4) ctx.fillRect(0, y, SIZE, 1);
+  },
+  lapis(ctx, colors, rng) {
+    // Steamed layer cake: soft bands of colour with a wet shine at each join.
+    const count = 8, tall = SIZE / count; for (let i = 0; i < count; i++) {
+      const g = ctx.createLinearGradient(0, i * tall, 0, (i + 1) * tall); g.addColorStop(0, '#ffffff'); g.addColorStop(.1, colors[i % colors.length]); g.addColorStop(.86, colors[i % colors.length]); g.addColorStop(1, 'rgba(70,20,40,1)'); ctx.fillStyle = colors[i % colors.length]; ctx.fillRect(0, i * tall, SIZE, tall); ctx.globalAlpha = .2; ctx.fillStyle = g; ctx.fillRect(0, i * tall, SIZE, tall); ctx.globalAlpha = 1;
+    }
+    for (let i = 0; i < 120; i++) { ctx.fillStyle = `rgba(255,255,255,${.05 + rng() * .12})`; const x = rng() * SIZE, y = rng() * SIZE, r = 1 + rng() * 3.5; wrapped(ctx, x, y, () => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }); }
+  },
+  pelita(ctx, colors, rng) {
+    ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, SIZE, SIZE); for (let i = 0; i < 70; i++) { ctx.fillStyle = `rgba(190,220,255,${.12 + rng() * .3})`; ctx.fillRect(rng() * SIZE, rng() * SIZE, 2, 2); }
+    // Rows of oil lamps on bamboo, and crescents of light between.
+    for (const [row, y] of [[0, 190], [1, 446]] as const) {
+      ctx.fillStyle = colors[3]; ctx.fillRect(0, y + 22, SIZE, 9); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(0, y + 28, SIZE, 3); for (let k = 0; k < 4; k++) { ctx.fillStyle = 'rgba(50,30,8,.7)'; ctx.fillRect(k * 128 + row * 64 + 60, y + 22, 3, 9); }
+      for (let k = 0; k < 4; k++) wrapped(ctx, k * 128 + 32 + row * 64, y, () => {
+        const g = ctx.createRadialGradient(0, -44, 2, 0, -40, 96); g.addColorStop(0, 'rgba(255,190,90,.85)'); g.addColorStop(.35, 'rgba(255,140,40,.3)'); g.addColorStop(1, 'rgba(255,120,30,0)'); ctx.fillStyle = g; ctx.fillRect(-100, -140, 200, 200);
+        ctx.fillStyle = colors[2]; ctx.beginPath(); ctx.moveTo(-17, 22); ctx.lineTo(-20, -4); ctx.quadraticCurveTo(0, -16, 20, -4); ctx.lineTo(17, 22); ctx.fill(); ctx.fillStyle = 'rgba(255,240,190,.4)'; ctx.fillRect(-12, -2, 5, 22); ctx.fillStyle = '#4a3218'; ctx.fillRect(-4, -20, 8, 12);
+        for (const [w, h, c] of [[13, 50, '#ff8a24'], [9, 38, colors[1]], [5, 22, '#fff6d8']] as const) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, -20); ctx.bezierCurveTo(-w * 1.5, -20 - h * .3, -w * .4, -20 - h * .62, 0, -20 - h); ctx.bezierCurveTo(w * .4, -20 - h * .62, w * 1.5, -20 - h * .3, 0, -20); ctx.fill(); }
+      });
+    }
   },
 };
 export function festiveTexture(pattern: FestivePattern, colors: readonly string[]) {

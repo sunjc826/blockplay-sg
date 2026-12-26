@@ -1,7 +1,7 @@
 import type { FlareShape } from './fps-effect-styles';
 
 /**
- * The picture a Christmas skin's muzzle flash makes, as raw bytes: like the rest of the effects it needs no DOM.
+ * The picture a festive skin's muzzle flash makes, as raw bytes: like the rest of the effects it needs no DOM.
  * Coordinates run -1..1 with y up. Each shape says what colour a point is and how solid, from distances to a few lines.
  */
 type Paint = readonly [r: number, g: number, b: number, a: number];
@@ -55,6 +55,27 @@ const SHAPES: Record<FlareShape, (x: number, y: number) => Paint> = {
   paper(x, y) {
     // A torn scrap of red wrapper, paler on its torn side.
     const edge = Math.max(Math.abs(x) - .56 - .09 * Math.sin(y * 9), Math.abs(y) - .74 - .1 * Math.sin(x * 11 + 1)); return over(mix(RED, [255, 176, 150], clamp((x + .16 * Math.sin(y * 7) - .28) * 5)), inside(edge));
+  },
+  ketupat(x, y) {
+    // A plaited case on its corner, with its two loose ends.
+    const u = x + y - .16, v = x - y + .16, box = Math.max(Math.abs(u), Math.abs(v)) - .72, step = .36, i = Math.floor(u / step), j = Math.floor(v / step), fu = u / step - i - .5, fv = v / step - j - .5, seam = inside(.42 - Math.max(Math.abs(fu), Math.abs(fv)), .1);
+    const ends = Math.min(segment(Math.abs(x), y, .02, -.5, .24, -.9) - .055, 1), body = inside(box), tone = (i + j) % 2 ? [120, 176, 44] : [236, 226, 120];
+    return over(mix(mix(tone, [44, 84, 20], seam * .7), [206, 214, 96], 1 - body), Math.max(body, inside(ends)));
+  },
+  lapis(x, y) {
+    // A slice of layer cake.
+    const layers = [[226, 48, 110], [250, 240, 226], [52, 160, 86], [250, 184, 52]], at = (y + .66) / 1.32 * 6, n = Math.max(0, Math.min(5, Math.floor(at))), f = at - n;
+    return over(mix(layers[n % 4], WHITE, clamp(.3 - Math.abs(f - .8) * 1.6)), inside(Math.max(Math.abs(x + y * .12) - .74, Math.abs(y) - .66)));
+  },
+  songket(x, y) {
+    // The eight-petalled flower of the cloth, in gold thread.
+    const r = Math.hypot(x, y), turn = Math.atan2(y, x), petal = .5 + .34 * Math.cos(turn * 8), body = inside(Math.max(r - petal, .2 - r), .05), eye = inside(r - .13), rib = Math.abs(Math.sin((x + y) * 26));
+    return over(mix(GOLD, PALE, Math.max(eye, .25 + rib * .5)), Math.max(body, eye, Math.exp(-r * r * 7) * .45 * clamp((1 - r) * 6)));
+  },
+  flame(x, y) {
+    // An oil lamp's flame, white at the wick.
+    const v = (y + .8) / 1.62, half = v > 0 && v < 1 ? .4 * Math.sqrt(v) * (1 - v) * 2.1 : 0, edge = half ? Math.abs(x + .06 * Math.sin(y * 4)) - half : Math.hypot(x, y + (v < .5 ? .8 : -.82)), body = inside(edge, .07), heart = inside(Math.hypot(x / .55, (y + .36) / 1.3) - .3, .3);
+    return over(mix(mix([255, 112, 22], [255, 196, 70], clamp(-edge * 7)), [255, 250, 226], heart), Math.max(body, Math.exp(-(Math.max(0, edge) ** 2) * 70) * .4 * clamp((1 - Math.hypot(x, y)) * 5)));
   },
   star(x, y) {
     // A tall four-pointed star, a small one turned between its points, and a ring of bulbs.
