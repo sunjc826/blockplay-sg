@@ -355,20 +355,39 @@ it('renders PiP only for active magnified sights and restores the render target'
   remove(); scope.dispose();
 });
 
-it('brings the Ultimax dot in with the window rather than popping it in at full alignment', () => {
-  const root = new THREE.Group(), remove = fitWeaponOptic(root, { ...FPS_WEAPONS[1], optic: 'reflex', aimFov: HIP_FOV });
+it.each(['reflex', 'mini-reflex', 'holo'] as const)('places a %s reticle by direction alone, in the world picture\'s angles', kind => {
+  const root = new THREE.Group(), accessories = kind === 'reflex' ? undefined : { sight: kind };
+  const remove = fitWeaponOptic(root, { ...FPS_WEAPONS[kind === 'mini-reflex' ? 2 : kind === 'holo' ? 0 : 1], optic: 'reflex', aimFov: HIP_FOV, accessories });
   const sight = getWeaponSight(root)!;
   const shader = { vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader, uniforms: {} as Record<string, { value: unknown }> };
   sight.lens.material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
-  expect(shader.uniforms.sightRadius.value).toBeCloseTo(sight.radius);
-  // Off-axis the dot is held inside the glass and faded in; aligned, it is collimated.
-  expect(shader.vertexShader).toContain('sightWindow = sightRadius');
-  expect(shader.fragmentShader).toContain('vec2(0.0)');
-  expect(shader.fragmentShader).toContain('core * aperture * sightVisibility * rise');
-  expect(shader.fragmentShader).toContain('(halo + bloom + flare) * aperture * sightVisibility * rise');
-  remove();
+  // Nothing may hold the dot inside the glass: where the lens sits never enters into it.
+  expect(shader.vertexShader).not.toContain('sightCentre');
+  expect(shader.fragmentShader).toContain('vec2 angularPosition = sightRay.xy / max(abs(sightRay.z), 0.001);');
+  // One camera, as in the shop, needs no correction; in play it is the ratio of the two pictures.
+  expect(shader.uniforms.sightViewScale).toBe(sight.viewScale); expect(sight.viewScale.value).toBe(1);
+  const renderer = { getRenderTarget: vi.fn(() => null), setRenderTarget: vi.fn(), clear: vi.fn(), render: vi.fn() };
+  const scope = createScopeRenderer(renderer as unknown as THREE.WebGLRenderer);
+  const world = new THREE.PerspectiveCamera(60, 1), view = new THREE.PerspectiveCamera(ADS_VIEW_FOV, 1);
+  scope.render(new THREE.Scene(), world, view, sight, true);
+  expect(sight.viewScale.value).toBeCloseTo(Math.tan(Math.PI / 6) / Math.tan(ADS_VIEW_FOV * Math.PI / 360));
+  remove(); scope.dispose();
 });
 
+it('adds the reticle to the scene, and tints that scene by filtering it', () => {
+  const root = new THREE.Group(), remove = fitWeaponOptic(root, { ...FPS_WEAPONS[1], optic: 'reflex', aimFov: HIP_FOV });
+  const core = getWeaponSight(root)!.lens.material, bloom = (root.getObjectByName('fps-reflex-bloom') as THREE.Mesh).material as THREE.Material;
+  expect([core.blending, core.blendSrc, core.blendDst]).toEqual([THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcAlphaFactor]);
+  expect(bloom.blending).toBe(THREE.AdditiveBlending);
+  const filter = root.getObjectByName('optic-glass-filter') as THREE.Mesh, material = filter.material as THREE.MeshBasicMaterial;
+  expect([material.blendSrc, material.blendDst]).toEqual([THREE.DstColorFactor, THREE.ZeroFactor]);
+  expect(material.color.r).toBeLessThan(material.color.g);
+  // Behind the coating and the reticle, so it never tints the light it sits behind.
+  expect(filter.renderOrder).toBeLessThan((filter.parent as THREE.Mesh).renderOrder);
+  const dispose = vi.spyOn(material, 'dispose'); remove(); expect(dispose).toHaveBeenCalledOnce();
+  const scoped = new THREE.Group(), removeScope = fitWeaponOptic(scoped, FPS_WEAPONS[0]);
+  expect(scoped.getObjectByName('optic-glass-filter')).toBeUndefined(); removeScope();
+});
 
 it('shares live NV illumination between a reflex core and its bloom, restoring normal light without recompiling', () => {
   const root = new THREE.Group();

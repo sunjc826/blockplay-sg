@@ -10,6 +10,8 @@ const scene=new THREE.Scene();scene.background=new THREE.Color('#252525');
 const root=new THREE.Group();scene.add(root);
 fitWeaponOptic(root,{...FPS_WEAPONS[0],optic:'reflex',aimFov:65,accessories:{sight:'holo'}});
 const sight=getWeaponSight(root);
+// In play the world is drawn at 60° behind this 54° camera; the lens works in the world's angles.
+sight.viewScale.value=Math.tan(Math.PI/6)/Math.tan(27*Math.PI/180);
 // Keep the same fitted window and shader, remove housing and coating so only
 // optical clipping contributes to the measured pixels.
 scene.attach(sight.lens);

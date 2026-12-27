@@ -49,6 +49,13 @@ function windowPane(window: SightWindow, rings = 6) {
   return geometry;
 }
 
+/**
+ * What an unmagnified sight's glass lets through, in linear light. A reflex's
+ * coating throws the emitter's red back at the eye, so the scene behind it
+ * loses some red; a holographic window is close to clear.
+ */
+const TRANSMISSION = { reflex: [.86, .96, .975], holo: [.94, .985, 1] } as const;
+
 /** Coated glass: positive curvature is concave towards the eye, negative is convex, zero is flat. See docs/OPTIC-GLASS.md. */
 /** A scope's `reticle` is the etching the coating thins over; a magnified sight without one shows none. */
 /** A `window` cuts the glass to that outline instead of a disc of `radius`, which should then just reach its corners. */
@@ -95,14 +102,14 @@ export function createOpticGlass(radius: number, curvature: number, profile: 're
       float aimRim = smoothstep(0.39, 0.50, ${window ? 'max(edgeDistance.x, edgeDistance.y)' : 'length(coatingUv - 0.5)'});
       float hipCoating = 0.24 + rim * 0.24 + grazing * 0.20 + reflectionReady * inCapture * 0.25;
       diffuseColor.a = mix(hipCoating, aimRim * 0.055, aiming) * (1.0 - etched * 0.8);
-      ` : holo ? '// Keep the aiming area clear; reflections reveal the rim and oblique pane.\n      diffuseColor.a = 0.018 + rim * 0.065 + grazing * 0.30;' : 'diffuseColor.a = 0.10 + rim * 0.19 + grazing * 0.25;'}
+      ` : holo ? '// Keep the aiming area clear; reflections reveal the rim and oblique pane.\n      diffuseColor.a = 0.018 + rim * 0.065 + grazing * 0.30;' : '// The filter behind this surface tints the scene, so what is laid over it is only reflection.\n      diffuseColor.a = 0.03 + rim * 0.19 + grazing * 0.25;'}
       // Live capture (Ultra) shows more of the glass where it reflects scenery,
       // keeping a scope's centre and a holographic window's aiming area clear.
       ${scope ? '' : `diffuseColor.a = min(1.0, diffuseColor.a + reflectionReady * inCapture * ${holo ? '(0.015 + 0.12 * grazing)' : '0.14'});`}
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = () => `${profile}-scenery-glass-v7-${reticle ?? 'plain'}${window ? '-window' : ''}`;
+  material.customProgramCacheKey = () => `${profile}-scenery-glass-v8-${reticle ?? 'plain'}${window ? '-window' : ''}`;
   const geometry = window ? windowPane(window) : new THREE.RingGeometry(0, radius, 48, 8);
   const vertices = geometry.attributes.position, uvs = geometry.attributes.uv;
   for (let i = 0; i < vertices.count; i++) {
@@ -128,5 +135,14 @@ export function createOpticGlass(radius: number, curvature: number, profile: 're
   // Reflex reticles draw over the coating. Scopes instead draw the coating over
   // the opaque PiP image, with much lower opacity along the etched reticle.
   surface.renderOrder = scope ? 3 : 1;
-  return { reflection: { surface, uniforms }, dispose() { geometry.dispose(); material.dispose(); } };
+  // Tinted glass multiplies the scene behind it; a coat of colour over the top
+  // would lift the blacks instead. A scope tints its own picture in its shader.
+  let filter: THREE.MeshBasicMaterial | undefined;
+  if (!scope) {
+    filter = new THREE.MeshBasicMaterial({ color: new THREE.Color(...TRANSMISSION[holo ? 'holo' : 'reflex']), toneMapped: false, fog: false, transparent: true, depthWrite: false,
+      side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    const pane = new THREE.Mesh(geometry, filter); pane.name = 'optic-glass-filter'; pane.renderOrder = .5;
+    surface.add(pane);
+  }
+  return { reflection: { surface, uniforms }, dispose() { geometry.dispose(); material.dispose(); filter?.dispose(); } };
 }

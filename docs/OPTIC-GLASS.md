@@ -29,3 +29,12 @@ mounting plane, preventing opaque model end caps from clipping the reflection.
 Reflected directions still come from the surface normals; no texture-axis flip
 is used. Reflection opacity, coating colors, reticles and aiming magnification
 are unchanged by this pass.
+
+## Tint
+
+Since 27 December 2026 a 1× sight's tint is a filter, not a coat of colour. A
+second surface (`optic-glass-filter`) multiplies the scene behind the glass by
+what the glass lets through (`TRANSMISSION` in `weapon-glass.ts`): a reflex loses
+some red, which its coating sends back to the eye, and a holographic window is
+nearly clear. The coating over it carries only reflection. The amounts are chosen
+by eye, not measured. Scopes still tint their picture in the lens shader.

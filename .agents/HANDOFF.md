@@ -23375,3 +23375,14 @@ a crown shows through the gaps there as it does to the eye.
   `arena-rules.ts`; online rooms start with 3). The ladder does fill a large arena. The owner has been told.
 - Noticed, not changed: `server/cast-map-brief.test.ts` expects Changi without its station.
 - When running tests by name, add `--exclude '.claude/**'`: other agents' worktrees hold copies of every test.
+
+## 2026-12-27: 1× sights behave like real ones
+
+- The owner asked for an audit of the red dot, then for all four fixes. Moving never shifts the dot, turning the sight turns it by
+  the same angle over the world, the glass clips it, and it is light over a filtered scene. `docs/HOLOGRAPHIC-RETICLE.md`, "All 1×
+  sights", and `docs/OPTIC-GLASS.md`, "Tint".
+- Given up on purpose: the dot no longer waits inside the glass during the raise. On the Ultimax it now appears about three
+  quarters of the way up.
+- The lens needs `viewScale` (world picture over weapon camera). `createScopeRenderer().render` sets it; a fixture that skips that
+  must set it itself, as `holo-reticle.html` does.
+- `fps-optics-smoke` and `fps-accessories-smoke` are stale: they look for a "Marina FPS" menu button that is gone.

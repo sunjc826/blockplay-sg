@@ -55,13 +55,10 @@ try {
   }
   assert(Math.abs(states['aligned-hip'].redPixels - states.ads.redPixels) <= 3, 'Dot keeps its angular size at a different eye distance');
   assert.equal(states.hip.redPixels, 0);
-  // Two window radii off the axis the dot is held, dimmer, inside the glass on
-  // the side towards the aiming ray rather than clipped away.
-  const beyond = states['beyond-aperture'];
-  assert(beyond.redPixels <= states.ads.redPixels, 'beyond-aperture: dimmer than the settled dot');
-  assert(!beyond.redPixels || beyond.x > states.ads.x + 20, 'beyond-aperture: held inside the off-axis window');
-  // Raising from the hip, the dot arrives with the window instead of popping
-  // in on the final frames, and once it is there it never blinks out again.
+  // The dot is only seen along a line that passes through the glass.
+  assert.equal(states['beyond-aperture'].redPixels, 0, 'beyond-aperture: no dot where the aiming ray misses the glass');
+  // Raising from the hip, the window sweeps over the dot, which stays on the
+  // aiming ray throughout, and once it is there it never blinks out again.
   const raise = [];
   for (let step = 0; step <= 20; step++) {
     const t = step / 20, state = await evaluate(`window.show('raise:${t}')`);
@@ -74,7 +71,7 @@ try {
   console.log('raise:', raise.map(frame => `${frame.t.toFixed(2)}=${frame.redPixels}`).join(' '));
   const arrival = raise.findIndex(frame => frame.redPixels > 0);
   assert.equal(raise[0].redPixels, 0, 'No dot from the hip');
-  assert(arrival > 0 && raise[arrival].t <= .55, `Dot arrives with the window during the raise (first seen at ${raise[arrival]?.t})`);
+  assert(arrival > 0 && raise[arrival].t <= .85, `Dot is in the glass before the raise ends (first seen at ${raise[arrival]?.t})`);
   assert(raise.slice(arrival).every(frame => frame.redPixels > 0), 'Dot stays visible for the rest of the raise');
   assert(Math.abs(raise.at(-1).x - states.ads.x) < 1 && Math.abs(raise.at(-1).y - states.ads.y) < 1, 'Raise settles on the collimated aiming dot');
   const reflected = await evaluate('window.verifyReflections()');
@@ -86,10 +83,9 @@ try {
     assert.equal(bloom[mode].dimmed, 0, `${mode}: bloom adds light without darkening scenery`);
     assert.equal(bloom[mode].outside, 0, `${mode}: bloom stays local to the aiming dot`);
   }
-  // Two window radii off the axis the dot is only a faint pin inside the glass.
-  assert(bloom['beyond-aperture'].halo < bloom.ads.halo / 2, 'Bloom is faint with the dot held at the aperture');
+  assert.equal(bloom['beyond-aperture'].halo, 0, 'No bloom once the dot is out of the glass');
   assert.deepEqual(errors, []);
-  console.log('PASS: additive holographic bloom, live scenery reflections, constant-size collimated dot before ADS, dot arriving with the window during the raise, and clear forward view');
+  console.log('PASS: additive holographic bloom, live scenery reflections, constant-size collimated dot before ADS, dot clipped by the glass, and clear forward view');
 } finally {
   ws.close(); await fetch(`${chrome}/json/close/${tab.id}`);
 }

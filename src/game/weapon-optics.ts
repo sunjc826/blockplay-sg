@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { WeaponSpec } from './fps-rules';
-import { ADS_VIEW_FOV, ADS_WORLD_FOV, HIP_FOV, opticMagnification } from './fps-rules';
+import { ADS_VIEW_FOV, HIP_FOV, opticMagnification } from './fps-rules';
 import { buildReflexHousing } from './weapon-reflex';
 import { buildSightHousing, windowShape, type SightWindow } from './weapon-sight-housings';
 import { createOpticGlass, createScopeBacking, type OpticGlass } from './weapon-glass';
@@ -18,6 +18,13 @@ export interface WeaponSight {
   visibility: { value: number };
   /** NV-compatible illumination, shared by the core and its optical scatter. */
   nightVision: { value: number };
+  /**
+   * World picture's half-height tangent over the weapon camera's. The two are
+   * drawn at different fields of view; this turns a lens pixel into the world
+   * direction it covers, so the dot lands where the sight points. 1 when one
+   * camera draws both, as in the shop.
+   */
+  viewScale: { value: number };
   lens: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   reflection?: OpticGlass;
   /** Only a scope has a separately rendered scene and its own depth samples. */
@@ -36,9 +43,17 @@ export interface WeaponSight {
   offset?: WeaponSight;
 }
 const sights = new WeakMap<THREE.Object3D, WeaponSight>();
-// EOTECH 0-reticle: 68 MOA ring and 1 MOA centre dot. Convert world angles at
-// full aim to the viewmodel's field of view, keeping the reticle target-relative.
-const HOLO_RING = (Math.tan(THREE.MathUtils.degToRad(68 / 120)) * Math.tan(THREE.MathUtils.degToRad(ADS_VIEW_FOV / 2)) / Math.tan(THREE.MathUtils.degToRad(ADS_WORLD_FOV / 2))).toFixed(7);
+// EOTECH 0-reticle: 68 MOA ring and 1 MOA centre dot. The lens works in world
+// angles (see `viewScale`), so the pattern needs no conversion of its own.
+const HOLO_RING = Math.tan(THREE.MathUtils.degToRad(68 / 120)).toFixed(7);
+/**
+ * How much of the scene the lit reticle hides behind itself. Light only ever
+ * adds, but it is laid over a finished 8-bit picture, where light added to a
+ * white sky would leave no mark. This share stands in for the eye adapting to
+ * the emitter; the rest of the scene still comes through. The holographic
+ * pattern's strokes are thinner than a pixel, so they need more of it.
+ */
+const RETICLE_COVER = { dot: .7, holo: .85 } as const;
 export const getWeaponSight = (root: THREE.Object3D) => sights.get(root);
 
 /**
@@ -47,11 +62,14 @@ export const getWeaponSight = (root: THREE.Object3D) => sights.get(root);
  */
 function createLens(magnification: number, radius: number, reticle: ScopeReticle | undefined, ring: boolean, window?: SightWindow) {
   const magnified = magnification > 1.01;
-  const visibility = { value: magnified ? 0 : 1 }, nightVision = { value: 0 };
+  const visibility = { value: magnified ? 0 : 1 }, nightVision = { value: 0 }, viewScale = { value: 1 };
   const scopeEye = { value: new THREE.Vector2() }, scopeBox = { value: new THREE.Vector2(.51, .13) };
   const scopeFocus = magnified ? createDepthFocusUniforms() : undefined;
   const lensMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', side: magnified ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true, transparent: true, depthWrite: false });
   lensMaterial.toneMapped = magnified;
+  // A lit reticle is light laid over the scene, not paint: its colour is added
+  // whole, and only RETICLE_COVER of what is behind it gives way.
+  if (!magnified) Object.assign(lensMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   // The etched scope uses lens UVs; the reflex uses a collimated ray. Both are
   // clipped by the recessed aperture and occluded by the physical housing.
   lensMaterial.onBeforeCompile = shader => {
@@ -60,28 +78,30 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
     shader.uniforms.scopeBox = scopeBox;
     shader.uniforms.sightNightVision = nightVision;
     shader.uniforms.sightBloom = { value: 0 };
-    // How far the dot may pin from the centre during the raise: a window's narrower half.
-    shader.uniforms.sightRadius = { value: window ? Math.min(window.width, window.height) / 2 : radius };
+    shader.uniforms.sightViewScale = viewScale;
     shader.vertexShader = 'varying vec2 sightUv;\n' + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n sightUv = uv;');
     if (!magnified) {
-      shader.vertexShader = 'varying vec3 sightRay;\nvarying vec3 sightCentre;\nvarying float sightWindow;\nuniform float sightRadius;\n' + shader.vertexShader;
+      shader.vertexShader = 'varying vec3 sightRay;\nuniform float sightViewScale;\n' + shader.vertexShader;
       shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
         #include <project_vertex>
-        // Express the eye-to-lens ray in the optic's basis. A collimated dot
-        // follows the eye across the aperture instead of sticking to its UVs.
-        sightRay = vec3(dot(mvPosition.xyz, modelViewMatrix[0].xyz),
-                        dot(mvPosition.xyz, modelViewMatrix[1].xyz),
-                        dot(mvPosition.xyz, modelViewMatrix[2].xyz));
-        // The same for the lens centre, and the window's angular radius. Both
-        // carry the model scale squared, which cancels in every ratio below.
-        vec3 centreView = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-        sightCentre = vec3(dot(centreView, modelViewMatrix[0].xyz),
-                           dot(centreView, modelViewMatrix[1].xyz),
-                           dot(centreView, modelViewMatrix[2].xyz));
-        sightWindow = sightRadius * dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz) / max(abs(sightCentre.z), 1e-5);
+        // The world direction this part of the glass covers, in the optic's
+        // basis. A collimated dot depends on that direction alone: it follows
+        // the eye across the aperture and turns with the sight, exactly.
+        vec3 worldRay = vec3(mvPosition.xy * sightViewScale, mvPosition.z);
+        sightRay = vec3(dot(worldRay, modelViewMatrix[0].xyz),
+                        dot(worldRay, modelViewMatrix[1].xyz),
+                        dot(worldRay, modelViewMatrix[2].xyz));
       `);
-      shader.fragmentShader = 'varying vec3 sightRay;\nvarying vec3 sightCentre;\nvarying float sightWindow;\n' + shader.fragmentShader;
+      shader.fragmentShader = 'varying vec3 sightRay;\n' + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <premultiplied_alpha_fragment>', `
+        #include <premultiplied_alpha_fragment>
+        if (sightBloom < 0.5) {
+          // Through a tube the core keeps its full cover: see sightNightVision.
+          float cover = mix(${RETICLE_COVER[ring ? 'holo' : 'dot'].toFixed(2)}, 1.0, sightNightVision);
+          gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, gl_FragColor.a * cover);
+        }
+      `);
     }
     if (scopeFocus) {
       Object.assign(shader.uniforms, scopeFocus);
@@ -129,28 +149,11 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       diffuseColor.rgb *= 1.0 - max(edge, crescent);
       diffuseColor.a = sightVisibility;
       ` : `
-      ${ring ? `
       // A distant virtual image: eye translation moves the window around the
-      // hologram, never drags the aim towards its edge. The physical aperture
-      // reveals partial arcs during the raise and clips it when out of view.
-      // Infinite collimation approximates the real sight's finite focus range.
+      // reticle, never drags the aim towards its edge. The physical aperture
+      // reveals it during the raise and clips it when out of view. Infinite
+      // collimation approximates the real sight's finite focus range.
       vec2 angularPosition = sightRay.xy / max(abs(sightRay.z), 0.001);
-      float rise = 1.0;
-      ` : `
-      // A strictly collimated dot only exists once the optic's axis falls inside
-      // the window, which during the raise is the last instant: it would pop in.
-      // While the eye is still off-axis, hold the dot inside the glass on the
-      // side nearest the axis, and let it brighten as the window comes square.
-      // The more oblique the eye, the more of that side the tube's rear lip
-      // hides, so the pin draws inward with the angle. Within three quarters
-      // of the window the dot is collimated, so the settled picture is unchanged.
-      vec2 windowCentre = sightCentre.xy / max(abs(sightCentre.z), 0.001);
-      float offAxis = length(windowCentre);
-      float pinned = sightWindow * clamp(0.92 - offAxis * 1.1, 0.2, 0.75);
-      vec2 dotAt = offAxis > pinned ? windowCentre * (1.0 - pinned / offAxis) : vec2(0.0);
-      float rise = 1.0 - smoothstep(sightWindow * 1.0, sightWindow * 4.4, offAxis);
-      vec2 angularPosition = sightRay.xy / max(abs(sightRay.z), 0.001) - dotAt;
-      `}
       float angle = length(angularPosition);
       ${ring ? `
       // Coordinate derivatives stay well-defined at the dot centre.
@@ -160,7 +163,7 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       float dotRadius = ${HOLO_RING} / 68.0;
       float dotSigma = max(dotRadius * 0.85, angularAA * 0.50);
       float dotCore = exp(-0.5 * pow(angle / dotSigma, 2.0));
-      float ringLine = 0.00010;
+      float ringLine = 0.000113;
       float strokeSigma = max(ringLine, angularAA * 0.34);
       float ringDistance = abs(angle - ${HOLO_RING});
       vec2 axes = abs(angularPosition);
@@ -169,7 +172,7 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       float patternDistance = min(ringDistance, tickDistance);
       // Stable optical texture in angular space. Fade unresolved speckle to its
       // mean instead of sampling tiny random cells that shimmer during movement.
-      const float grainCell = 0.00024;
+      const float grainCell = 0.000272;
       vec2 grainUv = angularPosition / grainCell;
       vec2 cell = floor(grainUv), blend = smoothstep(vec2(0.0), vec2(1.0), fract(grainUv));
       vec4 seeds = vec4(dot(cell, vec2(127.1, 311.7))) + vec4(0.0, 127.1, 311.7, 438.8);
@@ -179,8 +182,8 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       float laserTexture = mix(0.88, mix(0.62, 1.0, grain), resolvedGrain);
       float patternCore = exp(-0.5 * pow(patternDistance / strokeSigma, 2.0));
       float core = max(dotCore, patternCore * laserTexture);
-      ` : `float angularAA = max(fwidth(angle), 0.00015);
-      float core = 1.0 - smoothstep(0.0022, 0.0022 + angularAA, angle);`}
+      ` : `float angularAA = max(fwidth(angle), 0.00017);
+      float core = 1.0 - smoothstep(0.0025, 0.0025 + angularAA, angle);`}
       ${window ? 'float aperture = 1.0; // Geometry clips the whole reticle to the window.' : 'float aperture = 1.0 - smoothstep(0.46, 0.5, r);'}
       if (sightBloom > 0.5) {
         // Add light around the emitter without replacing the scene behind it.
@@ -188,24 +191,24 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
         ${ring ? `
         // Low-intensity scatter hugs every illuminated stroke, including ticks.
         // Width follows pixel resolution without a broad central red fog.
-        float scatterSigma = max(0.00025, angularAA * 0.75);
+        float scatterSigma = max(0.000283, angularAA * 0.75);
         float halo = exp(-0.5 * pow(patternDistance / scatterSigma, 2.0)) * 0.10;
         float bloom = exp(-0.5 * pow(angle / scatterSigma, 2.0)) * 0.14;
         float flare = 0.0;
         ` : `
-        float halo = exp(-angle * angle / 0.000055) * 0.30;
-        float bloom = exp(-angle * angle / 0.00024) * 0.065;
-        vec2 streak = angularPosition / vec2(0.014, 0.0009);
+        float halo = exp(-angle * angle / 0.000071) * 0.30;
+        float bloom = exp(-angle * angle / 0.00031) * 0.065;
+        vec2 streak = angularPosition / vec2(0.0159, 0.00102);
         float flare = exp(-dot(streak, streak)) * 0.045;
         `}
         diffuseColor.rgb = vec3(1.0, 0.025, 0.008);
-        diffuseColor.a = (halo + bloom + flare) * aperture * sightVisibility * rise;
+        diffuseColor.a = (halo + bloom + flare) * aperture * sightVisibility;
       } else {
         // Holographic laser light stays red; the LED dot has a warmer centre.
         // Bloom is a separate light layer.
-        ${ring ? 'diffuseColor.rgb = vec3(1.0, 0.008, 0.002);' : `float hotCentre = exp(-angle * angle / 0.0000015);
-        diffuseColor.rgb = mix(vec3(1.0, 0.025, 0.008), vec3(1.0, 0.55, 0.28), hotCentre);`}
-        diffuseColor.a = core * aperture * sightVisibility * rise;
+        ${ring ? 'diffuseColor.rgb = vec3(1.0, 0.008, 0.002);' : `float hotCentre = exp(-angle * angle / 0.0000019);
+        diffuseColor.rgb = mix(vec3(1.0, 0.025, 0.008), vec3(1.0, 0.16, 0.07), hotCentre);`}
+        diffuseColor.a = core * aperture * sightVisibility;
       }
       // The low-output NV setting is represented in the tube's response space;
       // the intensifier applies its own phosphor, softness and residual halo.
@@ -215,8 +218,8 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       `}
     `);
   };
-  const outline = ring ? '-holo-v4-window' : window ? '-window' : '';
-  lensMaterial.customProgramCacheKey = () => magnified ? `scope-reticle-v8-focus-${reticle}` : `reflex-reticle-v7-nv${outline}`;
+  const outline = ring ? '-holo-v5-window' : window ? '-window' : '';
+  lensMaterial.customProgramCacheKey = () => magnified ? `scope-reticle-v8-focus-${reticle}` : `reflex-reticle-v8-light${outline}`;
   const lensGeometry = window ? new THREE.ShapeGeometry(windowShape(window), 8) : new THREE.CircleGeometry(radius, 48);
   if (window) {
     const positions = lensGeometry.attributes.position, uvs = lensGeometry.attributes.uv;
@@ -232,14 +235,14 @@ function createLens(magnification: number, radius: number, reticle: ScopeReticle
       lensMaterial.onBeforeCompile(shader, renderer);
       shader.uniforms.sightBloom.value = 1;
     };
-    bloomMaterial.customProgramCacheKey = () => `reflex-bloom-v4-nv${outline}`;
+    bloomMaterial.customProgramCacheKey = () => `reflex-bloom-v5-nv${outline}`;
     const bloom = new THREE.Mesh(lensGeometry, bloomMaterial);
     bloom.name = 'fps-reflex-bloom'; bloom.renderOrder = 2;
     lens.renderOrder = 3;
     // Parenting shares the lens's visibility, clipping, and eye alignment.
     lens.add(bloom);
   }
-  return { lens, visibility, nightVision, scopeFocus, scopeEye, scopeBox, dispose() { lensGeometry.dispose(); lensMaterial.dispose(); bloomMaterial?.dispose(); } };
+  return { lens, visibility, nightVision, viewScale, scopeFocus, scopeEye, scopeBox, dispose() { lensGeometry.dispose(); lensMaterial.dispose(); bloomMaterial?.dispose(); } };
 }
 
 /** Shared by the shop and the FPS: one housing per optic slot. */
@@ -322,7 +325,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     backing.surface.position.copy(main.lens.position); backing.surface.position.z -= .003;
     group.add(backing.surface);
   }
-  const sight: WeaponSight = { reticle, illuminated: scopeReticleIlluminated(reticle), scopeFocus: main.scopeFocus, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision,
+  const sight: WeaponSight = { reticle, illuminated: scopeReticleIlluminated(reticle), scopeFocus: main.scopeFocus, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision, viewScale: main.viewScale,
     reflection: scopeGlass?.reflection ?? housing?.reflection, aimX, roll: 0 };
   // The offset dot is a second sight in its own right: its own lens, glass and
   // place for the eye, mounted turned over by the roll that stands it upright.
@@ -334,7 +337,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     dotGlass = createOpticGlass(at.radius, .005, 'reflex', undefined, at.window);
     dotGlass.reflection.surface.position.set(at.x, at.y, at.glassZ); dotGlass.reflection.surface.rotation.z = -at.roll;
     group.add(dotGlass.reflection.surface);
-    sight.offset = { aimHeight: at.y, aimX: at.x, roll: at.roll, aimDepth: at.aimDepth, radius: at.radius, magnification: 1, lens: dot.lens, visibility: dot.visibility, nightVision: dot.nightVision, reflection: dotGlass.reflection };
+    sight.offset = { aimHeight: at.y, aimX: at.x, roll: at.roll, aimDepth: at.aimDepth, radius: at.radius, magnification: 1, lens: dot.lens, visibility: dot.visibility, nightVision: dot.nightVision, viewScale: dot.viewScale, reflection: dotGlass.reflection };
   }
   sights.set(root, sight);
   return () => {
@@ -399,6 +402,7 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
       // Powered reflex dots are gated by the optical aperture and eye alignment,
       // never by the aim button. Only magnified scopes fade with the ADS animation.
       sight.visibility.value = !sight.liveAtOne && sight.magnification <= 1.01 ? 1 : THREE.MathUtils.smoothstep(aimProgress, .12, .92);
+      sight.viewScale.value = Math.tan(THREE.MathUtils.degToRad(worldCamera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(viewCamera.fov / 2));
       if (sight.reflection) sight.reflection.uniforms.aiming.value = THREE.MathUtils.smoothstep(aimProgress, .12, .92);
       sight.lens.visible = active && sight.visibility.value > 0;
       if (!sight.lens.visible || (!sight.liveAtOne && sight.magnification <= 1.01)) return false;
