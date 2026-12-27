@@ -5,15 +5,15 @@ import { validArenaSnapshot } from './arena-runtime';
 import { grenadeSmokeBetween } from './grenade-system';
 import { shootAndLand } from './arena-test-shots';
 import { stepPastBodies } from './body-blocking';
-import { canPoint, createLiveProps, cylinderDistance, waterPush, drumLevel, livePropBody, LIVE_PROP, LIVE_PROPS, underRack, validLiveProps, type LivePropKind, type LivePropSite } from './live-props';
+import { createRegionMovement } from './region-collision';
+import { atShutter, canPoint, createLiveProps, curtainDistance, cylinderDistance, shutterClosed, shutterSolids, throughShutter, waterPush, drumLevel, livePropBody, LIVE_PROP, LIVE_PROPS, underRack, validLiveProps, type LivePropKind, type LivePropSite } from './live-props';
 
 const area = TDM_AREAS[0], bounds = area.bounds, cx = 50, cz = -50;
 const site = (kind: LivePropKind, x: number, z: number): LivePropSite => ({ kind, x, y: 0, z, yaw: 0 });
 /** Open ground, the player at (cx, cz). `passive` bots never shoot, for a test that a stray round of theirs would spoil. */
 function match(props: LivePropSite[], passive = false) {
-  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
   const environment: ArenaEnvironment = { bounds, teamDeathmatch: area, spawns: [...area.spawns.alpha, ...area.spawns.bravo], liveProps: props, ...(passive && { passive }),
-    move: (p, dx, dz, r) => ({ x: clamp(p.x + dx, bounds.minX + r, bounds.maxX - r), z: clamp(p.z + dz, bounds.minZ + r, bounds.maxZ - r) }) };
+    move: createRegionMovement(bounds).move };
   const arena = createArena([], 0, 'mixed', environment, undefined, undefined, (_p, _r, range) => range);
   arena.addPlayer('you', 'You'); arena.addPlayer('foe', 'Foe'); return { arena, environment };
 }
@@ -34,6 +34,40 @@ describe('street props, on their own', () => {
     p.step(1 + LIVE_PROP.fuse); expect(events).toEqual([['grenade-prop-gas', 'you']]); expect(p.states.get(0)!.phase).toBe('gone');
     p.hit(1, { x: 40, y: .3, z: .16 }, ray, 'a', 10); p.hit(1, { x: 40, y: .3, z: .16 }, ray, 'b', 10.05); expect(events).toHaveLength(1);
     p.hit(1, { x: 40, y: .3, z: .16 }, ray, 'b', 11); expect(events[1]).toEqual(['grenade-prop-gas', 'b']);
+  });
+  const door: LivePropSite = { ...site('shutter', 0, 0), wide: 4, tall: 3, wall: .2 }, through = { x: 0, y: 1.2, z: 5 };
+  it('a shutter comes down, stops rounds and feet, and goes up again', () => {
+    const p = createLiveProps([door], host()); expect(curtainDistance(through, ray, door, undefined, 0)).toBe(Infinity);
+    expect(p.pull(0, 1)).toBe(true); expect(p.pull(0, 1.1)).toBe(false); const s = () => p.states.get(0);
+    expect(shutterClosed(s(), 1 + LIVE_PROP.fall / 2)).toBeCloseTo(.5); expect(p.solids({ x: 0, y: 1.7, z: 2 }, 1.05)).toHaveLength(0);
+    expect(p.curtain(through, ray, 50, 3)).toBeCloseTo(5, 0); expect(p.curtain({ ...through, x: 2.4 }, ray, 50, 3)).toBe(50); expect(p.solids({ x: 0, y: 1.7, z: 2 }, 3)).toHaveLength(1);
+    // Whoever it came down on can still step out.
+    expect(shutterSolids([door], p.states, 3, { x: 0, z: .2 })).toHaveLength(0);
+    expect(validLiveProps([s()!], [door], 3)).toBe(true); expect(validLiveProps([{ ...s()!, i: 0 }], [site('gas', 0, 0)], 3)).toBe(false);
+    expect(p.pull(0, 4)).toBe(true); expect(p.curtain(through, ray, 50, 4 + LIVE_PROP.lift)).toBe(50); expect(p.solids({ x: 0, y: 1.7, z: 2 }, 6)).toHaveLength(0);
+  });
+  it('a shutter is not pulled down on anybody, and goes up by itself once everybody has gone', () => {
+    let there = true; const p = createLiveProps([door], { ...host(), under: () => there, near: () => there });
+    expect(p.pull(0, 1)).toBe(false); there = false; expect(p.pull(0, 1)).toBe(true); there = true; p.step(1 + LIVE_PROP.back + 1); expect(p.states.get(0)!.shut).toBe(true);
+    there = false; p.step(2 + LIVE_PROP.back + 1); expect(p.states.get(0)!.shut).toBe(false);
+  });
+  it('enough holes close together wear one through that rounds pass and feet do not', () => {
+    const p = createLiveProps([door], host()); p.pull(0, 0); const shot = (x: number, now: number) => p.hit(0, { x, y: 1.2, z: .04 }, ray, 'you', now);
+    for (let n = 0; n < LIVE_PROP.worn - 1; n++) shot(n % 2 * .2 - .1, 2 + n * .1); expect(p.states.get(0)!.tear).toBeUndefined(); shot(0, 4); expect(p.states.get(0)!.tear).toBeDefined();
+    expect(p.curtain(through, ray, 50, 5)).toBe(50); expect(p.curtain({ ...through, x: 1.5 }, ray, 50, 5)).toBeLessThan(6); expect(p.solids({ x: 0, y: 1.7, z: 2 }, 5)).toHaveLength(1);
+    expect(validLiveProps([...p.states.values()], [door], 5)).toBe(true);
+    // It keeps the hole when it is lifted and dropped again.
+    p.pull(0, 6); p.pull(0, 9); expect(p.curtain(through, ray, 50, 11)).toBe(50);
+  });
+  it('a vehicle that goes into a shutter takes it with it, and it can be worked again later', () => {
+    let hit = false; const p = createLiveProps([door], { ...host(), rammed: () => hit }); p.pull(0, 0); p.step(1); expect(p.states.get(0)!.phase).toBe('leak');
+    hit = true; p.step(2); expect(p.states.get(0)!.phase).toBe('gone'); expect(p.curtain(through, ray, 50, 3)).toBe(50); expect(p.pull(0, 3)).toBe(false);
+    hit = false; p.step(3 + LIVE_PROP.back); p.step(4 + LIVE_PROP.back * 2); expect(p.pull(0, 5 + LIVE_PROP.back * 2)).toBe(true);
+  });
+  it('knows who can reach a shutter and which walks go through it', () => {
+    expect(atShutter(door, { x: 0, y: 1.75, z: 1.2 })).toMatchObject({ side: 1, under: false }); expect(atShutter(door, { x: 0, y: 1.75, z: .1 })!.under).toBe(true);
+    expect(atShutter(door, { x: 0, y: 1.75, z: 4 })).toBeUndefined(); expect(atShutter(door, { x: 0, y: 5, z: 1 })).toBeUndefined();
+    expect(throughShutter(door, { x: 0, y: 0, z: 2 }, { x: .5, y: 0, z: -2 })).toBe(true); expect(throughShutter(door, { x: 3, y: 0, z: 2 }, { x: 3, y: 0, z: -2 })).toBe(false);
   });
   it('takes off along the ground when the valve is hit', () => {
     const p = createLiveProps([site('gas', 0, 0)], host()); p.hit(0, { x: 0, y: .52, z: .16 }, ray, 'you', 1);
@@ -138,6 +172,15 @@ describe('street props in a match', () => {
     const hurt = find(arena, 'foe').health; expect(hurt).toBeLessThan(90); expect(find(arena, 'foe').deaths).toBe(0);
     put('foe', can.x, can.z + .2); arena.step(.05); expect(at().find(s => s.i === 1)!.cans).toBeLessThan(0b11); expect(find(arena, 'foe').health).toBeGreaterThan(hurt);
     expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
+  });
+  it('a shutter answers to somebody beside it, stops their rounds and their feet, and opens again', () => {
+    const door: LivePropSite = { ...site('shutter', cx + 20, cz), wide: 4, tall: 3, wall: .2 }, { arena, environment, put } = goOff(0, [door]), run = (n: number) => { for (let i = 0; i < n; i++) arena.step(.05); };
+    put('you', cx + 20, cz + 8); arena.pullShutter('you', 1); expect(props(arena)).toEqual([]);
+    put('you', cx + 20, cz + 1.2); put('foe', cx + 20, cz); arena.pullShutter('you', 1); expect(props(arena)).toEqual([]);
+    put('foe', cx + 20, cz - 4); arena.pullShutter('you', 1); run(20); expect(props(arena)).toMatchObject([{ i: 1, shut: true }]); expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
+    const before = find(arena, 'foe').health, foe = find(arena, 'foe'); shoot(arena, { x: foe.x, y: foe.y - .4, z: foe.z }); run(6); expect(find(arena, 'foe').health).toBe(before); expect(props(arena)[0].holes).toHaveLength(1);
+    put('you', cx + 20, cz - 2); expect(find(arena, 'you').z).toBeGreaterThan(cz);
+    arena.pullShutter('you', 1); run(40); expect(props(arena).some(s => s.shut)).toBe(false); put('you', cx + 20, cz - 2); expect(find(arena, 'you').z).toBeLessThan(cz);
   });
   it('publishes what was hit, and the snapshot is accepted only with props this place has', () => {
     const { arena, environment } = match([site('gas', cx, cz)]);

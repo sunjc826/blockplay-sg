@@ -1,12 +1,14 @@
 # Blockplay: portable agent handoff
 
-## Hydrants, car alarms, drinks machines and durian stalls (2026-12-28)
+## Hydrants, car alarms, drinks machines, durian stalls and roller shutters (2026-12-28)
 
-Four of the five props the owner approved: `docs/STREET-PROPS.md`, "Live props". The grey boxes that stood for cars in twelve
+All five props the owner approved: `docs/STREET-PROPS.md`, "Live props". The grey boxes that stood for cars in twelve
 districts are cars now, in the same places. The game has no damage from falls, so the durians' "about as much as a bad fall"
-was set at 35 health. Still to build: the roller shutter, which players and bots can both drop and raise, and which bots must
-learn can close a way through. Its shape is in `scripts/fixtures/live-props-two.html`. No lights to shoot out: that waits for
-the open world's redesign.
+was set at 35 health. The roller shutters are in no scene: the host lays the ones that are down over what the scene says about
+sight, rounds and blasts, and the route planner takes `gates`, a cost for going through one. In bot matches nobody walked
+through a closed one or got stuck at it, and bots pulled one down themselves only about once every few minutes at most. Not
+checked: the open world, the sounds by ear. No lights to shoot out: that waits for the
+open world's redesign.
 
 ## Changi Airport station, under the ground (2026-12-26)
 

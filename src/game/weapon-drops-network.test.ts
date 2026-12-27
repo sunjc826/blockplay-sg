@@ -3,9 +3,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createArenaRuntime } from './arena-runtime';
 import type { ArenaInput } from './arena-rules';
 import type { LanSession } from './lan-peer';
+import type { LivePropSite } from './live-props';
 
 afterEach(() => vi.useRealTimers());
-function match() {
+function match(liveProps?: LivePropSite[]) {
   vi.useFakeTimers();
   const handlers = [new Set<(from: string, p: unknown) => void>(), new Set<(from: string, p: unknown) => void>()];
   const deliver = (i: number, from: string, p: unknown) => handlers[i].forEach(cb => cb(from, structuredClone(p)));
@@ -15,7 +16,7 @@ function match() {
     getPeers: () => [{ id: i ? 'host' : 'guest', name: 'Peer' }], onPeers: () => () => {}, close() {},
   })) as LanSession[];
   const environment = { bounds: { minX:-50,maxX:50,minZ:-50,maxZ:50 }, spawns: [{x:0,z:0},{x:0,z:-8}],
-    move: (p: {x:number;z:number}, dx:number,dz:number) => ({x:p.x+dx,z:p.z+dz}) };
+    move: (p: {x:number;z:number}, dx:number,dz:number) => ({x:p.x+dx,z:p.z+dz}), ...(liveProps && { liveProps }) };
   const host = createArenaRuntime({ scene: new THREE.Scene(), session: sessions[0], botCount:0, obstacles:[], environment });
   const guest = createArenaRuntime({ scene: new THREE.Scene(), session: sessions[1], botCount:0, obstacles:[], environment });
   const input: ArenaInput = { x:0,y:1.75,z:0,yaw:0,pitch:0,weapon:0,playing:true };
@@ -75,5 +76,16 @@ it('replicates the same central drop, claim timer and winner to a guest', () => 
     expect(m.g.self!.weaponPickup).toMatchObject({catalogId:drop.catalogId,central:true});
     expect(m.g.snapshot!.weaponDrops).toEqual([]);
     expect(m.h.snapshot!.actors.find(a=>a.id==='guest')!.weaponPickup).toEqual(m.g.self!.weaponPickup);
+  } finally { m.dispose(); }
+});
+
+it('lets a guest work a shutter beside them, for everybody, and nobody who is not in the match', () => {
+  const m = match([{ kind: 'shutter', x: 0, y: 0, z: 4, yaw: 0, wide: 4, tall: 3, wall: .2 }]), shut = (s: typeof m.g) => s.snapshot!.props?.[0]?.shut;
+  try {
+    m.step(10); m.deliver(0, 'intruder', { type: 'arena-shutter', i: 0 }); m.guest.pullShutter(0); m.step(2); expect(shut(m.h)).toBeUndefined();
+    for (let i = 0; i < 40; i++) m.move(-12, 5.3);
+    m.deliver(0, 'intruder', { type: 'arena-shutter', i: 0 }); m.step(2); expect(shut(m.h)).toBeUndefined();
+    m.guest.pullShutter(9); m.guest.pullShutter(0); m.step(3); expect(shut(m.h)).toBe(true); expect(shut(m.g)).toBe(true);
+    m.step(30); m.guest.pullShutter(0); m.step(3); expect(shut(m.g)).toBe(false);
   } finally { m.dispose(); }
 });

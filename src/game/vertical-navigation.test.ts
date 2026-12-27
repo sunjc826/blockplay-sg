@@ -74,3 +74,12 @@ it('keeps its climbs through a bake',()=>{
  expect(baked.status()).toMatchObject({source:'baked',climbs:lazy.status().climbs});
  expect(baked.route({x:0,y:0,z:0},{x:13,y:1.2,z:0},true)).toEqual(lazy.route({x:0,y:0,z:0},{x:13,y:1.2,z:0},true));
 });
+
+it('goes round something that has to be opened when the way round is short, and through it when there is none',()=>{
+ const wall=(minX:number,maxX:number)=>({minX,maxX,minZ:-.2,maxZ:.2,minY:0,maxY:3});
+ const gates=(a:{x:number;z:number},b:{x:number;z:number})=>{if(a.z*b.z>0||a.z===b.z)return 0;const x=a.x+(b.x-a.x)*a.z/(a.z-b.z);return Math.abs(x)<2?9:0;};
+ const walk=(walls:ReturnType<typeof wall>[],anchors:{x:number;z:number}[])=>{const plan=createVerticalNavigator({bounds:{minX:-30,maxX:30,minZ:-30,maxZ:30},obstacles:walls,surfaces:[],traversalObstacles:[]} as never,anchors).plan({x:0,y:0,z:5},{x:0,y:0,z:-5},undefined,[],false,undefined,gates);let r=plan.next();while(!r.done)r=plan.next();return r.value;};
+ const near=walk([wall(-30,-7),wall(-4,-2),wall(2,30)],[{x:-5.5,z:3},{x:-5.5,z:-3}]);
+ expect(near.length).toBeGreaterThan(1);expect(near.some(p=>p.x<-4)).toBe(true);
+ expect(walk([wall(-30,-2),wall(2,30)],[{x:0,z:3},{x:0,z:-3}])).toEqual([{x:0,y:0,z:-5}]);
+});

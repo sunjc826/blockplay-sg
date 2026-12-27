@@ -1,13 +1,14 @@
 /**
  * Props a round does something to, the same thing on every screen: a gas cylinder that hisses and then goes off, a water
  * drum that runs dry and rolls over, an extinguisher and sacks that burst into a cloud, a hydrant whose water pushes
- * people along, a parked car whose alarm goes off, a drinks machine that drops its cans and a stall whose durians come
- * down on whoever is in front. The host owns them. Blasts
+ * people along, a parked car whose alarm goes off, a drinks machine that drops its cans, a stall whose durians come
+ * down on whoever is in front, and a roller shutter anybody can pull down or lift. The host owns them. Blasts
  * and clouds themselves are grenade events (`PROP_BURSTS`), so walls, smoke, bots and the kill feed treat them like any other.
  * No rendering here; see live-prop-models and live-prop-visuals.
  */
 import type { Body } from './body-blocking';
-export type LivePropKind = 'gas' | 'drum' | 'extinguisher' | 'rice' | 'flour' | 'cement' | 'turmeric' | 'chilli' | 'hydrant' | 'car' | 'vending' | 'durian';
+import type { Obstacle } from './region-collision';
+export type LivePropKind = 'gas' | 'drum' | 'extinguisher' | 'rice' | 'flour' | 'cement' | 'turmeric' | 'chilli' | 'hydrant' | 'car' | 'vending' | 'durian' | 'shutter';
 /** A box of a prop's own: `w` across its front, `d` front to back, its middle `z` ahead of the prop's. */
 export interface PropBox { w: number; d: number; z: number; low: number; high: number;
   /** Stops rounds only until the prop is spent, and is never cover. */
@@ -38,6 +39,8 @@ export const LIVE_PROPS: Record<LivePropKind, LivePropSpec> = {
   // The bonnet is at -z.
   car: { name: 'Parked car', radius: 2.4, height: 1.47, base: 0, lasting: true, boxes: [{ w: 1.77, d: 4.52, z: 0, low: .2, high: .96 }, { w: 1.5, d: 2.3, z: .3, low: .96, high: 1.47 }] },
   durian: { name: 'Durian stall', radius: 1.2, height: 1.9, base: 0, lasting: true, boxes: [{ w: 2.3, d: .72, z: .28, low: 0, high: .78 }, { w: 2.3, d: .8, z: .02, low: .78, high: 1.85, loose: true }] },
+  // Its own size is its doorway's: see `curtainDistance`.
+  shutter: { name: 'Roller shutter', radius: 2, height: 3, base: 0 },
   vending: { name: 'Drinks machine', radius: .65, height: 1.83, base: 0, lasting: true, boxes: [{ w: 1.02, d: .74, z: 0, low: 0, high: 1.83 }] },
 };
 export const LIVE_PROP = {
@@ -59,10 +62,17 @@ export const LIVE_PROP = {
   cans: 6, drop: 2, again: .15, drink: 10, grab: .8,
   /** A durian stall: seconds the rack takes to give way, how far in front and to either side of the middle the fruit comes down, and what it takes off somebody's health. It never kills. */
   give: .4, spill: 2.3, wide: 1.4, spikes: 35,
+  /** A roller shutter: seconds to come down and to go up, how close somebody must be to work it, how low its edge must be to stop them,
+   * how many holes this close together wear one through, how big that is, and how many are kept. */
+  fall: .7, lift: 1.5, reach: 1.7, stoop: 1.8, worn: 8, cluster: .55, tear: .5, scars: 12,
   /** Spent props are put back after this long, once nobody is near. */
   back: 90, clear: 18,
 } as const;
-export interface LivePropSite { kind: LivePropKind; x: number; y: number; z: number; yaw: number }
+/** Bots and shutters: seconds they remember who they are getting away from, how near that somebody must be, the share of their health below which they want something between them, seconds before they lift one they pulled down, and how many metres' detour they would rather take than stop to lift one. */
+export const BOT_SHUTTER = { memory: 8, far: 45, hurt: .7, stays: 7, toll: 9 } as const;
+export interface LivePropSite { kind: LivePropKind; x: number; y: number; z: number; yaw: number;
+  /** A shutter's doorway: how wide and high it is, and half the thickness of the wall it is in. */
+  wide?: number; tall?: number; wall?: number }
 /** A hole: its bearing round the prop, its height above the floor, and when it was made. */
 export type PropHole = readonly [angle: number, height: number, at: number];
 export interface LivePropState {
@@ -73,14 +83,59 @@ export interface LivePropState {
   holes?: PropHole[];
   /** Drinks machine: which of its cans are lying there, a bit for each. */
   cans?: number;
+  /** Shutter: whether it was last pulled down or lifted, at `at`; and the middle of the hole worn through it, across from its middle and up from the floor.
+   * Its `holes` have how far across they are in place of a bearing. */
+  shut?: boolean; tear?: readonly [across: number, height: number];
   /** Where it slides or rolls to, and the way it was pushed; for a hydrant, the way its water goes. */
   to?: readonly [x: number, z: number]; heading?: number;
 }
 type Point = { x: number; y: number; z: number };
 export const MAX_LIVE_PROPS = 160;
+/** Somewhere in a prop's own frame: across its front, and ahead of it. */
+const own = (site: LivePropSite, p: { x: number; z: number }) => { const dx = p.x - site.x, dz = p.z - site.z, c = Math.cos(site.yaw), s = Math.sin(site.yaw); return { x: dx * c - dz * s, z: dx * s + dz * c }; };
+/** How far down a shutter is, 0 to 1. */
+export function shutterClosed(state: LivePropState | undefined, now: number) {
+  if (!state || state.phase === 'gone') return 0;
+  const t = Math.max(0, now - state.at); return state.shut ? Math.min(1, t / LIVE_PROP.fall) : Math.max(0, 1 - t / LIVE_PROP.lift);
+}
+/** How high its bottom edge is off the floor. */
+const shutterEdge = (site: LivePropSite, state: LivePropState | undefined, now: number) => (site.tall ?? 3) * (1 - shutterClosed(state, now));
+/** How far along a ray it meets a shutter, or Infinity: under it, or through the hole in it, there is nothing. */
+export function curtainDistance(from: Point, ray: Point, site: LivePropSite, state: LivePropState | undefined, now: number) {
+  const low = shutterEdge(site, state, now), tall = site.tall ?? 3; if (low > tall - .05) return Infinity;
+  const d = boxDistance(from, ray, site, { w: site.wide ?? 3, d: .08, z: 0, low, high: tall }); if (d === Infinity || !state?.tear) return d;
+  const at = own(site, { x: from.x + ray.x * d, z: from.z + ray.z * d }), y = from.y + ray.y * d - site.y - low;
+  return Math.hypot(at.x - state.tear[0], y - state.tear[1]) < LIVE_PROP.tear ? Infinity : d;
+}
+/** Its curtain as something to walk into, once it is low enough to be. */
+export function shutterSolid(site: LivePropSite, state: LivePropState | undefined, now: number): Obstacle | undefined {
+  if (site.kind !== 'shutter' || !state || state.phase === 'gone' || shutterEdge(site, state, now) >= LIVE_PROP.stoop) return undefined;
+  const c = Math.abs(Math.cos(site.yaw)), s = Math.abs(Math.sin(site.yaw)), w = site.wide ?? 3, x = (w * c + .1 * s) / 2, z = (w * s + .1 * c) / 2;
+  return { minX: site.x - x, maxX: site.x + x, minZ: site.z - z, maxZ: site.z + z, minY: site.y, maxY: site.y + (site.tall ?? 3) };
+}
+/** The shutters in the way of somebody `radius` round. One that came down on them lets them step out from under it. */
+export function shutterSolids(sites: readonly LivePropSite[], states: ReadonlyMap<number, LivePropState>, now: number, p: { x: number; z: number }, radius = .4): Obstacle[] {
+  const list: Obstacle[] = [];
+  for (const s of states.values()) {
+    const site = sites[s.i]; if (site?.kind !== 'shutter' || Math.abs(site.x - p.x) > 8 || Math.abs(site.z - p.z) > 8) continue;
+    const o = shutterSolid(site, s, now); if (o && !(p.x > o.minX - radius && p.x < o.maxX + radius && p.z > o.minZ - radius && p.z < o.maxZ + radius)) list.push(o);
+  }
+  return list;
+}
+/** Whether somebody with their eyes at `p` can reach a shutter, and whether they are standing under it. */
+export function atShutter(site: LivePropSite, p: Point, slack = 0) {
+  if (site.kind !== 'shutter' || p.y < site.y || p.y - site.y > 2.6) return undefined;
+  const at = own(site, p), over = Math.abs(at.x) - (site.wide ?? 3) / 2; if (over > .5 + slack || Math.abs(at.z) > LIVE_PROP.reach + slack) return undefined;
+  return { side: at.z >= 0 ? 1 : -1, off: Math.hypot(at.z, Math.max(0, over)), under: Math.abs(at.z) < .5 && over < .35 };
+}
+/** Whether walking from `a` to `b` goes through a shutter's doorway. */
+export function throughShutter(site: LivePropSite, a: Point, b: Point) {
+  const p = own(site, a), q = own(site, b); if (p.z * q.z > 0 || p.z === q.z) return false;
+  const t = p.z / (p.z - q.z), y = a.y + (b.y - a.y) * t; return Math.abs(p.x + (q.x - p.x) * t) < (site.wide ?? 3) / 2 && y > site.y - .8 && y < site.y + 2.4;
+}
 /** Whether somebody with their eyes at `p` is under a durian stall's rack when it comes down. */
 export function underRack(site: LivePropSite, p: Point) {
-  const dx = p.x - site.x, dz = p.z - site.z, c = Math.cos(site.yaw), s = Math.sin(site.yaw), x = dx * c - dz * s, z = dx * s + dz * c;
+  const { x, z } = own(site, p);
   return Math.abs(x) < LIVE_PROP.wide && z > 0 && z < LIVE_PROP.spill && p.y > site.y && p.y - site.y < 2.4;
 }
 /** How long the first phase of each may last. */
@@ -91,7 +146,8 @@ export function validLiveProps(value: unknown, sites: readonly LivePropSite[], n
     Number.isInteger(s.i) && !!sites[s.i] && (s.phase === 'leak' || s.phase === 'gone') && finite(s.at) && s.at >= 0 && s.at <= now + .01 &&
     (s.until === undefined || finite(s.until) && s.until >= s.at && s.until - s.at <= (LONGEST[sites[s.i].kind] ?? LIVE_PROP.fuse) + .01) && (s.heading === undefined || finite(s.heading)) &&
     (s.to === undefined || Array.isArray(s.to) && s.to.length === 2 && s.to.every(finite) && Math.hypot(s.to[0] - sites[s.i].x, s.to[1] - sites[s.i].z) <= LIVE_PROP.skid + 1) &&
-    (s.holes === undefined || Array.isArray(s.holes) && s.holes.length <= LIVE_PROP.holes && s.holes.every(h => Array.isArray(h) && h.length === 3 && h.every(finite) && h[1] >= -.1 && h[1] <= 1.9 && h[2] <= now + .01)) &&
+    (s.holes === undefined || Array.isArray(s.holes) && s.holes.length <= (sites[s.i].kind === 'shutter' ? LIVE_PROP.scars : LIVE_PROP.holes) && s.holes.every(h => Array.isArray(h) && h.length === 3 && h.every(finite) && h[1] >= -.1 && h[1] <= (sites[s.i].tall ?? 1.9) && h[2] <= now + .01)) &&
+    (s.shut === undefined || sites[s.i].kind === 'shutter' && typeof s.shut === 'boolean') && (s.tear === undefined || sites[s.i].kind === 'shutter' && Array.isArray(s.tear) && s.tear.length === 2 && s.tear.every(finite)) &&
     (s.cans === undefined || sites[s.i].kind === 'vending' && Number.isInteger(s.cans) && s.cans >= 0 && s.cans < 1 << LIVE_PROP.cans));
 }
 /** Where a prop is now: sliding ones slow down as they go. */
@@ -173,7 +229,7 @@ export function meetLiveProp(sites: readonly LivePropSite[], states: ReadonlyMap
     const site = sites[i]; if (Math.abs(site.x - from.x) > reach + 12 || Math.abs(site.z - from.z) > reach + 12) continue;
     const state = states.get(i), spec = LIVE_PROPS[site.kind];
     if (state?.phase === 'gone' && !spec.lasting) continue;
-    const at = livePropPoint(site, state, now), d = spec.boxes ? standingDistance(from, ray, site, spec, state?.phase === 'gone') : cylinderDistance(from, ray, at, spec.radius, at.y + spec.base, at.y + spec.base + spec.height);
+    const at = livePropPoint(site, state, now), d = site.kind === 'shutter' ? curtainDistance(from, ray, site, state, now) : spec.boxes ? standingDistance(from, ray, site, spec, state?.phase === 'gone') : cylinderDistance(from, ray, at, spec.radius, at.y + spec.base, at.y + spec.base + spec.height);
     if (d <= reach && d < (hit?.distance ?? Infinity)) hit = { i, distance: d };
   }
   return hit;
@@ -186,6 +242,8 @@ export interface LivePropHost {
   clear(from: Point, to: Point): boolean;
   /** A stall's durians come down on whoever is in front of it. */
   spill?(site: LivePropSite, by: string): void;
+  /** Whether somebody or something stands in a shutter's doorway, and whether a vehicle has gone into one that is down. */
+  under?(site: LivePropSite): boolean; rammed?(site: LivePropSite): boolean;
   /** Whether anybody alive is within `far` of a point. */
   near(point: Point, far: number): boolean;
 }
@@ -214,11 +272,28 @@ export function createLiveProps(sites: readonly LivePropSite[], host: LivePropHo
       if (old && drumLevel(old.holes, now) <= LIVE_PROP.light) return spend(i, now, heading);
       if ((old?.holes?.length ?? 0) >= LIVE_PROP.holes) return;
       states.set(i, { i, phase: 'leak', at: old?.at ?? now, heading, holes: [...old?.holes ?? [], [angle, Math.max(.06, Math.min(.9, height)), now]] });
-    } else if (site.kind === 'durian') tip(i, now, angle, height);
+    } else if (site.kind === 'shutter') scar(i, now, point);
+    else if (site.kind === 'durian') tip(i, now, angle, height);
     else if (site.kind === 'hydrant') open(i, now, point);
     else if (site.kind === 'car') alarm(i, now, [angle, height, now]);
     else if (site.kind === 'vending') jolt(i, now, [[angle, height, now]]);
     else spend(i, now, heading);
+  }
+  const cents = (v: number) => Math.round(v * 100) / 100;
+  /** A hole in a shutter; enough of them close together and the middle of them falls out. */
+  function scar(i: number, now: number, point: Point) {
+    const site = sites[i], old = states.get(i); if (!old) return;
+    const x = cents(own(site, point).x), y = cents(Math.max(.05, Math.min((site.tall ?? 3) - .05, point.y - site.y - shutterEdge(site, old, now)))), holes = [...old.holes ?? [], [x, y, now] as const].slice(-LIVE_PROP.scars);
+    const close = holes.filter(h => Math.hypot(h[0] - x, h[1] - y) < LIVE_PROP.cluster), middle = (k: 0 | 1) => close.reduce((sum, h) => sum + h[k], 0) / close.length;
+    states.set(i, { ...old, holes, ...(!old.tear && close.length >= LIVE_PROP.worn ? { tear: torn(site, middle(0), middle(1)) } : {}) });
+  }
+  /** Kept clear of the guides and the floor, so what is left still hangs. */
+  const torn = (site: LivePropSite, x: number, y: number): [number, number] => { const side = (site.wide ?? 3) / 2 - LIVE_PROP.tear - .1; return [cents(Math.max(-side, Math.min(side, x))), cents(Math.max(LIVE_PROP.tear + .1, Math.min((site.tall ?? 3) - LIVE_PROP.tear - .5, y)))]; };
+  /** Pulls a shutter down or lifts it. Not while it is still moving, nor down on anybody. */
+  function pull(i: number, now: number) {
+    const site = sites[i], old = states.get(i); if (site?.kind !== 'shutter' || old?.phase === 'gone' || old && now - old.at < (old.shut ? LIVE_PROP.fall : LIVE_PROP.lift)) return false;
+    const shut = !old?.shut; if (shut && host.under?.(site)) return false;
+    states.set(i, { i, phase: 'leak', at: now, shut, ...(old?.holes ? { holes: old.holes } : {}), ...(old?.tear ? { tear: old.tear } : {}) }); return true;
   }
   /** The rack starts to go. Another hit makes no difference. */
   function tip(i: number, now: number, angle: number, height: number) { if (!states.has(i)) states.set(i, { i, phase: 'leak', at: now, until: now + LIVE_PROP.give, heading: sites[i].yaw, holes: [[angle, Math.max(0, Math.min(1.85, height)), now]] }); }
@@ -243,12 +318,18 @@ export function createLiveProps(sites: readonly LivePropSite[], host: LivePropHo
     states.set(i, { i, phase: made.length * LIVE_PROP.drop >= LIVE_PROP.cans ? 'gone' : 'leak', at: now, holes: made, cans });
   }
   return {
-    sites, states, hit,
+    sites, states, hit, pull,
     meet: (from: Point, ray: Point, reach: number, now: number) => meetLiveProp(sites, states, now, from, ray, reach),
     /** A blast sets cylinders hissing for a moment, so a row of them goes one after the other; everything else goes at once. */
     blast(point: Point, radius: number, by: string, now: number) {
       for (let i = 0; i < sites.length; i++) {
         const old = states.get(i), kind = sites[i].kind; if (old?.phase === 'gone') continue;
+        if (kind === 'shutter') {
+          // Close enough, a blast takes a hole out of it at once.
+          const site = sites[i], at = own(site, point), half = (site.wide ?? 3) / 2, x = Math.max(-half, Math.min(half, at.x)), y = point.y - site.y;
+          if (old && !old.tear && shutterClosed(old, now) > .8 && radius >= 2 && Math.hypot(at.x - x, at.z) < radius * .5 && y > -.5 && y < (site.tall ?? 3) + 1) { blame.set(i, by); states.set(i, { ...old, tear: torn(site, x, y) }); }
+          continue;
+        }
         const at = middle(i, now), d = Math.hypot(at.x - point.x, at.y - point.y, at.z - point.z);
         // An explosion down the street is enough for a car.
         if (kind === 'car' && radius >= 4 && d < LIVE_PROP.jolt && d > radius * .7) { blame.set(i, by); alarm(i, now); continue; }
@@ -267,6 +348,9 @@ export function createLiveProps(sites: readonly LivePropSite[], host: LivePropHo
     },
     step(now: number) {
       for (const [i, s] of [...states]) {
+        if (s.shut && host.rammed?.(sites[i])) { states.set(i, { i, phase: 'gone', at: now, shut: false }); continue; }
+        // Nobody about for a while: somebody lifts it again.
+        if (s.shut) { if (now - s.at > LIVE_PROP.back && !host.near(sites[i], LIVE_PROP.clear)) states.set(i, { ...s, shut: false, at: now }); continue; }
         if (s.phase === 'leak' && s.until !== undefined && now >= s.until && sites[i].kind !== 'car') spend(i, now, s.heading ?? 0);
         else if (now - s.at > LIVE_PROP.back && !host.near(sites[i], LIVE_PROP.clear)) { states.delete(i); blame.delete(i); }
       }
@@ -280,6 +364,14 @@ export function createLiveProps(sites: readonly LivePropSite[], host: LivePropHo
     dangers: (now: number) => [...states.values()].filter(s => s.phase === 'leak' && sites[s.i].kind === 'gas').map(s => ({ point: livePropPoint(sites[s.i], s, now), radius: LIVE_PROP.danger })),
     /** Whether water is running or spilt here. */
     wet: (p: Point, now: number) => [...states.values()].some(s => { if (sites[s.i].kind === 'hydrant') return !!waterPush(sites, new Map([[s.i, s]]), now, p); if (sites[s.i].kind !== 'drum') return false; const at = livePropPoint(sites[s.i], s, now); return Math.hypot(at.x - p.x, at.z - p.z) < LIVE_PROP.douse && Math.abs(at.y - (p.y - 1.75)) < 1.5; }),
+    /** The shutters that are down, or on their way, and what of a ray one leaves. */
+    down: (now: number) => [...states.values()].filter(s => s.shut || sites[s.i].kind === 'shutter' && shutterClosed(s, now) > .4),
+    curtain(from: Point, ray: Point, reach: number, now: number) {
+      let best = reach; for (const s of states.values()) if (sites[s.i].kind === 'shutter') best = Math.min(best, curtainDistance(from, ray, sites[s.i], s, now)); return best;
+    },
+    solids: (p: Point, now: number, radius?: number) => shutterSolids(sites, states, now, p, radius),
+    /** The shutter somebody can reach, the nearest first. */
+    beside(p: Point) { let best: { i: number; side: number; off: number; under: boolean } | undefined; for (let i = 0; i < sites.length; i++) { const at = atShutter(sites[i], p); if (at && at.off < (best?.off ?? Infinity)) best = { i, ...at }; } return best; },
     push: (p: Point, now: number) => waterPush(sites, states, now, p),
     /** Cars whose alarm is sounding, `at` when each began. */
     alarms: (now: number) => [...states.values()].filter(s => ringing(s, sites[s.i].kind, now)).map(s => ({ i: s.i, at: s.at, x: sites[s.i].x, y: sites[s.i].y, z: sites[s.i].z })),

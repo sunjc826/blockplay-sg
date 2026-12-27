@@ -73,7 +73,7 @@ placement exclusions and ballistic-cover isolation.
 
 Everything above is scenery on one player's screen. Live props (`src/game/live-props.ts`) belong to the match: the host decides
 what happens to them, so everybody sees the same thing and it can hurt. They are gas cylinders, water drums, fire
-extinguishers, sacks of rice, flour, cement, turmeric and chilli, fire hydrants, parked cars, drinks machines and durian stalls.
+extinguishers, sacks of rice, flour, cement, turmeric and chilli, fire hydrants, parked cars, drinks machines, durian stalls and roller shutters.
 
 - **Gas**: a hole hisses fire for three seconds and then it goes off; a second hit after a moment sets it off at once. A hit
   on the valve sends it skidding. The blast kills up close, hurts further out, sets people alight, does not hurt the
@@ -94,6 +94,13 @@ extinguishers, sacks of rice, flour, cement, turmeric and chilli, fire hydrants,
   loses 35 health, armour or not, but never the last of it; the shooter too, though not their team mates. The counter is cover
   before and after, the rack only stops rounds while it is full. `DURIAN_STALLS` says where they stand. Bots do not yet
   shoot one on purpose.
+- **Roller shutter**: whoever stands at one, on either side, can pull it down or lift it again (E, or the button on a touch
+  screen), so nobody is locked in. Down, it stops people, rounds, grenades, blasts and sight. It does not come down while
+  somebody is under it. Eight holes close together, or a blast against it, wear a hole through it that rounds and sight pass and people do not,
+  and a vehicle takes the whole curtain with it. A bot goes round a closed one when the way round is short and otherwise lifts
+  it. One that is hurt, reloading or getting away pulls one down behind it now and then, if none of its side is still
+  outside. Left down with nobody about for 90 seconds, it goes up. `SHUTTERS` says where they are: all in doorways that were already there, in
+  Chinatown, Tuas and the village on Pulau Ubin (`live-prop-shutter.ts` draws them).
 - They stop rounds and stand in the way. A spent one comes back after 90 seconds, once nobody is within 18 metres.
 
 `live-prop-sites.ts` says where they stand, `live-prop-sites.test.ts` checks each is on the ground, reachable and clear of the
@@ -106,7 +113,8 @@ What the models rest on: the cylinder follows photographs of Esso cylinders in S
 from similar ones elsewhere; the drum a product photograph from outside Singapore; the extinguisher a photograph of one on a
 wall in Indonesia; the rice sack a photograph of a Songhe gunny. The flour and cement sacks and the sign are inferred.
 The hydrant follows two photographs of Singapore ones; the drinks machine one close photograph taken in Singapore, its
-lower half a more distant one; the durian stall a photograph of one in Singapore; the cars are street photographs simplified, of no make. How each looks once it has been hit is
+lower half a more distant one; the durian stall a photograph of one in Singapore; the cars are street photographs simplified, of no make; the
+roller shutter is from general knowledge, no good photograph having been found. How each looks once it has been hit is
 invented. The car alarms are made in code (`car-alarm-audio.ts`), three kinds.
 The owner finds them small beside the world round them:
 [left for later](LEVEL-DESIGN.md#for-later-sizing-the-world-and-its-props-together).

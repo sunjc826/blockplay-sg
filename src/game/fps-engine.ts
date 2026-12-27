@@ -147,7 +147,7 @@ import { hitSurface } from './fps-surfaces';
 import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
 import { bodySolid, stepPastBodies } from './body-blocking';
-import { canPoint, LIVE_PROP, livePropBody, livePropPoint, meetLiveProp, waterPush, type LivePropState } from './live-props';
+import { atShutter, canPoint, LIVE_PROP, livePropBody, livePropPoint, meetLiveProp, shutterClosed, shutterSolids, waterPush, type LivePropState } from './live-props';
 import { createCarAlarmAudio } from './car-alarm-audio';
 import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-controls';
 import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
@@ -1425,7 +1425,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const proxy = hud.arena?.proxies?.operation;
     hud.proxyReach = !!proxy && proxy.phase === 'contested' && proxy.cargo === 'sealed' && !proxy.decision && !vehicles.active && hud.arenaSelf?.alive === true && Math.hypot(proxy.at.x-position.x,proxy.at.z-position.z)<=4 && Math.abs(proxy.at.y-vertical)<2;
     if (hud.proxyMenu && (!hud.proxyReach || hud.phase !== 'playing')) { closeProxyMenu(false); return; }
-    onHud({ ...hud, reserveCarrier: carrierHud(), swimming:swimming(),swimCanFire:!swimming()||swimmingCanFire(hud.weapon,carry.length()), ...(options.tutorial ? { tutorial: { feet: vertical, grounded: grounded(), stance: stance(), sprinting: wasSprinting } } : {}), crouchLatched: keys.has('c'), vision: visionHud(), ...railHud(), supplyUse: supplyUse ? { name: supplyUse.name, verb: supplyUse.profile.verb, progress: supplyProgress(supplyUse), style: supplyUse.profile.style, fromBelt: supplyUse.fromBelt } : reserveTransferProgress > 0 ? { name: CARRIER_NAME[carrierStock()!.kind], verb: 'TRANSFERRING AMMUNITION', progress: reserveTransferProgress, style: 'ammo', fromBelt: false } : ammoPlacement ? { name: `Rig pouch ${Math.floor(ammoPlacement.slot / 18) * 9 + ammoPlacement.slot % 9 + 1}`, verb: 'STOWING AMMUNITION', progress: ammoPlacement.progress, style: 'ammo', fromBelt: false } : null, prone, braced: braced(), carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), carriedKg: burden.totalKg, movementScale: burden.movement, comms: comms.snapshot(), pilotEnabled, aimProgress, reloadEmpty: emptyReload[hud.weapon], reloadSaved: state.reloadSaved ?? 0, chambered: chamberRound(state, specs[hud.weapon]) > 0, magazineOut: state.magazineOut === true, roundReady: roundReady(state, specs[hud.weapon]), vehicleView: firstPersonVehicle() ? 'first-person' : 'third-person', vehiclePersonalWeapon: vehicles.canUseFirearm, ...vehicles.hud(position, Object.fromEntries((hud.arena?.actors ?? []).map(a => [a.id, a.name]))), ...(liftNotice()?{vehicleNotice:liftNotice()}:{}), ...(!vehicles.active && (vertical > .35 || expedition && (focusedLoot || hud.npcPrompt)) ? { interact: '' } : {}), ...(horsePrompt() ? { interact: horsePrompt() } : {}), ...(mountedHorse() ? { vehicleNotice: `White Horse · ${carry.length() < .2 ? 'Halted' : gait}` } : {}), magazine: state.magazine, reserve: state.reserve, spareMagazines: spareMagazines(state), magazineCapacity: magazineCapacity(state, specs[hud.weapon]), reloadCapacity: specs[hud.weapon].capacity, reloading: state.reloadRemaining / reloadDuration(specs[hud.weapon], state.reloadEmpty === true, state), aiming: actualAim, hit: hitTime > 0, locked: document.pointerLockElement === canvas, inputMode, x: position.x, z: position.z, yaw, pitch,
+    onHud({ ...hud, reserveCarrier: carrierHud(), swimming:swimming(),swimCanFire:!swimming()||swimmingCanFire(hud.weapon,carry.length()), ...(options.tutorial ? { tutorial: { feet: vertical, grounded: grounded(), stance: stance(), sprinting: wasSprinting } } : {}), crouchLatched: keys.has('c'), vision: visionHud(), ...railHud(), supplyUse: supplyUse ? { name: supplyUse.name, verb: supplyUse.profile.verb, progress: supplyProgress(supplyUse), style: supplyUse.profile.style, fromBelt: supplyUse.fromBelt } : reserveTransferProgress > 0 ? { name: CARRIER_NAME[carrierStock()!.kind], verb: 'TRANSFERRING AMMUNITION', progress: reserveTransferProgress, style: 'ammo', fromBelt: false } : ammoPlacement ? { name: `Rig pouch ${Math.floor(ammoPlacement.slot / 18) * 9 + ammoPlacement.slot % 9 + 1}`, verb: 'STOWING AMMUNITION', progress: ammoPlacement.progress, style: 'ammo', fromBelt: false } : null, prone, braced: braced(), carriedWeapons: physicalWeaponFamilies(equipment.carriedFamilies), carriedKg: burden.totalKg, movementScale: burden.movement, comms: comms.snapshot(), pilotEnabled, aimProgress, reloadEmpty: emptyReload[hud.weapon], reloadSaved: state.reloadSaved ?? 0, chambered: chamberRound(state, specs[hud.weapon]) > 0, magazineOut: state.magazineOut === true, roundReady: roundReady(state, specs[hud.weapon]), vehicleView: firstPersonVehicle() ? 'first-person' : 'third-person', vehiclePersonalWeapon: vehicles.canUseFirearm, ...vehicles.hud(position, Object.fromEntries((hud.arena?.actors ?? []).map(a => [a.id, a.name]))), ...(liftNotice()?{vehicleNotice:liftNotice()}:{}), ...(!vehicles.active && (vertical > .35 || expedition && (focusedLoot || hud.npcPrompt)) ? { interact: '' } : {}), ...(horsePrompt() ? { interact: horsePrompt() } : shutterPrompt() ? { interact: shutterPrompt() } : {}), ...(mountedHorse() ? { vehicleNotice: `White Horse · ${carry.length() < .2 ? 'Halted' : gait}` } : {}), magazine: state.magazine, reserve: state.reserve, spareMagazines: spareMagazines(state), magazineCapacity: magazineCapacity(state, specs[hud.weapon]), reloadCapacity: specs[hud.weapon].capacity, reloading: state.reloadRemaining / reloadDuration(specs[hud.weapon], state.reloadEmpty === true, state), aiming: actualAim, hit: hitTime > 0, locked: document.pointerLockElement === canvas, inputMode, x: position.x, z: position.z, yaw, pitch,
       mapContactRange, mapMarkers: [
         ...(hud.arena?.weaponDrops ?? []).filter(d => isCentralDrop(d.id)).map((d): MinimapMarker => ({
           id: d.id, x: d.x, z: d.z, kind: 'checkpoint', active: true, label: `${itemById(d.catalogId)!.tier} weapon crate`,
@@ -1935,7 +1935,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     expedition?.onEquipment(copyProfile(fieldProfile)); options.onLoadout?.(equipment);
   }
   function reset() {
-    world.streetProps?.reset(); world.liveProps?.reset(); propStates.clear(); propHeard.clear(); damage.reset(); hud.damage = undefined;
+    world.streetProps?.reset(); world.liveProps?.reset(); propStates.clear(); propHeard.clear(); later = []; damage.reset(); hud.damage = undefined;
     weaponSwitch = null; rig.scale.set(1, 1, 1);
     mapReturnStance = null; mapCaptureUntil = 0;
     gunshotSpaces.clear();
@@ -1970,7 +1970,25 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     updateRangeTargets();
     updateCameras(0, false, false); publish();
   }
+  /** The shutter in reach, and whether it would come down or go up; none while it is moving or in a doorway somebody is standing in. */
+  function shutterNear() {
+    if (hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || mountedHorse() || swimming()) return undefined;
+    const now = hud.arena?.elapsed ?? 0, eyes = { x: position.x, y: vertical + 1.75, z: position.z }; let best: { i: number; off: number; shut: boolean } | undefined;
+    for (let i = 0; i < propSites.length; i++) {
+      const at = atShutter(propSites[i], eyes); if (!at || at.off >= (best?.off ?? Infinity)) continue;
+      const s = propStates.get(i), closed = shutterClosed(s, now), shut = !!s?.shut; if (s?.phase === 'gone' || closed > 0 && closed < 1 || !shut && at.under) continue;
+      best = { i, off: at.off, shut };
+    }
+    return best;
+  }
+  const shutterPrompt = () => { const at = vehicles.active || vehicles.hud(position).interact ? undefined : shutterNear(); return at ? `E · ${at.shut ? 'Lift' : 'Pull down'} the shutter` : ''; };
+  /** Works the shutter in reach, unless there is something to get into instead. */
+  function interactShutter() {
+    const at = vehicles.active || vehicles.hud(position).interact ? undefined : shutterNear(); if (!at) return false;
+    arenaRuntime?.pullShutter(at.i); canvas.focus({ preventScroll: true }); return true;
+  }
   function interactVehicle() {
+    if (interactShutter()) return;
     if (interactHorse() || mountedHorse()) return;
     if (grenadeHeld || merlionOperating()) return;
     if (hud.phase !== 'playing' || hud.arenaSelf?.alive === false || (!vehicles.active && !atStreetLevel())) return;
@@ -2770,6 +2788,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const target = fpsInteractionTarget(!!vehicles.active, (!!expedition || matchDrops) && !!focusedLoot, npc);
     if (target === 'loot') interactLoot();
     else if (target === 'npc') interactNpc();
+    else if (interactShutter()) return;
     else if (!vehicles.hud(position).interact && carrierCanTransfer()) setInput('reserve-transfer', true);
     else interactVehicle();
   }
@@ -4561,6 +4580,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** The street props this match's host keeps, and what has become of them. */
   const propSites = options.arena?.environment?.liveProps ?? [], propHeard = new Set<string>();
   let propStates = new Map<number, LivePropState>();
+  /** Sounds of a prop that come a moment after it starts to move, by the match's clock. */
+  let later: { at: number; run(): void }[] = [];
   const damage = createDamageCount();
   // Dust is drawn unlit, so it is told how bright the sky and the sun or moon are here: their strength and how pale they are.
   const dustTint = new THREE.Color(), paleness = (hex: string) => { dustTint.set(hex); return dustTint.r * .21 + dustTint.g * .72 + dustTint.b * .07; };
@@ -4584,14 +4605,23 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (!propSites.length || !world.liveProps) return;
     const before = propStates; propStates = new Map((hud.arena?.props ?? []).map(s => [s.i, s]));
     world.liveProps.update(propSites, propStates, now); hearAlarms(now);
+    const after = (delay: number, run: () => void) => later.push({ at: now + delay, run }); if (later.length) { const due = later.filter(l => l.at <= now); later = later.filter(l => l.at > now); for (const l of due) l.run(); }
     for (const s of propStates.values()) {
-      const site = propSites[s.i], key = `${s.i}/${s.phase}/${s.at}`, broken = site?.kind === 'hydrant' || site?.kind === 'car' || site?.kind === 'vending' ? s.holes?.[0]?.[2] : s.phase === 'gone' ? s.at : undefined;
+      const site = propSites[s.i], key = `${s.i}/${s.phase}/${s.at}`, broken = site?.kind === 'shutter' ? s.phase === 'gone' || s.tear ? 0 : undefined : site?.kind === 'hydrant' || site?.kind === 'car' || site?.kind === 'vending' ? s.holes?.[0]?.[2] : s.phase === 'gone' ? s.at : undefined;
       if (site && broken !== undefined) damage.live(site.kind, s.i, broken);
       // A can that is no longer there has been drunk, by whoever is standing over it.
       const had = before.get(s.i)?.cans ?? 0, gone = had & ~(s.cans ?? 0);
       for (let n = 0; gone && n < LIVE_PROP.cans; n++) if (gone & 1 << n) {
         const can = canPoint(site, n), mine = Math.hypot(can.x - position.x, can.z - position.z) < LIVE_PROP.grab + .4 && Math.abs(can.y - vertical) < 1.3 && hud.arenaSelf?.alive;
         worldSound('combat-pickup-food', { ...can, y: can.y + 1 }, mine ? 1 : .7, 16); if (mine) hud.message = `Cold drink · +${LIVE_PROP.drink} health`;
+      }
+      if (site?.kind === 'shutter') {
+        const old = before.get(s.i), last = s.holes?.[s.holes.length - 1]?.[2] ?? -1, mid = { ...site, y: site.y + 1.2 };
+        if (last > (old?.holes?.[old.holes.length - 1]?.[2] ?? -1) && now - last < 1) worldSound('impact-metal', mid, .9, 45);
+        if (s.tear && !old?.tear && old || s.phase === 'gone' && old?.phase === 'leak') worldSound('world-vehicle-crash', mid, .7, 50);
+        // The clatter all the way down or up, and the bang as it lands.
+        if (!propHeard.has(key) && now - s.at < 1 && s.phase === 'leak') for (let n = 0; n < (s.shut ? 6 : 8); n++) after(n * (s.shut ? LIVE_PROP.fall / 6 : LIVE_PROP.lift / 8), () => worldSound('impact-metal', mid, s.shut ? .5 : .32, 40));
+        if (!propHeard.has(key) && now - s.at < 1 && s.shut) after(LIVE_PROP.fall, () => worldSound('world-vehicle-door', { ...site, y: site.y + .2 }, 1, 45));
       }
       if (!site || propHeard.has(key)) continue; propHeard.add(key);
       // A cylinder hisses from the first hole; clouds make their own sound as they burst.
@@ -5572,7 +5602,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           }
           continue;
         }
-        const dynamicCover = () => [...vehicles.footObstacles().slice(world.obstacles.length), ...liftCollision()];
+        const shutterCollision = () => propStates.size ? shutterSolids(propSites, propStates, hud.arena?.elapsed ?? 0, position, .38) : [];
+        const dynamicCover = () => [...vehicles.footObstacles().slice(world.obstacles.length), ...liftCollision(), ...shutterCollision()];
         const beginMantle = (plan: MantlePlan) => {
           endSlide(slide); keyboardCrouch.clear(); keys.delete('c');
           startMantle(mantle, { x: position.x, y: vertical, z: position.z }, plan, .7 + .3 * burden.movement);
@@ -5649,7 +5680,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         const rise = dive.flying ? meetRise(footSupport, position.x, vertical, position.z, past.dx, past.dz, velocityY, dt) : null;
         if (rise) { vertical = rise.feet; if (rise.impact !== undefined) velocityY = 0; }
         const next = playerMovement.move({ ...position, y: vertical, velocityY }, reachWater ? 0 : past.dx, reachWater ? 0 : past.dz, dt, riding ? HORSE_RADIUS : .38, riding ? HORSE_HEIGHT : height,
-          [...vehicles.footObstacles().slice(world.obstacles.length),...liftCollision()], INFANTRY_GRAVITY);
+          dynamicCover(), INFANTRY_GRAVITY);
         moving ||= Math.hypot(next.x - position.x, next.z - position.z) > .0001;
         carry.set((next.x - position.x) / Math.max(dt, 1e-4), 0, (next.z - position.z) / Math.max(dt, 1e-4));
         // A blocked axis loses momentum instead of storing a burst against the wall.

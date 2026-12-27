@@ -777,6 +777,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
         } else { simulation.setInput(from, payload.input); acknowledgements.delete(from); }
       }
       else if (registered.has(from) && started && payload.type === 'arena-pickup' && typeof payload.id === 'string' && payload.id.length <= 40) { if (simulation.pickupWeapon(from, payload.id)) publish(); }
+      else if (registered.has(from) && started && payload.type === 'arena-shutter' && Number.isInteger(payload.i)) simulation.pullShutter(from, payload.i as number);
       else if (registered.has(from) && started && payload.type === 'arena-armor-pickup' && typeof payload.id === 'string' && payload.id.length <= 40) { if (simulation.pickupArmor(from, payload.id)) publish(); }
       else if (registered.has(from) && payload.type === 'arena-reload' && validWeaponIndex(payload.weapon)) simulation.reloadPlayer(from, payload.weapon, typeof payload.capacity === 'number' ? payload.capacity : undefined);
       else if (registered.has(from) && started && payload.type === 'throwGrenade' && validThrowGrenade(payload.grenade)) {
@@ -1189,6 +1190,12 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (simulation) { if (simulation.pickupArmor(session.id, id)) publish(); }
     else session.send({ type: 'arena-armor-pickup', id }, hostId);
   }
+  /** Pulls down or lifts the shutter at `i` in the match's list of props. */
+  function pullShutter(i: number) {
+    if (disposed || !started || !localAdopted) return;
+    if (lastInput) { if (simulation) simulation.setInput(session.id, lastInput); else sendInput(lastInput); }
+    if (simulation) simulation.pullShutter(session.id, i); else session.send({ type: 'arena-shutter', i }, hostId);
+  }
   function pickupWeapon(id: string) {
     if (disposed || !started || !localAdopted || options.environment?.endless) return;
     // Submit the latest legal movement before the reach check.
@@ -1376,6 +1383,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     },
     triggerLevolution, eliminateActor, configureStreaks, activateStreak, merlionAction, triggerProxyOperation, proxyAction, chooseRespawn, setAutoRespawn, /** Builds the cover index the first bot sight line or blast check would otherwise build on the frame the match starts. */
     warmCover: () => { sceneCover.trace({ x: 0, y: 2, z: 0 }, { x: 0, y: -1, z: 0 }, 1); },
+    pullShutter,
     setConditions, getDeployments: () => simulation?.playerDeployments(session.id) ?? [], getRespawn: () => simulation?.playerRespawn(session.id) ?? null, ownCorpseFeet: () => ownCorpse ? avatars.get(session.id)?.root.position.y ?? null : null, showOwnCorpse: (shown: boolean) => { ownCorpseShown = shown; }, holdSpawnShield: (seconds: number) => simulation?.holdPlayerShield(session.id, seconds), selectDeployment, getWorldState: () => { const s = simulation?.snapshot() ?? snapshot; return s ? { merlion: s.merlion, facilities: s.facilities, vehicles: s.vehicles, reinforcementClocks: s.reinforcementClocks } : undefined; }, facilityAction, presentVehicleRiders, vehicleAction, update, shoot, stab, reload, pickupArmor, pickupWeapon, callout, reset, dispose, updateLoadout, queueRespawnLoadout, setVitals, setFieldSupplies, throwGrenade, useSupply, setHealthMultiplier, triggerEvent, setCombatEvents };
 }
 export type ArenaRuntime = ReturnType<typeof createArenaRuntime>;

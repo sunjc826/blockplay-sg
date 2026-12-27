@@ -370,6 +370,17 @@ export const DRINKS_MACHINES: Partial<Record<RegionId, readonly (readonly [numbe
   ],
 };
 
+/**
+ * Roller shutters: the middle of a doorway on its floor, which way its front faces, how wide and high it is, and half its
+ * wall's thickness. All in doorways that were there already: the front and back of Smith Street's two shops, the side doors
+ * of the halls at Tuas, and shopfronts in the village on Pulau Ubin.
+ */
+export const SHUTTERS: Partial<Record<RegionId, readonly (readonly [x: number, y: number, z: number, yaw: number, wide: number, tall: number, wall: number])[]>> = {
+  chinatown: [[-30, 0, 64.3, 0, 4, 4.15, .2], [-28, 0, 49.7, 3.1416, 4, 4.15, .2], [6, 0, 64.3, 0, 4, 4.15, .2], [8, 0, 49.7, 3.1416, 4, 4.15, .2]],
+  tuas: [[8.25, -70, -1], [8.25, -47, -1], [37.75, -70, 1], [37.75, -47, 1], [68.25, -73, -1], [68.25, -50, -1], [99.75, -73, 1], [99.75, -50, 1], [204.25, 112, -1], [204.25, 145, -1], [233.75, 112, 1], [233.75, 145, 1]].map(([x, z, side]) => [x, 0, z, side * Math.PI / 2, 5.2, 3.6, .25] as const),
+  'pulau-ubin': [[-71.2, 0, 95.3, 3.1416, 4.2, 2.7, .12], [-2.95, 0, 94.4, 3.1416, 4.5, 2.7, .12], [60.8, 0, 91.2, 3.1416, 4.2, 2.7, .12], [-29.8, 0, 115.6, 0, 4.2, 2.7, .12]],
+};
+
 /** Durian stalls, one to an arena where durians are sold: Geylang, Chinatown, the markets. Laid out as the drinks machines are. */
 export const DURIAN_STALLS: Partial<Record<RegionId, readonly (readonly [number, number, number, number])[]>> = {
   'geylang': [

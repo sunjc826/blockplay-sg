@@ -23,7 +23,7 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
 | Night and weather for bots (2026-12-27) | **Yes**, by what each one wears: the better bots have night vision. [Built](BOT-AI-PLAN.md#night-weather-and-night-vision). |
-| More props (2026-12-28) | **Yes**: car alarms, hydrants, drinks machines, durian piles and roller shutters. All but the shutters are [built](STREET-PROPS.md#live-props). |
+| More props (2026-12-28) | **Yes**: car alarms, hydrants, drinks machines, durian piles and roller shutters. [Built](STREET-PROPS.md#live-props). |
 | Shooting out the lights (2026-12-28) | **Later**, with the redesign of the open world. |
 | The open world as it is | The map is too big for a simple mode of capturing zones, and much of it goes unused. |
 
@@ -339,7 +339,7 @@ the host's movement first.
 | Everything-Is-Smashable | **Fish tanks, ice boxes, crockery, fruit, glass panes.** Only for show. Fish flap on the wet market floor. | Today's falling props, as they are | Small |
 | Attackable Pickup | A **drinks machine** that drops cans when shot. A can is a small heal. | [Built](STREET-PROPS.md#live-props) | Medium |
 | Alarm | **Car alarms.** Shoot a parked car and it wails, so bots come to look, and the noise covers footsteps. | [Built](STREET-PROPS.md#live-props) | Medium |
-| Tactical Door Use | **Roller shutters** you can drop to close a shopfront and shoot through once they are thin. | The shutters in the map events | Large |
+| Tactical Door Use | **Roller shutters** you can drop to close a shopfront and shoot through once they are thin. | [Built](STREET-PROPS.md#live-props) | Large |
 | Conspicuous Electric Obstacle | A broken **junction box** beside flood water makes the puddle live for a while. | The substation event | Medium |
 | Die Chair Die, Rewarding Vandalism | A **damage bill** after a match. **Built, 2026-12-25** (`src/game/damage-bill.ts`, [Street props](STREET-PROPS.md#the-damage-bill)). | Counting what already falls over | Small |
 | Improvised Weapon | A **durian pile** that hurts whoever is under it. Later, one you can throw. | [Built](STREET-PROPS.md#live-props), but not the throwing | Medium |

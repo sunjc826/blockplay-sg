@@ -1,7 +1,8 @@
 /** Draws the street's live props from what the host says happened to them (live-props). Nothing here decides anything. */
 import * as THREE from 'three';
 import { PROP_BURSTS } from './grenade-catalog';
-import { boxEdge, canPoint, drumLevel, livePropPoint, LIVE_PROP, LIVE_PROPS, type LivePropSite, type LivePropState } from './live-props';
+import { boxEdge, canPoint, drumLevel, livePropPoint, LIVE_PROP, LIVE_PROPS, shutterClosed, type LivePropSite, type LivePropState } from './live-props';
+import { SLAT } from './live-prop-shutter';
 import { durians, poseDurian, rackPose } from './live-prop-durians';
 import { carSkin } from './live-prop-machines';
 import { createLivePropModels, DUST } from './live-prop-models';
@@ -19,7 +20,7 @@ interface Shown { state: LivePropState; root: THREE.Group; update(now: number, s
 
 export function createLivePropVisuals(scene: THREE.Scene, sites: readonly LivePropSite[]) {
   const models = createLivePropModels(), root = new THREE.Group(); root.name = 'Live props'; root.userData.fpsEffect = true;
-  const standing = sites.map((site, i) => { const m = models.whole(site.kind, i); m.position.set(site.x, site.y + LIVE_PROPS[site.kind].base, site.z); m.rotation.y = site.yaw; m.userData.fpsEffect = true; root.add(m); return m; });
+  const standing = sites.map((site, i) => { const m = site.kind === 'shutter' ? models.shutterFrame(site.wide ?? 3, site.tall ?? 3, site.wall ?? .2) : models.whole(site.kind, i); m.position.set(site.x, site.y + LIVE_PROPS[site.kind].base, site.z); m.rotation.y = site.yaw; m.userData.fpsEffect = true; root.add(m); return m; });
   const batch = batchStreetProps(standing, 'Live prop instances', true);
   for (const site of sites) if (site.kind === 'extinguisher') { const s = models.sign(); s.position.set(site.x - Math.sin(site.yaw) * .085, site.y + 1.62, site.z - Math.cos(site.yaw) * .085); s.rotation.y = site.yaw; s.castShadow = false; root.add(s); }
   root.add(batch.root); scene.add(root);
@@ -148,6 +149,28 @@ export function createLivePropVisuals(scene: THREE.Scene, sites: readonly LivePr
       cans.forEach(({ c, x, z, fell, turn }, n) => { c.visible = !!((s.cans ?? 0) & 1 << n); if (!c.visible) return; const t = Math.max(0, Math.min(1, (now - fell) / .5)), out = 1 - (1 - t) ** 2; c.position.set(x * out, .034 + .28 * (1 - t * t) + Math.abs(Math.sin(t * Math.PI * 2)) * .05 * (1 - t), front + (z - front) * out); c.rotation.set(Math.PI / 2, 0, turn + out * 4); });
     } };
   }
+  /** A shutter's curtain, as far down as it is, with the holes in it. Its frame stays where it is. */
+  function drawnShutter(site: LivePropSite, first: LivePropState): Shown {
+    const k = kit(), w = site.wide ?? 3, h = site.tall ?? 3, hang = new THREE.Group(), rail = models.rail(w); k.group.position.set(site.x, site.y, site.z); k.group.rotation.y = site.yaw; k.group.add(hang); hang.add(rail);
+    let curtain: THREE.Mesh | undefined, tear = '', scars = '', marks: THREE.Mesh[] = [], count = -1; const steps = { of: [] as number[] };
+    const cut = (state: LivePropState) => {
+      const key = state.tear?.join() ?? 'whole'; if (curtain && key === tear) return; tear = key; curtain?.removeFromParent(); count = -1; scars = '';
+      if (state.tear) { const t = models.tornCurtain(w, h, state.tear); k.own.push(t.curtain.geometry, t.rags.geometry); curtain = t.curtain; hang.add(t.curtain, t.rags); const scrap = models.scrap(1.2, 10, 1.3); scrap.position.x = state.tear[0]; k.group.add(scrap); }
+      // Its own copy of the shared slats, since how many of them show is the shape's to say.
+      else { curtain = models.curtain(w, h); curtain.geometry = curtain.geometry.clone(); k.own.push(curtain.geometry); hang.add(curtain); }
+      steps.of = (state.tear ? curtain : models.curtain(w, h)).geometry.userData.steps as number[];
+    };
+    if (first.phase === 'gone') { hang.visible = false; k.group.add(models.scrap(w, 26, 2.4)); return { state: first, root: k.group, shade: k.shade, dispose: k.dispose, update() {} }; }
+    return { state: first, root: k.group, shade: k.shade, dispose: k.dispose, update(now, state) {
+      cut(state); const closed = shutterClosed(state, now), edge = h * (1 - closed), show = Math.max(0, Math.min(steps.of.length, Math.ceil((h - .2 - edge) / SLAT)));
+      hang.position.y = edge; hang.visible = closed > .06; if (show !== count) { count = show; curtain!.geometry.setDrawRange(0, show ? steps.of[show - 1] : 0); }
+      const last = state.holes?.map(q => q[2]).join() ?? ''; if (last !== scars) {
+        scars = last; marks.forEach(m => m.removeFromParent());
+        marks = (state.holes ?? []).filter(q => !state.tear || Math.hypot(q[0] - state.tear[0], q[1] - state.tear[1]) > LIVE_PROP.tear + .03).flatMap(([x, y]) => [1, -1].map(s => { const m = k.decal(drop, .085); m.position.set(x, y, s > 0 ? .022 : -.006); if (s < 0) m.rotation.y = Math.PI; hang.add(m); return m; }));
+      }
+      for (const m of marks) m.visible = edge + m.position.y < h - .4;
+    } };
+  }
   /** The rack tips over the counter and the durians come down in front, where they stay. */
   function spilt(site: LivePropSite, state: LivePropState, i: number): Shown {
     const k = kit(), { counter, rack, fruit } = models.stall(), pose = new THREE.Object3D(), list = durians(), went = state.phase === 'leak' ? state.at : state.at - LIVE_PROP.give; let still = false;
@@ -159,7 +182,7 @@ export function createLivePropVisuals(scene: THREE.Scene, sites: readonly LivePr
       list.forEach((d, n) => { poseDurian(pose, d, t - LIVE_PROP.give * .55); pose.updateMatrix(); fruit.setMatrixAt(n, pose.matrix); }); fruit.instanceMatrix.needsUpdate = true;
     } };
   }
-  const show = (site: LivePropSite, state: LivePropState, i: number): Shown => site.kind === 'hydrant' ? brokenHydrant(site, state, i) : site.kind === 'car' ? shakenCar(site, state, i) : site.kind === 'vending' ? shotVending(site, state, i) : site.kind === 'durian' ? spilt(site, state, i)
+  const show = (site: LivePropSite, state: LivePropState, i: number): Shown => site.kind === 'hydrant' ? brokenHydrant(site, state, i) : site.kind === 'car' ? shakenCar(site, state, i) : site.kind === 'vending' ? shotVending(site, state, i) : site.kind === 'durian' ? spilt(site, state, i) : site.kind === 'shutter' ? drawnShutter(site, state)
     : state.phase === 'gone' ? spent(site, state, i) : site.kind === 'gas' ? leakingGas(site, state, i) : leakingDrum(site, state, i);
   let light: (at: THREE.Vector3) => number = () => 1;
   function restore(i: number) { shown.get(i)?.dispose(); shown.delete(i); hide(i, false); const s = surfaces[i]; if (s) { s.visible = true; s.position.y = sites[i].y + LIVE_PROP.water; } }
@@ -173,7 +196,7 @@ export function createLivePropVisuals(scene: THREE.Scene, sites: readonly LivePr
       const wanted = new Set<number>();
       for (const state of states.values()) {
         const i = sites.indexOf(live[state.i]); if (i < 0) continue; wanted.add(i);
-        const old = shown.get(i); if (!old || !same(old.state, state)) { old?.dispose(); shown.set(i, show(sites[i], state, i)); } else old.state = state;
+        const old = shown.get(i); if (!old || !(sites[i].kind === 'shutter' ? old.state.phase === state.phase : same(old.state, state))) { old?.dispose(); shown.set(i, show(sites[i], state, i)); } else old.state = state;
       }
       for (const i of [...shown.keys()]) if (!wanted.has(i)) restore(i);
       for (const s of shown.values()) { s.update(now, s.state); s.shade(light(s.root.position)); }

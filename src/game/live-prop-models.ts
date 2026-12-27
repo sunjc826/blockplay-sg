@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { LivePropKind } from './live-props';
 import { cardSheet, durianGeometry, durians, poseDurian, rackPose, stallCards, stallCounter, stallRack } from './live-prop-durians';
+import { shutterCurtain, shutterFrame, shutterRags, shutterScrap, slatSheet } from './live-prop-shutter';
 import { canGeometry, carAmber, carCrumbs, carGap, carGlass, carPlate, carShell, carTrim, CAR_PAINTS, hydrantFace, hydrantGeometry, hydrantSheet, plateSheet, vendingCabinet, vendingWindow, type CarBody } from './live-prop-machines';
 import { fbm, hash, hex, join, lathe, letters, material, mix, noise, painted, part, pipe, type Draw } from './prop-parts';
 
@@ -117,6 +118,7 @@ export function createLivePropModels() {
   const glass = () => once('glass', () => new THREE.MeshStandardMaterial({ color: '#36464c', roughness: .12, metalness: .2 }));
   const hydrant = (lost: -1 | 0 | 1, n: number) => { const face = mesh(shape(`hydrant-face-${n % 4}`, () => hydrantFace(n % 4)), picture('hydrant', hydrantSheet, '#c4211f')); face.castShadow = false; return group(mesh(shape(`hydrant-${lost}`, () => hydrantGeometry(lost)), plain()), face); };
   const vending = (on: boolean) => { const window = mesh(shape(`vending-window-${on}`, () => vendingWindow(on)), lit()); window.castShadow = window.receiveShadow = false; return group(mesh(shape('vending', vendingCabinet), plain()), window); };
+  const slats = () => once('slats', () => { const m = material({ roughness: .5, metalness: .5 }, slatSheet(), '#a4aaab'); if (m.map) m.color.set('#b4b9ba'); m.side = THREE.DoubleSide; return m; });
   const husk = () => once('husk', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }));
   const rack = (given: number) => { const r = mesh(shape('rack', stallRack), plain()); rackPose(r, given); return r; };
   /** Which body a car has, from its place in the list. */
@@ -128,6 +130,12 @@ export function createLivePropModels() {
     /** What an alarm lights and a round breaks on car `n`. */
     carLamps: () => { const m = mesh(shape('car-amber', carAmber), flashing()); m.castShadow = false; return m; },
     carGap: (n: number, side: -1 | 1) => { const gap = mesh(shape(`car-gap-${bodyOf(n)}-${side}`, () => carGap(bodyOf(n), side)), once('gap', () => new THREE.MeshBasicMaterial({ color: '#040505' }))), crumbs = mesh(shape(`car-crumbs-${side}`, () => carCrumbs(side)), plain()); gap.castShadow = crumbs.castShadow = false; return group(gap, crumbs); },
+    /** A doorway's shutter: what is always there, and the curtain, the same one for every doorway that size until something wears a hole in it. */
+    shutterFrame: (w: number, h: number, wall: number) => group(mesh(shape(`shutter/${w}/${h}/${wall}`, () => shutterFrame(w, h, wall)), plain())),
+    rail: (w: number) => mesh(shape(`rail/${w}`, () => { const r = [part(new THREE.BoxGeometry(w - .1, .08, .05), '#5c6365', o => o.position.set(0, .04, 0))]; for (const x of [-.45, .45]) r.push(part(new THREE.BoxGeometry(.17, .03, .1), '#2b2f31', o => o.position.set(x, .06, 0))); return join(r); }), plain()),
+    curtain: (w: number, h: number) => mesh(shape(`curtain/${w}/${h}`, () => shutterCurtain(w, h)), slats()),
+    tornCurtain: (w: number, h: number, tear: readonly [number, number]) => ({ curtain: mesh(shutterCurtain(w, h, tear), slats()), rags: mesh(shutterRags(tear), plain()) }),
+    scrap: (w: number, count: number, reach: number) => mesh(shape(`scrap/${w}/${count}`, () => shutterScrap(w, count, reach)), plain()),
     /** A stall's counter, its rack, and every durian as one draw that can be posed. */
     stall: () => ({ counter: mesh(shape('counter', stallCounter), plain()), rack: rack(0), fruit: Object.assign(new THREE.InstancedMesh(shape('durian', durianGeometry), husk(), durians().length), { castShadow: true, receiveShadow: true, frustumCulled: false }) }),
     can: (n: number) => mesh(shape(`can-${n % 6}`, () => canGeometry(n % 6)), plain()),
@@ -139,6 +147,7 @@ export function createLivePropModels() {
       if (kind === 'turmeric' || kind === 'chilli') return group(mesh(shape('sack', openSack), cloth('gunny')), mesh(shape('mound', mound), grain(kind)));
       if (kind === 'hydrant') return hydrant(0, variant);
       if (kind === 'vending') return vending(true);
+      if (kind === 'shutter') return this.shutterFrame(3, 3, .2);
       if (kind === 'durian') return group(mesh(shape('counter', stallCounter), plain()), rack(0), mesh(shape('cards', stallCards), picture('cards', cardSheet, '#f7f5ee')), ...durians().map(d => { const m = mesh(shape('durian', durianGeometry), husk()); poseDurian(m, d, 0); return m; }));
       if (kind === 'car') { const body = bodyOf(variant), n = variant % CAR_PAINTS.length, windows = mesh(shape(`car-glass-${body}`, () => carGlass(body)), glass()), plate = mesh(shape(`car-plate-${n}`, () => carPlate(n)), picture('plate', plateSheet, '#141415')); windows.castShadow = plate.castShadow = false; return group(mesh(shape(`car-${body}`, () => carShell(body)), coat(n)), mesh(shape(`car-trim-${body}`, () => carTrim(body)), plain()), windows, plate); }
       const [rows, w, d, h] = stacks[kind]; return group(mesh(shape(`stack-${kind}`, () => stack(rows, w, d, h)), cloth(kind)));
@@ -150,7 +159,7 @@ export function createLivePropModels() {
       if (kind === 'drum') return this.whole('drum', 1);
       if (kind === 'extinguisher') return this.whole('extinguisher');
       if (kind === 'vending') return vending(false);
-      if (kind === 'hydrant' || kind === 'car' || kind === 'durian') return this.whole(kind);
+      if (kind === 'hydrant' || kind === 'car' || kind === 'durian' || kind === 'shutter') return this.whole(kind);
       const pile = mesh(shape('heap', () => heap(.36, .15)), grain(kind));
       if (kind === 'turmeric' || kind === 'chilli') { const slack = mesh(shape('slack', () => bag(.56, .5, .15, 4, .75)), cloth('gunny')); slack.position.set(.4, 0, -.15); slack.rotation.y = .5; return group(pile, slack); }
       const [rows, w, d, h] = stacks[kind]; pile.position.set(0, 0, d * (kind === 'cement' ? 1 : .5) + .16); return group(mesh(shape(`burst-${kind}`, () => stack(rows, w, d, h, .25)), cloth(kind)), pile);

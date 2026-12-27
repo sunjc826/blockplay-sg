@@ -1,4 +1,4 @@
-import { DRINKS_MACHINES, DURIAN_STALLS, LIVE_PROP_SITES } from './live-prop-sites';
+import { DRINKS_MACHINES, DURIAN_STALLS, LIVE_PROP_SITES, SHUTTERS } from './live-prop-sites';
 import { createLivePropVisuals } from './live-prop-visuals';
 import { LIVE_PROPS, type LivePropSite } from './live-props';
 import { parkedCars } from './parked-cars';
@@ -10,7 +10,7 @@ import type { StreetFixturePlan } from './street-fixtures-plan';
 /** Everything live in a district: what is placed by hand, the hydrants its streets were planned with, and the cars it has parked. */
 export function districtLiveProps(id: RegionId, scene: THREE.Scene): LivePropSite[] {
   const plan = scene.userData.streetFixtures as StreetFixturePlan | undefined;
-  return [...LIVE_PROP_SITES[id] ?? [], ...(DRINKS_MACHINES[id] ?? []).map(([x, y, z, yaw]) => ({ kind: 'vending' as const, x, y, z, yaw })), ...(DURIAN_STALLS[id] ?? []).map(([x, y, z, yaw]) => ({ kind: 'durian' as const, x, y, z, yaw })), ...(plan?.hydrants ?? []).map(h => ({ kind: 'hydrant' as const, x: h.x, y: h.y ?? 0, z: h.z, yaw: Math.atan2(h.dx, h.dz) })),
+  return [...LIVE_PROP_SITES[id] ?? [], ...(DRINKS_MACHINES[id] ?? []).map(([x, y, z, yaw]) => ({ kind: 'vending' as const, x, y, z, yaw })), ...(DURIAN_STALLS[id] ?? []).map(([x, y, z, yaw]) => ({ kind: 'durian' as const, x, y, z, yaw })), ...(SHUTTERS[id] ?? []).map(([x, y, z, yaw, wide, tall, wall]) => ({ kind: 'shutter' as const, x, y, z, yaw, wide, tall, wall })), ...(plan?.hydrants ?? []).map(h => ({ kind: 'hydrant' as const, x: h.x, y: h.y ?? 0, z: h.z, yaw: Math.atan2(h.dx, h.dz) })),
     ...parkedCars(scene).map(c => ({ kind: 'car' as const, ...c }))];
 }
 /** The boxes of a car and a drinks machine, undrawn and a finger inside the ones rounds are checked against: what they hide and shelter, on every thread. */
