@@ -23,8 +23,9 @@ function setup(mode: 'land' | 'air' = 'land', population = 8, cover?: ArenaCover
 function addShooter(ctx: ReturnType<typeof setup>, at: ArenaPoint) {
   Object.assign(ctx.spawn, at); ctx.a.addPlayer('one', 'Alpha', 0, 0, gun, undefined, true);
 }
-function fire(a: ArenaSimulation, at: ArenaPoint) {
-  advance(a, .065);
+/** `aim` as a function is read as the shot goes, for something on the move. */
+function fire(a: ArenaSimulation, aim: ArenaPoint | (() => ArenaPoint)) {
+  advance(a, .065); const at = typeof aim === 'function' ? aim() : aim;
   const from = a.snapshot().actors.find(p => p.id === 'one')!;
   const d = { x: at.x - from.x, y: at.y - from.y, z: at.z - from.z }, length = Math.hypot(d.x, d.y, d.z);
   return shootAndLand(a, 'one', from, { x: d.x / length, y: d.y / length, z: d.z / length }, 0);
@@ -121,7 +122,7 @@ describe('shootable reinforcement transports', () => {
   it('evacuates beside an interrupted inbound truck rather than at its scheduled destination', () => {
     const ctx = setup('land', 8, undefined, false);
     addShooter(ctx, transportPoint(transport(ctx.a), .55, 1.75, -10)); ctx.a.setPlayerHealthMultiplier('one', 10);
-    fire(ctx.a, transportDriverPoint(transport(ctx.a))); const stopped = { ...transport(ctx.a) };
+    fire(ctx.a, () => transportDriverPoint(transport(ctx.a))); const stopped = { ...transport(ctx.a) };
     expect(stopped.driverAlive).toBe(false);
     expect(Math.hypot(stopped.x - ctx.event.target.x, stopped.z - ctx.event.target.z)).toBeGreaterThan(20);
     advance(ctx.a, 7);
