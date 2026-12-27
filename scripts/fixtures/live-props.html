@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>Live props</title><style>body{margin:0;background:#222}canvas{display:block}</style>
-<!-- Every live prop, whole, hit and spent, drawn by the game's own code. ?set=gas|drum|ext|sacks|hydrant|car|vending, &t=seconds since the hit, &night=1 -->
+<!-- Every live prop, whole, hit and spent, drawn by the game's own code. ?set=gas|drum|ext|sacks|hydrant|car|vending|durian, &t=seconds since the hit, &night=1 -->
 <script type="module">
 import * as THREE from 'three';
 import { createLivePropVisuals } from '/src/game/live-prop-visuals.ts';
@@ -15,11 +15,12 @@ const sets = {
   sacks: [[at('cement', -2.7, -.05), at('rice', -1.7, -.1), at('flour', -1.7, .75), at('turmeric', -.9, .3), at('chilli', -.75, -.2), at('turmeric', .7, .2), at('turmeric', 2.2, .4), at('cement', 3.4, 0), at('rice', 3.3, 1.1)], [S(5, 'gone'), [6, { i: 6, phase: 'gone', at: now - 30, heading: 0 }], [7, { i: 7, phase: 'gone', at: now - 30, heading: 0 }], [8, { i: 8, phase: 'gone', at: now - 30, heading: 0 }]]],
   hydrant: [[at('hydrant', -2.6, 0, .2), at('hydrant', -.9), at('hydrant', 3.6, .2, -.2)], [S(1, 'leak', { until: now - t + 22, heading: Math.PI / 2, holes: [[Math.PI / 2, .66, now - t]] }), [2, { i: 2, phase: 'gone', at: now - 20, heading: Math.PI / 2 - .2, holes: [[1.4, .66, now - 42]] }]]],
   car: [[at('car', -5, 1, -1.1), at('car', 0, 1, -2.1), at('car', 5, 1, 1.1)], [S(1, 'leak', { until: now - t + 18, holes: [[-2.1 + Math.PI / 2 + .1, 1.1, now - t], [-2.1 + Math.PI / 2 - .5, .7, now - t], [-2.1 + Math.PI / 2 + .6, .6, now - t]].map(([a, h, w]) => [a, h, w]) })]],
+  durian: [[at('durian', -3.1, 0, .15), at('durian', 0), at('durian', 3.1, 0, -.15)], [S(1, t < .4 ? 'leak' : 'gone', { at: t < .4 ? now - t : now - t + .4, heading: 0, holes: [[0, 1.2, now - t]] }), [2, { i: 2, phase: 'gone', at: now - 20, heading: 0, holes: [[0, 1.2, now - 20.4]] }]]],
   vending: [[at('vending', -1.9, 0, .2), at('vending', 0, 0, .05), at('vending', 1.9, 0, -.15)], [S(1, 'leak', { cans: 15, holes: [[.1, 1.35, now - t], [-.4, .55, now - t]] }), [2, { i: 2, phase: 'gone', at: now - 20, cans: 0b101011, holes: [[-.3, 1.35, now - 30], [.2, .6, now - 29], [-.4, 1.2, now - 28]] }]]],
 };
 const [sites, states] = sets[set], v = createLivePropVisuals(scene, sites), map = new Map(states), cam = new THREE.PerspectiveCamera(set === 'ext' ? 40 : 34, W / H, .1, 60);
 cam.position.set(.2, set === 'ext' ? 1.9 : 1.6, set === 'ext' ? 8 : 5.6); cam.lookAt(.2, set === 'ext' ? 1.2 : .6, 0);
-if (set === 'car') { cam.position.set(0, 2.6, 13); cam.lookAt(0, .7, 0); } if (set === 'vending' || set === 'hydrant') { cam.position.set(.2, 1.6, 7); cam.lookAt(.2, .95, 0); }
+if (set === 'durian') { cam.position.set(0, 2.1, 9.3); cam.lookAt(0, .84, .2); } if (set === 'car') { cam.position.set(0, 2.6, 13); cam.lookAt(0, .7, 0); } if (set === 'vending' || set === 'hydrant') { cam.position.set(.2, 1.6, 7); cam.lookAt(.2, .95, 0); }
 if (q.has('zoom')) { const [x, y, z, d, a = 0, e = .12] = q.get('zoom').split(',').map(Number); cam.position.set(x + Math.sin(a) * d, y + d * e, z + Math.cos(a) * d); cam.lookAt(x, y, z); }
 for (let s = now - t; s < now; s += .05) v.update(sites, map, s); v.update(sites, map, now); r.render(scene, cam);
 let tris = 0; scene.traverse(o => { if (o.isMesh && o.visible) tris += (o.geometry.index?.count ?? o.geometry.attributes.position?.count ?? 0) / 3; }); console.log(set, 'calls', r.info.render.calls, 'triangles', r.info.render.triangles); document.title = 'ok';

@@ -1,14 +1,17 @@
 /**
  * Props a round does something to, the same thing on every screen: a gas cylinder that hisses and then goes off, a water
  * drum that runs dry and rolls over, an extinguisher and sacks that burst into a cloud, a hydrant whose water pushes
- * people along, a parked car whose alarm goes off and a drinks machine that drops its cans. The host owns them. Blasts
+ * people along, a parked car whose alarm goes off, a drinks machine that drops its cans and a stall whose durians come
+ * down on whoever is in front. The host owns them. Blasts
  * and clouds themselves are grenade events (`PROP_BURSTS`), so walls, smoke, bots and the kill feed treat them like any other.
  * No rendering here; see live-prop-models and live-prop-visuals.
  */
 import type { Body } from './body-blocking';
-export type LivePropKind = 'gas' | 'drum' | 'extinguisher' | 'rice' | 'flour' | 'cement' | 'turmeric' | 'chilli' | 'hydrant' | 'car' | 'vending';
+export type LivePropKind = 'gas' | 'drum' | 'extinguisher' | 'rice' | 'flour' | 'cement' | 'turmeric' | 'chilli' | 'hydrant' | 'car' | 'vending' | 'durian';
 /** A box of a prop's own: `w` across its front, `d` front to back, its middle `z` ahead of the prop's. */
-export interface PropBox { w: number; d: number; z: number; low: number; high: number }
+export interface PropBox { w: number; d: number; z: number; low: number; high: number;
+  /** Stops rounds only until the prop is spent, and is never cover. */
+  loose?: boolean }
 export interface LivePropSpec {
   name: string;
   /** What a round has to pass through: an upright cylinder `base` metres off the floor. */
@@ -34,6 +37,7 @@ export const LIVE_PROPS: Record<LivePropKind, LivePropSpec> = {
   hydrant: { name: 'Fire hydrant', radius: .15, height: .95, base: 0, lasting: true },
   // The bonnet is at -z.
   car: { name: 'Parked car', radius: 2.4, height: 1.47, base: 0, lasting: true, boxes: [{ w: 1.77, d: 4.52, z: 0, low: .2, high: .96 }, { w: 1.5, d: 2.3, z: .3, low: .96, high: 1.47 }] },
+  durian: { name: 'Durian stall', radius: 1.2, height: 1.9, base: 0, lasting: true, boxes: [{ w: 2.3, d: .72, z: .28, low: 0, high: .78 }, { w: 2.3, d: .8, z: .02, low: .78, high: 1.85, loose: true }] },
   vending: { name: 'Drinks machine', radius: .65, height: 1.83, base: 0, lasting: true, boxes: [{ w: 1.02, d: .74, z: 0, low: 0, high: 1.83 }] },
 };
 export const LIVE_PROP = {
@@ -53,6 +57,8 @@ export const LIVE_PROP = {
   alarm: 18, jolt: 13, heard: 45, drowns: 16,
   /** A drinks machine: cans in it, how many each hit lets out, how soon the next can, what one is worth, and how close you must be to pick it up. */
   cans: 6, drop: 2, again: .15, drink: 10, grab: .8,
+  /** A durian stall: seconds the rack takes to give way, how far in front and to either side of the middle the fruit comes down, and what it takes off somebody's health. It never kills. */
+  give: .4, spill: 2.3, wide: 1.4, spikes: 35,
   /** Spent props are put back after this long, once nobody is near. */
   back: 90, clear: 18,
 } as const;
@@ -72,8 +78,13 @@ export interface LivePropState {
 }
 type Point = { x: number; y: number; z: number };
 export const MAX_LIVE_PROPS = 160;
+/** Whether somebody with their eyes at `p` is under a durian stall's rack when it comes down. */
+export function underRack(site: LivePropSite, p: Point) {
+  const dx = p.x - site.x, dz = p.z - site.z, c = Math.cos(site.yaw), s = Math.sin(site.yaw), x = dx * c - dz * s, z = dx * s + dz * c;
+  return Math.abs(x) < LIVE_PROP.wide && z > 0 && z < LIVE_PROP.spill && p.y > site.y && p.y - site.y < 2.4;
+}
 /** How long the first phase of each may last. */
-const LONGEST: Partial<Record<LivePropKind, number>> = { hydrant: LIVE_PROP.flow, car: LIVE_PROP.alarm };
+const LONGEST: Partial<Record<LivePropKind, number>> = { hydrant: LIVE_PROP.flow, car: LIVE_PROP.alarm, durian: LIVE_PROP.give };
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 export function validLiveProps(value: unknown, sites: readonly LivePropSite[], now: number): value is LivePropState[] {
   return Array.isArray(value) && value.length <= sites.length && new Set(value.map(s => s?.i)).size === value.length && value.every((s: LivePropState) => !!s && typeof s === 'object' &&
@@ -131,7 +142,7 @@ function boxDistance(from: Point, ray: Point, site: LivePropSite, box: PropBox) 
   return near > 0 && near <= far ? near : Infinity;
 }
 /** How far along a ray it meets a prop standing where it was put, or Infinity. */
-const standingDistance = (from: Point, ray: Point, site: LivePropSite, spec: LivePropSpec) => Math.min(...spec.boxes!.map(b => boxDistance(from, ray, site, b)));
+const standingDistance = (from: Point, ray: Point, site: LivePropSite, spec: LivePropSpec, spent: boolean) => Math.min(...spec.boxes!.map(b => b.loose && spent ? Infinity : boxDistance(from, ray, site, b)));
 /** Where on the outside of a boxed prop's footprint a bearing from its middle comes out, in the prop's own frame. */
 export function boxEdge(box: PropBox, bearing: number) {
   const x = Math.sin(bearing), z = Math.cos(bearing), t = Math.min(box.w / 2 / Math.max(1e-6, Math.abs(x)), box.d / 2 / Math.max(1e-6, Math.abs(z)));
@@ -162,7 +173,7 @@ export function meetLiveProp(sites: readonly LivePropSite[], states: ReadonlyMap
     const site = sites[i]; if (Math.abs(site.x - from.x) > reach + 12 || Math.abs(site.z - from.z) > reach + 12) continue;
     const state = states.get(i), spec = LIVE_PROPS[site.kind];
     if (state?.phase === 'gone' && !spec.lasting) continue;
-    const at = livePropPoint(site, state, now), d = spec.boxes ? standingDistance(from, ray, site, spec) : cylinderDistance(from, ray, at, spec.radius, at.y + spec.base, at.y + spec.base + spec.height);
+    const at = livePropPoint(site, state, now), d = spec.boxes ? standingDistance(from, ray, site, spec, state?.phase === 'gone') : cylinderDistance(from, ray, at, spec.radius, at.y + spec.base, at.y + spec.base + spec.height);
     if (d <= reach && d < (hit?.distance ?? Infinity)) hit = { i, distance: d };
   }
   return hit;
@@ -173,6 +184,8 @@ export interface LivePropHost {
   /** How far a thing `radius` round can slide from a point along a level heading. */
   slide(from: Point, heading: number, far: number, radius: number): number;
   clear(from: Point, to: Point): boolean;
+  /** A stall's durians come down on whoever is in front of it. */
+  spill?(site: LivePropSite, by: string): void;
   /** Whether anybody alive is within `far` of a point. */
   near(point: Point, far: number): boolean;
 }
@@ -187,6 +200,7 @@ export function createLiveProps(sites: readonly LivePropSite[], host: LivePropHo
     const site = sites[i], spec = LIVE_PROPS[site.kind], old = states.get(i), point = middle(i, now);
     states.set(i, { i, phase: 'gone', at: now, heading, ...(old?.holes ? { holes: old.holes } : {}), ...(site.kind === 'gas' && old?.to ? { to: old.to } : site.kind === 'drum' ? { to: away(i, now, heading, LIVE_PROP.roll) } : {}) });
     if (site.kind === 'gas' && old?.to) { const at = livePropPoint(site, old, now); states.get(i)!.to = [at.x, at.z]; }
+    if (site.kind === 'durian') host.spill?.(site, blame.get(i) ?? '');
     if (spec.burst) host.burst(spec.burst, blame.get(i) ?? '', point, heading);
   }
   function hit(i: number, point: Point, ray: Point, by: string, now: number) {
@@ -200,11 +214,14 @@ export function createLiveProps(sites: readonly LivePropSite[], host: LivePropHo
       if (old && drumLevel(old.holes, now) <= LIVE_PROP.light) return spend(i, now, heading);
       if ((old?.holes?.length ?? 0) >= LIVE_PROP.holes) return;
       states.set(i, { i, phase: 'leak', at: old?.at ?? now, heading, holes: [...old?.holes ?? [], [angle, Math.max(.06, Math.min(.9, height)), now]] });
-    } else if (site.kind === 'hydrant') open(i, now, point);
+    } else if (site.kind === 'durian') tip(i, now, angle, height);
+    else if (site.kind === 'hydrant') open(i, now, point);
     else if (site.kind === 'car') alarm(i, now, [angle, height, now]);
     else if (site.kind === 'vending') jolt(i, now, [[angle, height, now]]);
     else spend(i, now, heading);
   }
+  /** The rack starts to go. Another hit makes no difference. */
+  function tip(i: number, now: number, angle: number, height: number) { if (!states.has(i)) states.set(i, { i, phase: 'leak', at: now, until: now + LIVE_PROP.give, heading: sites[i].yaw, holes: [[angle, Math.max(0, Math.min(1.85, height)), now]] }); }
   /** An outlet breaks off on the side that was hit, if the water has room to go that way. */
   function open(i: number, now: number, from: Point) {
     const site = sites[i]; if (states.has(i)) return;
@@ -241,6 +258,7 @@ export function createLiveProps(sites: readonly LivePropSite[], host: LivePropHo
         if (kind === 'car') { alarm(i, now, face); continue; }
         if (kind === 'vending') { jolt(i, now, [face, face, face]); continue; }
         if (kind === 'hydrant') { open(i, now, point); continue; }
+        if (kind === 'durian') { tip(i, now, heading + Math.PI, 1); continue; }
         if (kind !== 'gas') { spend(i, now, heading); continue; }
         const until = now + .3 + d * .08;
         if (!old) states.set(i, { i, phase: 'leak', at: now, until, heading, holes: [[heading + Math.PI, .3, now]] });

@@ -33,6 +33,7 @@ const LIVE: Record<LivePropKind, Price> = {
   rice: ['stack of rice sacks', 'stacks of rice sacks', 140], flour: ['stack of flour sacks', 'stacks of flour sacks', 48], cement: ['stack of cement bags', 'stacks of cement bags', 36],
   turmeric: ['sack of turmeric', 'sacks of turmeric', 210], chilli: ['sack of chilli powder', 'sacks of chilli powder', 190],
   hydrant: ['fire hydrant', 'fire hydrants', 3600], car: ['car window', 'car windows', 420], vending: ['drinks machine', 'drinks machines', 4200],
+  durian: ['stall of durians', 'stalls of durians', 1450],
 };
 const MARKS: Partial<Record<SurfaceKind, Price>> = {
   concrete: ['hole in a wall', 'holes in walls', 4], metal: ['dent in metalwork', 'dents in metalwork', 9], wood: ['hole in woodwork', 'holes in woodwork', 6],

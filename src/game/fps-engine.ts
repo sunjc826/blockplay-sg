@@ -4599,6 +4599,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const wounds = s.holes?.length ?? 0, fresh = wounds > (before.get(s.i)?.holes?.length ?? 0) && now - s.holes![wounds - 1][2] < 1;
       if (fresh && (site.kind === 'car' || site.kind === 'vending')) worldSound(wounds === 1 || site.kind === 'vending' ? 'impact-glass' : 'impact-metal', { ...site, y: site.y + 1 }, .9, 45);
       if (fresh && site.kind === 'hydrant') worldSound('impact-metal', { ...site, y: site.y + .7 }, 1, 45);
+      if (fresh && site.kind === 'durian') worldSound('impact-wood', { ...site, y: site.y + 1.2 }, 1, 40);
+      if (site.kind === 'durian' && s.phase === 'gone' && now - s.at < 1) { worldSound('world-dive-land', { ...site, y: site.y + .4 }, 1, 45); worldSound('impact-dirt', { ...site, y: site.y + .2 }, 1, 40); }
     }
     if (propHeard.size > 512) propHeard.clear();
   }

@@ -5,7 +5,7 @@ import { validArenaSnapshot } from './arena-runtime';
 import { grenadeSmokeBetween } from './grenade-system';
 import { shootAndLand } from './arena-test-shots';
 import { stepPastBodies } from './body-blocking';
-import { canPoint, createLiveProps, cylinderDistance, waterPush, drumLevel, livePropBody, LIVE_PROP, LIVE_PROPS, validLiveProps, type LivePropKind, type LivePropSite } from './live-props';
+import { canPoint, createLiveProps, cylinderDistance, waterPush, drumLevel, livePropBody, LIVE_PROP, LIVE_PROPS, underRack, validLiveProps, type LivePropKind, type LivePropSite } from './live-props';
 
 const area = TDM_AREAS[0], bounds = area.bounds, cx = 50, cz = -50;
 const site = (kind: LivePropKind, x: number, z: number): LivePropSite => ({ kind, x, y: 0, z, yaw: 0 });
@@ -106,8 +106,23 @@ describe('the hydrant, the parked car and the drinks machine', () => {
     expect(p.can({ ...lying, y: 5 }, LIVE_PROP.grab, 5)).toBeUndefined(); for (let n = 0; n < LIVE_PROP.cans; n++) expect(canPoint(sites[0], n).z).toBeGreaterThan(.5);
     expect(validLiveProps(p.snapshot(), sites, 5)).toBe(true); expect(validLiveProps([{ i: 0, phase: 'gone', at: 1, cans: 64 }], sites, 5)).toBe(false);
   });
+  it('a durian rack creaks, then comes down once on whoever is in front, and no longer stops a round', () => {
+    const spilt: string[] = [], sites = [{ ...site('durian', 0, 0), yaw: Math.PI / 2 }], p = createLiveProps(sites, { burst: () => {}, slide: () => 0, clear: () => true, near: () => false, spill: (_s, by) => { spilt.push(by); } });
+    const from = { x: 5, y: 1.4, z: 0 }, toward = { x: -1, y: 0, z: 0 }; expect(p.meet(from, toward, 20, 0)!.distance).toBeCloseTo(4.58);
+    p.hit(0, { x: .4, y: 1.4, z: 0 }, toward, 'you', 1); p.hit(0, { x: .4, y: 1.4, z: 0 }, toward, 'foe', 1.2); p.step(1.3); expect(spilt).toEqual([]);
+    p.step(1 + LIVE_PROP.give); p.step(3); expect(spilt).toHaveLength(1); expect(p.states.get(0)!.phase).toBe('gone');
+    expect(p.meet(from, toward, 20, 4)).toBeUndefined(); expect(p.meet({ ...from, y: .5 }, toward, 20, 4)!.distance).toBeCloseTo(4.36);
+    for (const [q, under] of [[eyes(1.5, 0), true], [eyes(1.5, 1.2), true], [eyes(-1, 0), false], [eyes(3, 0), false], [eyes(1.5, 2), false]] as const) expect(underRack(sites[0], q)).toBe(under);
+    expect(validLiveProps(p.snapshot(), sites, 5)).toBe(true);
+  });
 });
 describe('street props in a match', () => {
+  it('durians take the same off anybody under them, armour or not, and never the last of it', () => {
+    const { arena, put } = goOff(0, [{ ...site('durian', cx + 20, cz), yaw: 0 }]), drop = (id: string) => { put(id, cx + 20, cz + 1.5); return find(arena, id); };
+    put('you', cx + 20, cz + 9); const before = drop('foe'); shoot(arena, { x: cx + 19, y: 1.5, z: cz + .4 }); for (let i = 0; i < 12; i++) arena.step(.05);
+    const after = find(arena, 'foe'); expect(before.health - after.health).toBeCloseTo(LIVE_PROP.spikes); expect(after.armor).toBe(before.armor); expect(after.deaths).toBe(0);
+    expect(find(arena, 'you').health).toBe(100);
+  });
   /** The foe `far` metres past a cylinder that goes off, both shields long down. */
   function goOff(far: number, extra: LivePropSite[] = []) {
     const m = match([site('gas', cx, cz), ...extra], true); const { arena } = m;

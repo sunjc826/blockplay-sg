@@ -16,7 +16,7 @@ import { BOT_STOCK, STOCK_ITEMS, STOCK_RULES, createStockTake, isHeavy, stockErr
 import { TEAM_NAMES, ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, mostBots, overtimeRule, teamFaction, teamWinner, type MatchStory, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { createRangeHost, RANGE_FIRE, rangeHitId, type RangeSetup, type RangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
-import { LIVE_PROP, createLiveProps, type LivePropSite, type LivePropState } from './live-props';
+import { LIVE_PROP, createLiveProps, underRack, type LivePropSite, type LivePropState } from './live-props';
 import { isPropBurst } from './grenade-catalog';
 import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
 import { fromBehind, KNIFE, knifePoint, knifeReach } from './knife';
@@ -2677,6 +2677,11 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       // Only over level ground: it stops at a kerb it cannot climb and at an edge it would fall off.
       for (let d = .25; d <= reach; d += .25) if (Math.abs(floorAt({ x: from.x + ray.x * d, y: from.y + 1.75, z: from.z + ray.z * d }) - from.y) > .2) return Math.max(0, d - .5);
       return Math.min(far, reach);
+    },
+    // About as bad as a hard fall, armour or not, and never the end of anybody.
+    spill(site, by) {
+      const attacker = members.get(by);
+      for (const m of members.values()) { const a = m.actor; if (a.alive && !m.reserve && !a.vehicle && !a.transport && a.health > 1 && underRack(site, a)) hurtActor(m, Math.min(LIVE_PROP.spikes, a.health - 1), attacker, 'Durians', { x: site.x, y: site.y + 1.5, z: site.z }, false, true); }
     },
     clear: (from, to) => clearBlast(from, to, distance(from, to)),
     near: (point, far) => [...members.values()].some(m => m.actor.alive && !m.reserve && Math.hypot(m.actor.x - point.x, m.actor.z - point.z) < far),

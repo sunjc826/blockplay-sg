@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PROP_BURSTS } from './grenade-catalog';
 import { boxEdge, canPoint, drumLevel, livePropPoint, LIVE_PROP, LIVE_PROPS, type LivePropSite, type LivePropState } from './live-props';
+import { durians, poseDurian, rackPose } from './live-prop-durians';
 import { carSkin } from './live-prop-machines';
 import { createLivePropModels, DUST } from './live-prop-models';
 import { fbm } from './prop-parts';
@@ -147,7 +148,18 @@ export function createLivePropVisuals(scene: THREE.Scene, sites: readonly LivePr
       cans.forEach(({ c, x, z, fell, turn }, n) => { c.visible = !!((s.cans ?? 0) & 1 << n); if (!c.visible) return; const t = Math.max(0, Math.min(1, (now - fell) / .5)), out = 1 - (1 - t) ** 2; c.position.set(x * out, .034 + .28 * (1 - t * t) + Math.abs(Math.sin(t * Math.PI * 2)) * .05 * (1 - t), front + (z - front) * out); c.rotation.set(Math.PI / 2, 0, turn + out * 4); });
     } };
   }
-  const show = (site: LivePropSite, state: LivePropState, i: number): Shown => site.kind === 'hydrant' ? brokenHydrant(site, state, i) : site.kind === 'car' ? shakenCar(site, state, i) : site.kind === 'vending' ? shotVending(site, state, i)
+  /** The rack tips over the counter and the durians come down in front, where they stay. */
+  function spilt(site: LivePropSite, state: LivePropState, i: number): Shown {
+    const k = kit(), { counter, rack, fruit } = models.stall(), pose = new THREE.Object3D(), list = durians(), went = state.phase === 'leak' ? state.at : state.at - LIVE_PROP.give; let still = false;
+    hide(i, true); k.group.position.set(site.x, site.y, site.z); k.group.rotation.y = site.yaw; k.group.add(counter, rack, fruit); k.own.push(fruit);
+    return { state, root: k.group, shade: k.shade, dispose: k.dispose, update(now) {
+      const t = now - went; if (still && t > 2) return; still = t > 2;
+      // It creaks forward first; the fruit lets go near the end of that.
+      const give = Math.min(1, Math.max(0, t / LIVE_PROP.give)); rackPose(rack, give * give * .4 + Math.min(1, Math.max(0, (t - LIVE_PROP.give) / .35)) * .6);
+      list.forEach((d, n) => { poseDurian(pose, d, t - LIVE_PROP.give * .55); pose.updateMatrix(); fruit.setMatrixAt(n, pose.matrix); }); fruit.instanceMatrix.needsUpdate = true;
+    } };
+  }
+  const show = (site: LivePropSite, state: LivePropState, i: number): Shown => site.kind === 'hydrant' ? brokenHydrant(site, state, i) : site.kind === 'car' ? shakenCar(site, state, i) : site.kind === 'vending' ? shotVending(site, state, i) : site.kind === 'durian' ? spilt(site, state, i)
     : state.phase === 'gone' ? spent(site, state, i) : site.kind === 'gas' ? leakingGas(site, state, i) : leakingDrum(site, state, i);
   let light: (at: THREE.Vector3) => number = () => 1;
   function restore(i: number) { shown.get(i)?.dispose(); shown.delete(i); hide(i, false); const s = surfaces[i]; if (s) { s.visible = true; s.position.y = sites[i].y + LIVE_PROP.water; } }

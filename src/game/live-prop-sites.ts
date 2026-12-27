@@ -369,3 +369,45 @@ export const DRINKS_MACHINES: Partial<Record<RegionId, readonly (readonly [numbe
     [42.25, 0, 206.18, 0], [85.8, 0, 206.18, 0], // gardens-tanglin-gate
   ],
 };
+
+/** Durian stalls, one to an arena where durians are sold: Geylang, Chinatown, the markets. Laid out as the drinks machines are. */
+export const DURIAN_STALLS: Partial<Record<RegionId, readonly (readonly [number, number, number, number])[]>> = {
+  'geylang': [
+    [-98.48, 0, -33.06, 3.14], // geylang-lorongs
+    [177.08, 0, -16, -1.57], // geylang-serai
+    [177.5, 0, 161.62, 0], // geylang-village
+  ],
+  'chinatown': [
+    [-109.42, 0, -34, -1.57], // chinatown-complex
+    [-28, 0, 68.98, 3.14], // smith-street
+    [72.6, 0, 18.22, 0], // chinatown-temple
+  ],
+  'toa-payoh': [
+    [164, 0, -167.52, 3.14], // toa-payoh-market
+  ],
+  'katong-joo-chiat': [
+    [-185.3, 0, -21.02, 3.14], // katong-food-centre
+    [-36.89, 0, 131.38, -1.57], // katong-east-coast
+  ],
+  'bukit-timah': [
+    [-55.99, 0, 41.63, 1.57], // timah-beauty-world
+  ],
+  'kampong-glam': [
+    [141.58, 0, -60, -1.57], // kampong-bazaar
+  ],
+  'little-india': [
+    [-187.28, 0, 75, 1.57], // little-india-tekka
+  ],
+  'yishun': [
+    [-201.5, 0, -167.72, 3.14], // yishun-chong-pang
+  ],
+  'tampines': [
+    [-33, 0, -62.72, 3.14], // tampines-market
+  ],
+  'pulau-ubin': [
+    [31.73, 0, 123.2, 1.57], // ubin-village
+  ],
+  'woodlands': [
+    [-106.68, 0, 29.5, 1.57], // woodlands-marsiling
+  ],
+};
