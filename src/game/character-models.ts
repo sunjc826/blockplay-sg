@@ -20,7 +20,7 @@ export type FigureJoint = typeof FIGURE_JOINTS[number];
 /** Rest heights of the rig joints the measurements are taken against (CHARACTER_DIMENSIONS, summed). */
 const CHEST_Y = 1.235, NECK_Y = 1.505, HEAD_Y = 1.585, HIP_X = .1, KNEE_Y = .905 - .421, SHOULDER_X = .172, SHOULDER_Y = 1.47;
 /** The same, for what is fitted over a model (figure-sewing, night-tubes). */
-export const FIGURE_REST = { chestY: CHEST_Y, headY: HEAD_Y, shoulderX: SHOULDER_X, shoulderY: SHOULDER_Y } as const;
+export const FIGURE_REST = { hipX: HIP_X, kneeY: KNEE_Y, chestY: CHEST_Y, headY: HEAD_Y, shoulderX: SHOULDER_X, shoulderY: SHOULDER_Y } as const;
 
 /** The game joints, and their shares, that carry a MakeHuman game_engine bone. */
 export function boneJoints(bone: string): [FigureJoint, number][] {
@@ -82,8 +82,6 @@ export interface FigureFit {
   neck: { y: number; z: number; rx: number; rz: number };
   /** Head-joint frame: the eyes' centre height, the front of the eyeballs, and their half-span. */
   eyes: { y: number; z: number; span: number };
-  /** Shin-joint frame (the knee): how far forward the trousers reach at the knee (negative z). */
-  knee: number;
   /** Head-joint frame: points along the top of the helmet from front to back, for a ridge. */
   crest: [number, number, number][];
   /** Head-joint frame: centre of the role band round the helmet shell, and its half-widths. */
@@ -262,10 +260,8 @@ export function measureFigure(parts: readonly { kind: FigurePartKind; geometry: 
   each('helmet', (x, y, z) => { if (Math.abs(x) < .012) { const k = Math.round(z / .02); crestBins.set(k, Math.max(crestBins.get(k) ?? -Infinity, y)); } });
   const crest = [...crestBins].sort((a, b) => a[0] - b[0]).map(([k, y]) => [0, y - HEAD_Y, k * .02] as [number, number, number])
     .filter(([, y]) => y > (Number.isFinite(top) ? top - HEAD_Y - .045 : 0));
-  let knee = -.06;
-  each('suit', (x, y, z) => { if (Math.abs(Math.abs(x) - HIP_X) < .07 && Math.abs(y - KNEE_Y) < .035) knee = Math.min(knee, z); });
   if (!Number.isFinite(front)) front = -.14; if (!Number.isFinite(back)) back = .14; if (!Number.isFinite(sleeve)) sleeve = .06;
-  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, knee, crest, band, ribbon };
+  return { chestFront: front - .004, chestBack: back + .004, sleeve: sleeve + .003, neck, eyes, crest, band, ribbon };
 }
 
 /**

@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { CamoPattern, PatchLook } from './arena-factions';
 import { faceted, loft, taper, type LoftRing } from './character-shapes';
 import { FIGURE_GRIPS, FIGURE_REST, figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
-import { SLEEVE_RADIUS, clothFront, sewingPlace, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
+import { SLEEVE_RADIUS, LEG_RADIUS, clothFront, sewingPlace, sewnPad, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
 import { CLIP, sampleMotionClip, type MotionClip } from './motion-clip';
 import type { TubeGeneration } from './bot-night';
 import { tubeFit, withoutFoldedTubes } from './night-tubes';
@@ -499,7 +499,7 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     const material = new THREE.MeshStandardMaterial({ color: look.team, roughness: .8, side: THREE.DoubleSide }); resources.push(geometry, material);
     const ring = new THREE.Mesh(geometry, material); ring.name = `${name}-figure-ribbon`; ring.raycast = noRaycast; ring.userData.figureSkin = true; head.add(ring);
   }
-  const shades = addFigureKit(figure, look, name, chest, head, [jointList[12], jointList[15]], resources);
+  const shades = addFigureKit(figure, look, name, chest, head, resources);
   let worn: TubeGeneration = 0, device: THREE.SkinnedMesh | null = null, glow: THREE.SkinnedMesh | null = null;
   return tube => {
     if (tube === worn) return false;
@@ -543,7 +543,7 @@ function gloveSkin(material: THREE.MeshStandardMaterial, color: string) {
  * What a look carries over the model's own clothes, fitted to its measured chest and neck: plates
  * over the vest, a backpack, a lanyard with its card, a towel round the neck.
  */
-function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string, chest: THREE.Object3D, head: THREE.Object3D, shins: THREE.Object3D[], resources: { dispose(): void }[]) {
+function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string, chest: THREE.Object3D, head: THREE.Object3D, resources: { dispose(): void }[]) {
   /** The sunglasses, which come off for night vision. */
   const fit = figure.fit, shades: THREE.Mesh[] = [];
   const piece = (geometry: THREE.BufferGeometry, color: string, roughness: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, on = chest, metalness = 0) => {
@@ -552,15 +552,6 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
     mesh.name = `${name}-figure-kit`; mesh.raycast = noRaycast; mesh.userData.figureSkin = true; on.add(mesh);
     return mesh;
   };
-  if (look.uniform === 'contractor') {
-    // Black Kite kneel on hard ground: pads strapped over the trousers at the knee.
-    const pad = `#${new THREE.Color(look.vest ?? look.bottom).multiplyScalar(1.3).getHexString()}`;
-    for (const shin of shins) {
-      const shell = new RoundedBoxGeometry(.088, .1, .03, 3, .012);
-      piece(shell, pad, .55, 0, -.015, fit.knee - .01, -.12, 0, 0, shin);
-      piece(new THREE.BoxGeometry(.092, .016, .05), '#16181c', .8, 0, -.05, fit.knee + .012, 0, 0, 0, shin);
-    }
-  }
   if (look.uniform === 'contractor' && look.headwear === 'helmet' && fit.crest.length > 2) {
     // Black Kite's ridge, front to back along the top of the helmet.
     const path = new THREE.CatmullRomCurve3(fit.crest.map(([x, y, z]) => new THREE.Vector3(x, y + .008, z)));
@@ -802,6 +793,15 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   const figureFront = (model: FigureTemplate) => model.fit.chestFront - (look.plates ? .03 : 0);
   const figureBack = (model: FigureTemplate) => model.fit.chestBack + (look.backpack ? PACK.gap + PACK.depth : 0) + (look.plates ? .03 : 0);
   const sewn: THREE.BufferGeometry[] = [];
+  if (figure && look.uniform === 'contractor') {
+    // Black Kite kneel on hard ground: pads strapped over the trousers at the knee, bending with them.
+    const pad = `#${new THREE.Color(look.vest ?? look.bottom).multiplyScalar(1.3).getHexString()}`, third = Math.PI * 2 / 3, y = FIGURE_REST.kneeY;
+    for (const side of [-1, 1] as const) {
+      sewn.push(sewnPad(sewingPlace(figure, { on: 'leg', side, y }, .1, .125), .1, .125, .018, pad));
+      // The strap goes on in three lengths, to lie close all the way round.
+      for (const turn of [0, third, -third]) sewn.push(sewnPiece(sewingPlace(figure, { on: 'leg', side, y: y - .035, turn }, third * LEG_RADIUS, .02), 0, 0, third * LEG_RADIUS, .02, 0, .004, '#16181c'));
+    }
+  }
   /**
    * Kit that says which side and which job (the black-ops sides' panels, shells and role kit): built as ever for
    * shots, and on a model figure drawn too, moved from the built chest's front or back onto the model's.

@@ -13,6 +13,8 @@ export type SewingSpot =
   /** `pad` is a squashed ball worn over the top of the arm, its middle `y` from the shoulder: the badge lies on whichever is outermost. */
   | { on: 'sleeve'; side: -1 | 1; y: number; pad?: { r: number; y: number; squash: number } }
   | { on: 'front' | 'back'; x: number; y: number }
+  /** Round a leg, its middle at the front or `turn` radians round from there. */
+  | { on: 'leg'; side: -1 | 1; y: number; turn?: number }
   /** Flat on something worn over the cloth (a plate, a pack) that rides the chest: its face's middle, and its tilt. */
   | { on: 'plate'; facing: 'front' | 'back'; x: number; y: number; z: number; tilt: number };
 
@@ -20,26 +22,31 @@ const JOINTS = FIGURE_JOINTS.length, CHEST = FIGURE_JOINTS.indexOf('chest');
 const GRID = 9;
 /** A sleeve's badge bends round the arm; this is the arm's radius the badge's width is laid along. */
 export const SLEEVE_RADIUS = .055;
+/** The same for a leg at the knee, and how far out its cloth is taken to be where a model has none. */
+export const LEG_RADIUS = .065;
 
 interface Cloth { points: Float32Array; weights: Float32Array; count: number }
 const cloths = new WeakMap<FigureTemplate, Map<string, Cloth>>();
-/** The triangles of the suit and vest that belong to one arm, or to the trunk (`worn` is that with the whole of a headscarf over it). */
-function cloth(figure: FigureTemplate, part: 'upperArmL' | 'upperArmR' | 'trunk' | 'worn'): Cloth {
+/** The triangles of the suit and vest that belong to one arm or leg, or to the trunk (`worn` is that with the whole of a headscarf over it). */
+function cloth(figure: FigureTemplate, part: 'upperArmL' | 'upperArmR' | 'legL' | 'legR' | 'trunk' | 'worn'): Cloth {
   let parts = cloths.get(figure); if (!parts) cloths.set(figure, parts = new Map());
   const known = parts.get(part); if (known) return known;
-  const points: number[] = [], weights: number[] = [], own = FIGURE_JOINTS.indexOf(part as typeof FIGURE_JOINTS[number]);
+  const points: number[] = [], weights: number[] = [];
+  const limb = (part === 'legL' ? ['thighL', 'shinL'] : part === 'legR' ? ['thighR', 'shinR'] : [part]).map(name => FIGURE_JOINTS.indexOf(name as typeof FIGURE_JOINTS[number])).filter(index => index >= 0);
   const arms = FIGURE_JOINTS.map((name, index) => /Arm|forearm|hand/.test(name) ? index : -1).filter(index => index >= 0);
   for (const { kind, geometry } of figure.parts) {
     // The trunk's skin shows at the collar, and a headscarf falls over it: what is laid over the chest lies over those too.
-    if (kind !== 'suit' && kind !== 'vest' && !((kind === 'skin' || kind === 'hat') && own < 0)) continue;
+    if (kind !== 'suit' && kind !== 'vest' && !((kind === 'skin' || kind === 'hat') && !limb.length)) continue;
     const position = geometry.getAttribute('position'), index = geometry.index, si = geometry.getAttribute('skinIndex'), sw = geometry.getAttribute('skinWeight');
     const total = index ? index.count : position.count;
     for (let i = 0; i + 2 < total; i += 3) {
+      // Nothing is worn on a leg but at the knee, and reading the weights of a whole suit takes a while.
+      if (limb.length > 1 && [0, 1, 2].every(k => Math.abs(position.getY(index ? index.getX(i + k) : i + k) - FIGURE_REST.kneeY) > .12)) continue;
       const corners = [0, 1, 2].map(k => index ? index.getX(i + k) : i + k), blend = corners.map(v => {
         const all = new Float32Array(JOINTS); for (let k = 0; k < 4; k++) all[si.getComponent(v, k)] += sw.getComponent(v, k); return all;
       });
-      const shares = blend.map(all => (own >= 0 ? [own] : arms).reduce((sum, joint) => sum + all[joint], 0));
-      if (own >= 0 ? Math.min(...shares) < .15 : Math.max(...shares) > .25) continue;
+      const shares = blend.map(all => (limb.length ? limb : arms).reduce((sum, joint) => sum + all[joint], 0));
+      if (limb.length ? Math.min(...shares) < .15 : Math.max(...shares) > .25) continue;
       // A headscarf's fall turns with the head: only its part on the chest is cloth to sew on or lay a sling over.
       if (kind === 'hat' && part !== 'worn' && Math.min(...blend.map(all => all[CHEST])) < .8) continue;
       corners.forEach((v, k) => { points.push(position.getX(v), position.getY(v), position.getZ(v)); weights.push(...blend[k]); });
@@ -98,12 +105,14 @@ function layOut(figure: FigureTemplate, spot: SewingSpot, width: number, height:
     return { mirrored: out < 0, weights: () => chest,
       point: (u, v, lift, target) => target.set(spot.x + u, spot.y + v, spot.z + v * Math.tan(spot.tilt) + out * lift) };
   }
-  // Rays come in from outside: along z onto the trunk, or towards the arm's middle all the way round it.
-  const sleeve = spot.on === 'sleeve', out = sleeve ? spot.side : spot.on === 'front' ? -1 : 1;
-  const from = cloth(figure, !sleeve ? 'trunk' : spot.side < 0 ? 'upperArmL' : 'upperArmR');
-  const direction = (u: number, target: THREE.Vector3) => sleeve ? target.set(out * Math.cos(u / SLEEVE_RADIUS), 0, Math.sin(u / SLEEVE_RADIUS)) : target.set(0, 0, out);
-  const middle = (u: number, v: number, target: THREE.Vector3) => sleeve ? target.set(spot.side * FIGURE_REST.shoulderX, spot.y + v, 0) : target.set(spot.x + u, spot.y + v, 0);
-  const flat = sleeve ? figure.fit.sleeve : Math.abs(spot.on === 'front' ? figure.fit.chestFront : figure.fit.chestBack), REACH = .5;
+  // Rays come in from outside: along z onto the trunk, or towards the limb's middle all the way round it.
+  const sleeve = spot.on === 'sleeve', leg = spot.on === 'leg', turn = spot.on === 'leg' ? spot.turn ?? 0 : 0, out = sleeve ? spot.side : spot.on === 'back' ? 1 : -1;
+  const from = cloth(figure, sleeve ? spot.side < 0 ? 'upperArmL' : 'upperArmR' : leg ? spot.side < 0 ? 'legL' : 'legR' : 'trunk');
+  const direction = (u: number, target: THREE.Vector3) => sleeve ? target.set(out * Math.cos(u / SLEEVE_RADIUS), 0, Math.sin(u / SLEEVE_RADIUS))
+    : leg ? target.set(Math.sin(turn + u / LEG_RADIUS), 0, -Math.cos(turn + u / LEG_RADIUS)) : target.set(0, 0, out);
+  const middle = (u: number, v: number, target: THREE.Vector3) => sleeve ? target.set(spot.side * FIGURE_REST.shoulderX, spot.y + v, 0)
+    : leg ? target.set(spot.side * FIGURE_REST.hipX, spot.y + v, 0) : target.set(spot.x + u, spot.y + v, 0);
+  const flat = sleeve ? figure.fit.sleeve : leg ? LEG_RADIUS : Math.abs(spot.on === 'front' ? figure.fit.chestFront : figure.fit.chestBack), REACH = .5;
   const raw = new Float32Array(GRID * GRID).fill(NaN), cloths: (Float32Array | undefined)[] = [], way = new THREE.Vector3(), origin = new THREE.Vector3(), back = new THREE.Vector3();
   const across = (i: number) => (i / (GRID - 1) - .5) * width, up = (j: number) => (j / (GRID - 1) - .5) * height;
   for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
@@ -118,7 +127,7 @@ function layOut(figure: FigureTemplate, spot: SewingSpot, width: number, height:
     for (let k = 0; k < raw.length; k++) if (cloths[k]) { const d = (k % GRID - i) ** 2 + (Math.floor(k / GRID) - j) ** 2; if (d < apart) { apart = d; best = k; } }
     return best;
   };
-  const rigid = new Float32Array(JOINTS); rigid[sleeve ? FIGURE_JOINTS.indexOf(spot.side < 0 ? 'upperArmL' : 'upperArmR') : CHEST] = 1;
+  const rigid = new Float32Array(JOINTS); rigid[sleeve ? FIGURE_JOINTS.indexOf(spot.side < 0 ? 'upperArmL' : 'upperArmR') : leg ? FIGURE_JOINTS.indexOf(spot.side < 0 ? 'shinL' : 'shinR') : CHEST] = 1;
   const depth = new Float32Array(GRID * GRID), held: Float32Array[] = [];
   for (let k = 0; k < depth.length; k++) { const own = cloths[k] ? k : near(k % GRID, Math.floor(k / GRID)); depth[k] = own < 0 ? flat : raw[own]; held[k] = own < 0 ? rigid : cloths[own]!; }
   if (sleeve && spot.pad) for (let k = 0; k < depth.length; k++) {
@@ -136,7 +145,7 @@ function layOut(figure: FigureTemplate, spot: SewingSpot, width: number, height:
     return [[k, (1 - s) * (1 - t)], [k + 1, s * (1 - t)], [k + GRID, (1 - s) * t], [k + GRID + 1, s * t]] as const;
   };
   return {
-    // Seen from outside, `u` runs to +x on the front and back and to +z round either sleeve.
+    // Seen from outside, `u` runs to +x on the front, the back and a leg, and to +z round either sleeve.
     mirrored: sleeve ? spot.side > 0 : out < 0,
     point(u, v, lift, target) {
       direction(u, way); let deep = lift; for (const [k, share] of cell(u, v)) deep += smooth[k] * share;
@@ -150,12 +159,28 @@ function layOut(figure: FigureTemplate, spot: SewingSpot, width: number, height:
 export function sewnPiece(place: SewingPlace, u: number, v: number, width: number, height: number, angle: number, lift: number, color: string) {
   const steps = (length: number) => Math.max(1, Math.ceil(length / .014));
   const geometry = new THREE.BoxGeometry(width, height, 1, steps(width), steps(height), 1); geometry.deleteAttribute('uv');
-  const position = geometry.getAttribute('position'), count = position.count, cos = Math.cos(angle), sin = Math.sin(angle), at = new THREE.Vector3(), tint = new THREE.Color(color);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  // Its edges are tucked just into the cloth, so no light shows under it.
+  return layDown(place, geometry, (x, y, z) => [u + x * cos - y * sin, v + x * sin + y * cos, z > 0 ? lift : -.003], color);
+}
+
+/** A stiff pad with a rounded outline, `thick` at its middle and coming down to the cloth all round its edge. */
+export function sewnPad(place: SewingPlace, width: number, height: number, thick: number, color: string) {
+  const geometry = new THREE.PlaneGeometry(2, 2, 10, 12); geometry.deleteAttribute('uv');
+  return layDown(place, geometry, (x, y) => {
+    // The square's corners are drawn in to round the outline; most of the face is flat and the edge falls away quickly.
+    const edge = Math.max(Math.abs(x), Math.abs(y)), round = 1 - .22 * (x * y) ** 2;
+    return [x * round * width / 2, y * round * height / 2, edge >= .999 ? -.003 : thick * (1 - edge ** 5 * .55)];
+  }, color);
+}
+
+/** Lays a flat shape over the cloth: `where` gives a corner's place across, up and off it. Each corner takes the cloth's own weights. */
+function layDown(place: SewingPlace, geometry: THREE.BufferGeometry, where: (x: number, y: number, z: number) => [number, number, number], color: string) {
+  const position = geometry.getAttribute('position'), count = position.count, at = new THREE.Vector3(), tint = new THREE.Color(color);
   const bones = new Uint16Array(count * 4), weights = new Float32Array(count * 4), colors = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const x = position.getX(i), y = position.getY(i), pu = u + x * cos - y * sin, pv = v + x * sin + y * cos;
-    // Its edges are tucked just into the cloth, so no light shows under it.
-    place.point(pu, pv, position.getZ(i) > 0 ? lift : -.003, at); position.setXYZ(i, at.x, at.y, at.z);
+    const [pu, pv, off] = where(position.getX(i), position.getY(i), position.getZ(i));
+    place.point(pu, pv, off, at); position.setXYZ(i, at.x, at.y, at.z);
     const all = [...place.weights(pu, pv)].map((w, j) => [j, w]).sort((p, q) => q[1] - p[1]).slice(0, 4), total = all.reduce((sum, [, w]) => sum + w, 0) || 1;
     all.forEach(([j, w], k) => { bones[i * 4 + k] = j; weights[i * 4 + k] = w / total; });
     colors.set([tint.r, tint.g, tint.b], i * 3);

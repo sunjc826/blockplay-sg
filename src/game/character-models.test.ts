@@ -145,10 +145,10 @@ describe('figure models', () => {
     let kit = 0; rig.root.traverse(node => { if (node.name === 'kit-figure-kit') kit++; });
     // Lenses, bridge, two arms; two cords and a card with its stripe; a rolled towel; a backpack; two plates.
     expect(kit).toBe(4 + 4 + 1 + 1 + 2);
-    // Black Kite add knee pads (a pad and its strap at each knee) and, wearing a helmet, its ridge.
+    // Black Kite add, wearing a helmet, its ridge. Their knee pads are sewn on with the badges.
     const kite = createCharacterRig({ ...look, uniform: 'contractor' }, 'kite', { skinned: true });
     let kiteKit = 0; kite.root.traverse(node => { if (node.name === 'kite-figure-kit') kiteKit++; });
-    expect(kiteKit).toBe(kit + 4 + 1);
+    expect(kiteKit).toBe(kit + 1);
     kite.dispose();
     const plain = createCharacterRig({ ...look, eyewear: undefined, lanyard: undefined, towel: undefined, backpack: undefined, plates: false }, 'plain', { skinned: true });
     let none = 0; plain.root.traverse(node => { if (node.name === 'plain-figure-kit') none++; });

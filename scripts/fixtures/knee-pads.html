@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Black Kite knee pads</title><style>body{margin:0;background:#8f9b9d;font:600 15px system-ui;color:#fff}canvas{display:block}.l{position:absolute;padding:3px 8px;background:#0009;border-radius:4px}</style></head><body>
+<!--
+  Black Kite's knee pads (addFigureKit in src/game/character-rig.ts), a row a pose: from the front, three-quarters, the side and inside.
+  ?who=0 (which soldier)   ?far=1 (the model drawn past 28 m)   ?only=0,3 (those poses)   ?w=420 (pixels a picture)   ?whole=1 (standing back to see the whole body)
+-->
+<script type="module">
+import * as THREE from 'three';
+import { createCharacterRig } from '/src/game/character-rig.ts';
+import { arenaCharacterLook } from '/src/game/character-looks.ts';
+import { loadFigureModel } from '/src/game/character-models.ts';
+import { namedBotLook } from '/src/game/bot-looks.ts';
+import { KITE_OPERATORS, KITE_COMMANDERS } from '/src/game/kite-operators.ts';
+const q=new URLSearchParams(location.search),W=Number(q.get('w')??420),H=W;
+const plain=['rifle','assault','sniper','tank'].map(role=>arenaCharacterLook({id:`mercenaries-3-${role}`,bot:true,faction:'mercenaries',role,rank:3}));
+const looks=[...plain,...[...KITE_OPERATORS,...KITE_COMMANDERS].map(o=>namedBotLook(o.name,arenaCharacterLook({id:o.name,bot:true,faction:'mercenaries',role:o.role,rank:3})))];
+const look=looks[Number(q.get('who')??0)];await loadFigureModel(look.figure);window.count=looks.length;
+const go={velocity:{x:0,z:-6},aim:0};
+const poses=[['standing',{aim:1},1.5],['walking',{velocity:{x:0,z:-2.4},aim:1},1.6],['running, one step',go,1.5],['running, the next',go,1.66],['crouched',{crouch:1,aim:1},1.5],['crouch-walking',{crouch:1,velocity:{x:0,z:-1.6},aim:1},1.7],['prone',{prone:true,aim:1},2],['sat',{seated:true},1.5]];
+const list=q.get('only')?q.get('only').split(',').map(i=>poses[+i]):poses,V=[0,.75,1.57,-1.57];
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=3; // Their kit is nearly black.
+document.body.append(renderer.domElement);
+renderer.setSize(W*4,H*list.length);renderer.setClearColor('#4a5254');renderer.setScissorTest(true);
+list.forEach(([label,pose,time],row)=>{
+  const rig=createCharacterRig(look,'k'+row,{skinned:true}),scene=new THREE.Scene();for(let t=0;t<time;t+=1/60)rig.update(1/60,pose);
+  scene.add(rig.root,new THREE.HemisphereLight('#edf3ff','#54564c',2.6));const sun=new THREE.DirectionalLight('#fff0d9',2.6);sun.position.set(-1,2,-2);scene.add(sun);
+  if(q.get('far'))rig.root.traverse(o=>{if(o.isLOD){o.autoUpdate=false;o.levels.forEach((l,i)=>l.object.visible=i===1);}});
+  rig.root.updateMatrixWorld(true);
+  const at=new THREE.Vector3().addVectors(rig.joints.shinL.getWorldPosition(new THREE.Vector3()),rig.joints.shinR.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5),far=q.get('whole')?13:5.2;if(q.get('whole'))at.y=.8;
+  V.forEach((yaw,col)=>{const c=new THREE.PerspectiveCamera(10,1,.05,50);c.position.set(at.x-Math.sin(yaw)*far,at.y+.35,at.z-Math.cos(yaw)*far);c.lookAt(at);const y=(list.length-1-row)*H;renderer.setViewport(col*W,y,W,H);renderer.setScissor(col*W,y,W,H);renderer.render(scene,c);});
+  const d=document.createElement('div');d.className='l';d.textContent=label;d.style.left='8px';d.style.top=row*H+8+'px';document.body.append(d);
+});
+window.ready=true;
+</script></body></html>

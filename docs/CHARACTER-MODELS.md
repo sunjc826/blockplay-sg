@@ -50,7 +50,8 @@ mid-back half on spine and half on chest), and the measurements the rig needs.
   skinned mesh, `<name>-sewn`. In War games a ribbon round the headwear, two armbands and the chest and back
   panels take the team's colour (`look.team`; `scripts/fixtures/exercise-bands.html` shows them). The helmet's own band strip takes the role accent, and Black Kite's helmet gets its
   ridge along the measured crest; Black Kite, kitted like naval special operators, wear comms headsets
-  (modelled with the figure) and knee pads (fitted at the measured knee);
+  (modelled with the figure) and knee pads (sewn round the trousers at the knee like a badge, so they bend with it;
+  `scripts/fixtures/knee-pads.html` shows them in every pose);
 - tints hair and brows to the look's hair, paints gloves over the hands (where the skin follows a hand
   joint), recolours caps, boonies and scarves, and adds what the look carries, fitted to the measured
   face, neck and chest: sunglasses (two lenses bent round the face), a lanyard and card, a towel, a

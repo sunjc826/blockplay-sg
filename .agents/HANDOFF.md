@@ -23346,3 +23346,8 @@ a crown shows through the gaps there as it does to the eye.
   fits it to each head once (about 4 ms), `rig.wearTube` puts it on, and the match fits one soldier a frame at dusk. Freedom
   Force's modelled folded pair is taken off while it is worn. Review page: `scripts/fixtures/night-tubes.html`.
 - The owner said balancing (Bravo outscoring Alpha in bot matches) can come later.
+
+## 2026-12-27: Black Kite's knee pads
+
+- The pads stood off the shin and floated when the knee bent. They are now sewn to the trousers with the badges (`sewnPad` and the
+  `leg` spot in `src/game/figure-sewing.ts`), which also saves four draws a soldier. Review page: `scripts/fixtures/knee-pads.html`.
