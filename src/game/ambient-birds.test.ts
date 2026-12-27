@@ -82,6 +82,16 @@ describe('world bird roosts', () => {
     expect(birds.flocks.map(f => f.home)).toEqual(homes);
   });
 
+  it('settles the same birds a cell a call as all at once', () => {
+    const birds = createBirds(3), whole = createBirds(3), places = new Set<string>(); whole.populate(listener, bounds, surface);
+    for (let call = 0; call < 60; call++) {
+      const seen = new Set<string>(), before = birds.flocks.length;
+      birds.populate(listener, bounds, (x, z) => { seen.add(`${x},${z}`); return surface(); }, 1);
+      expect(birds.flocks.length - before).toBeLessThanOrEqual(1); if (seen.size) places.add([...seen][0]);
+    }
+    expect(places.size).toBeGreaterThan(1); expect(birds.flocks.map(f => f.home)).toEqual(whole.flocks.map(f => f.home));
+  });
+
   it('seeds the same world positions independently of time and respects surface edges', () => {
     expect(world().flocks).toEqual(world().flocks);
     const birds = createBirds(3);

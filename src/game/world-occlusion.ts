@@ -238,6 +238,27 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       renderer.autoClear = autoClear;
       return want;
     },
+    /** Draws, while loading, what only some frames need: the blur of a raised sight, and the rays of a sun not in view. The caller repaints. */
+    warm(want: boolean, sunBlocker?: SunRayBlocker) {
+      const { bloom, godRays, depthOfField } = getGraphicsSettings();
+      if (!supported) return;
+      if (depthOfField) this.render(want, bloom, undefined, undefined, 'off', undefined, undefined, 1);
+      const sun = scene.userData.sunRays as SunRayLight | undefined;
+      if (godRays === 'off' || !sun || !sceneTarget) return;
+      sunRays ??= createSunRays(renderer, camera);
+      sunRays.render(sceneTarget, sceneTarget.depthTexture!, godRays, sun, sunUv.set(.5, .5), .01, sunBlocker);
+    },
+    /** Takes hold of the same programs without drawing: enough where another game on this renderer has drawn with them. */
+    compile() {
+      const { godRays, depthOfField } = getGraphicsSettings();
+      if (!supported || !sceneTarget) return;
+      if (depthOfField) {
+        // Kept with the material, so changing back does not lose it.
+        const picture = new THREE.Mesh(new THREE.BufferGeometry(), output!.material);
+        for (const strength of [1, 0]) { setDepthOfField!(strength, camera, 1, 1); renderer.compile(picture, camera); }
+      }
+      if (godRays !== 'off') (sunRays ??= createSunRays(renderer, camera)).compile();
+    },
     dispose() {
       sceneTarget?.depthTexture?.dispose(); sceneTarget?.dispose(); aoTarget?.dispose(); gtao?.dispose(); aoTemporal?.dispose(); output?.dispose();
       smaa?.dispose(); smaaTarget?.dispose();

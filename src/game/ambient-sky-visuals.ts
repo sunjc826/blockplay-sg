@@ -438,7 +438,7 @@ export function createAmbientSky(scene: THREE.Scene, options: { seed: number; ri
     ships.forEach((ship, i) => { if (!usedShips.has(i)) ship.visible = false; });
     searchlights(frame, dt, aim);
 
-    birds.populate(frame.listener, frame.bounds, options.birdSurface);
+    birds.populate(frame.listener, frame.bounds, options.birdSurface, 1);
     birds.step(dt); drawBirds();
 
     for (let i = emitters.length - 1; i >= 0; i--) {

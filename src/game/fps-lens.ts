@@ -439,6 +439,25 @@ export function createLensEffects(renderer: THREE.WebGLRenderer) {
     /** Spray off water struck close by; `from` is where across the screen (0–1) it was struck. */
     splash(strength:number,aspect:number,reduced=false,from=.5) { rain.splash(strength,aspect,reduced,from); },
     clear() { rain.clear(); },
+    /** Takes hold of the programs without drawing: enough where another game on this renderer has drawn with them. */
+    compile() {
+      for (const material of [visibility, air, refraction, film]) { quad.material = material; renderer.compile(quadScene, quadCamera); }
+      renderer.compile(dropScene, quadCamera);
+    },
+    /** Draws every effect once, on one pixel, while loading: the first look towards the sun otherwise waits for its shaders. The caller repaints. */
+    warm() {
+      const previous = renderer.getRenderTarget(), autoClear = renderer.autoClear, drops = dropGeometry.instanceCount;
+      renderer.autoClear = false;
+      try {
+        renderer.setRenderTarget(visible); quad.material = visibility; renderer.render(quadScene, quadCamera);
+        renderer.setRenderTarget(null); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+        for (const material of [air, refraction, film]) { quad.material = material; renderer.render(quadScene, quadCamera); }
+        dropGeometry.instanceCount = 1; renderer.render(dropScene, quadCamera);
+      } finally {
+        dropGeometry.instanceCount = drops; renderer.setScissorTest(false);
+        renderer.autoClear = autoClear; renderer.setRenderTarget(previous);
+      }
+    },
     present(f: LensFrame) {
       const camera = f.camera;
       renderer.getDrawingBufferSize(size);

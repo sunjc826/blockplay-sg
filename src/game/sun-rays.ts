@@ -168,6 +168,11 @@ export function createSunRays(renderer: THREE.WebGLRenderer, camera: THREE.Persp
         quad.material = blendMaterial; renderer.setRenderTarget(null); quad.render(renderer);
       } finally { renderer.autoClear = auto; }
     },
+    /** Takes hold of the programs without drawing. */
+    compile() {
+      const shape = new THREE.BufferGeometry();
+      for (const material of [maskMaterial, coverMaterial, scatterMaterial, blendMaterial]) renderer.compile(new THREE.Mesh(shape, material), camera);
+    },
     dispose() { mask.dispose(); rays.dispose(); cover.dispose(); coverMaterial.dispose(); maskMaterial.dispose(); scatterMaterial.dispose(); blendMaterial.dispose(); silhouette.dispose(); quad.dispose(); },
   };
 }

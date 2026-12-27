@@ -23386,3 +23386,21 @@ a crown shows through the gaps there as it does to the eye.
 - The lens needs `viewScale` (world picture over weapon camera). `createScopeRenderer().render` sets it; a fixture that skips that
   must set it itself, as `holo-reticle.html` does.
 - `fps-optics-smoke` and `fps-accessories-smoke` are stale: they look for a "Marina FPS" menu button that is gone.
+
+## 2026-12-27: Fewer hitches in training
+
+- The owner asked for training to be smooth and for bots to be left for later. Most hitches came from the next district being built
+  ahead (`expedition-standby.ts`), which only happens with a mouse and 8 GB of memory: a test that emulates touch never sees them.
+- Shadow programs are compiled with the rest, three's first-use checks are asked in batches after a wait, and programs go to the
+  driver a few at a time. Lens flare, sun rays, the aiming blur and water ripples are drawn once while loading. Badges are laid on a
+  soldier's cloth about six times faster, with the same result. Rays look through a tree of triangles (`shape-raycast.ts`), which
+  helps the bots' sight too. The build ahead now holds back during the way down from the start screen as it does in play.
+- Measured before and after on this Mac VM only, while other sessions used it too. The quieter of two runs each of Bishan, Marina Bay
+  and Sentosa: shader waits in play 40-53 to
+  0-2, frames over 50 ms 34, 66, 36 to 17, 37, 29, time lost past 33 ms down by a third to two thirds. The median frame is no better.
+  The next district is ready 8 to 23 seconds later. The owner's Windows PC has not been measured.
+- Left: Sentosa still has a freeze of about 0.3 s on entering the range, and a few frames of 0.1 to 0.3 s while looking round remain.
+  Pausing while the next district is being built still lets it rush, and can hold the menu for over half a second.
+- When measuring with a faked mouse, click "Enter range" and do not tap it. After a tap the first click pauses the game ("Mouse
+  detected"), and everything after that is measured on the pause screen.
+- Trees with fewer triangles far off (LODs) were tried first and gained nothing that could be measured, so they were not kept.

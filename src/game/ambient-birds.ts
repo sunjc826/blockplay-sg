@@ -38,8 +38,10 @@ export function createBirds(seed: number) {
 
   return {
     /** Discover fixed world cells while exploring, independently of aim and fire.
-     * Cells are visited once, so an emptied roost stays empty until reset. */
-    populate(listener: AmbientPoint, bounds: AmbientView['bounds'], surface: Surface) {
+     * Cells are visited once, so an emptied roost stays empty until reset.
+     * `most` is how many cells may be looked at in this call: each takes a dozen
+     * rays through the district, and walking into a new row of cells brings several. */
+    populate(listener: AmbientPoint, bounds: AmbientView['bounds'], surface: Surface, most = Infinity) {
       for (let i = flocks.length - 1; i >= 0; i--) {
         const f = flocks[i];
         if (f.resting && Math.hypot(f.home.x - listener.x, f.home.z - listener.z) > BIRDS.range + BIRDS.spacing) flocks.splice(i, 1);
@@ -57,6 +59,7 @@ export function createBirds(seed: number) {
       }
       cells.sort((a, b) => a.distance - b.distance);
       for (const cell of cells) {
+        if (most-- <= 0) break;
         visited.add(cell.key);
         if (count() + BIRDS.flock[0] > BIRDS.max) continue;
         const y = surface(cell.x, cell.z);

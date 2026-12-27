@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { compileSettled, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
+import { asShadowScene, compileSettled, shadowCompileSet, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
 
 it.each([false, true])('submits dormant renderables and restores state, including on error: %s', fail => {
   const root = new THREE.Group(); root.visible = false;
@@ -63,4 +63,35 @@ it.each([false, true])('draws with every shadow caster unculled and restores cul
   if (fail) expect(() => withShadowCastersUnculled(scene, draw)).toThrow('lost context'); else withShadowCastersUnculled(scene, draw);
   expect(draw).toHaveBeenCalledOnce();
   expect([caster.frustumCulled, plain.frustumCulled, already.frustumCulled]).toEqual([true, true, false]);
+});
+
+describe('the shadow pass, compiled ahead', () => {
+  const box = new THREE.BoxGeometry(), caster = (material: THREE.Material, make: (g: THREE.BufferGeometry, m: THREE.Material) => THREE.Mesh = (g, m) => new THREE.Mesh(g, m)) => { const mesh = make(box, material); mesh.castShadow = true; return mesh; };
+  const worn = (root: THREE.Object3D) => {
+    const compiled = shadowCompileSet(root), seen: { object: THREE.Mesh; side: number; map: unknown; type: string }[] = [];
+    compiled.set.traverse(object => { const m = (object as THREE.Mesh).material as THREE.MeshDepthMaterial; seen.push({ object: object as THREE.Mesh, side: m.side, map: m.map, type: m.type }); });
+    return { compiled, seen };
+  };
+  it('takes one caster of each kind, in the material three draws its shadow with', () => {
+    const root = new THREE.Group(), map = new THREE.Texture();
+    root.add(caster(new THREE.MeshStandardMaterial()), caster(new THREE.MeshStandardMaterial({ color: 'red' })), caster(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })),
+      caster(new THREE.MeshStandardMaterial({ map })), caster(new THREE.MeshStandardMaterial(), (g, m) => new THREE.InstancedMesh(g, m, 2)), new THREE.Mesh(box, new THREE.MeshStandardMaterial({ side: THREE.BackSide })));
+    const { compiled, seen } = worn(root);
+    // The red one is the first one's kind, and the last casts nothing.
+    expect(compiled.casters.length).toBe(4); expect(seen.every(s => s.type === 'MeshDepthMaterial')).toBe(true);
+    expect(seen.map(s => s.side)).toEqual([THREE.BackSide, THREE.DoubleSide, THREE.BackSide, THREE.BackSide]);
+    expect(seen.map(s => s.map)).toEqual([null, null, map, null]);
+    expect((seen[3].object as THREE.InstancedMesh).isInstancedMesh).toBe(true);
+  });
+  it('uses a caster its own depth material where it has one, and leaves the caster as it was', () => {
+    const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), mesh = caster(material), own = new THREE.MeshDepthMaterial(); mesh.customDepthMaterial = own;
+    const compiled = shadowCompileSet(mesh); let used: unknown; compiled.set.traverse(object => { used = (object as THREE.Mesh).material; });
+    expect(used).toBe(own); expect(own.side).toBe(THREE.DoubleSide); expect(mesh.material).toBe(material);
+    const disposed = vi.fn(); own.addEventListener('dispose', disposed); compiled.dispose(); expect(disposed).not.toHaveBeenCalled();
+  });
+  it('shows the shadow pass a scene without fog or reflections, and leaves the scene its own', () => {
+    const scene = new THREE.Scene(), fog = new THREE.Fog('white'); scene.fog = fog; scene.environment = new THREE.Texture();
+    const shown = asShadowScene(scene);
+    expect(shown.isScene).toBe(true); expect(shown.fog).toBeNull(); expect(shown.environment).toBeNull(); expect(shown.children).toBe(scene.children); expect(scene.fog).toBe(fog);
+  });
 });

@@ -178,7 +178,8 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
           return;
         }
         const { x, z, phase } = hudNow.current;
-        standby.current?.frame(entry.region, { x, z }, phase === 'playing', phase !== 'loading');
+        // The way down from the start screen is watched as closely as play: only a still screen is worked behind without a care.
+        standby.current?.frame(entry.region, { x, z }, phase === 'playing' || phase === 'deploying', phase !== 'loading');
       },
       loadout: loadoutRef.current, onLoadout: setLiveEquipment, combat, passiveBots: passiveBots && !arenaOptions, arena: arenaOptions, onSimulationLost: () => { restartNotice.current = 'Background simulation stopped, so the match has started again without it.'; setEpoch(n => n + 1); }, onComplete: result => { if (!cheatsWithholdRewards()) rewardCallback.current(result); }, onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current(id, bounty); }, onConsume: id => consumeCallback.current(id), onFullscreen: () => { void fullscreenAction.current(); }, encik: () => speaking.current });
     const crossed = scene.checkpoint?.continuation && scene.spawn ? standby.current?.take(scene.region) : null;

@@ -79,6 +79,15 @@ export function createFrameBlur(renderer: THREE.WebGLRenderer) {
   }
   return {
     warm: () => compileSettled(renderer, scene, camera),
+    /** Takes hold of the program without drawing. */
+    compile() { renderer.compile(scene, camera); },
+    /** Draws it once, on one pixel, while loading. A compiled shader is only checked, and the driver only makes its pipeline, on first use. The caller repaints. */
+    use() {
+      const previous = renderer.getRenderTarget(), autoClear = renderer.autoClear;
+      renderer.setRenderTarget(null); renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+      try { renderer.render(scene, camera); }
+      finally { renderer.setScissorTest(false); renderer.autoClear = autoClear; renderer.setRenderTarget(previous); }
+    },
     presentDeployment(amount: number) {
       const strength = Number.isFinite(amount) ? THREE.MathUtils.clamp(amount, 0, .085) : 0;
       if (strength < .0005) { release(); return false; }
