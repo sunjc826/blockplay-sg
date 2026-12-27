@@ -5,7 +5,7 @@ import type { SfxBank, SfxGroup } from './sfx-bank';
 import type { VehicleKind } from './vehicle-rules';
 
 export const LOOP_PAD = worldManifest.loopPadSeconds;
-export type WorldLoop = 'vehicle' | 'transport' | 'rain' | 'wind' | 'bed' | 'merlion' | 'lift' | 'chute';
+export type WorldLoop = 'vehicle' | 'transport' | 'rain' | 'wind' | 'bed' | 'merlion' | 'lift' | 'chute' | 'hydrant';
 export interface LoopTarget { group: SfxGroup; level: number; rate?: number; pan?: number }
 const VEHICLE_LOOP: Partial<Record<VehicleKind, SfxGroup>> = { car: 'world-car-loop', helicopter: 'world-heli-loop' };
 
@@ -22,6 +22,8 @@ export interface WorldSoundState {
   merlionFiring: boolean; inMovingLift: boolean; parachuting: boolean;
   /** The nearest working transport you are not in: how far, what kind and how hard it is working. */
   transport: { mode: 'land' | 'air' | 'sea'; gain: number; effort: number } | null;
+  /** The nearest broken hydrant still running: how near, from 0 to 1, and where between the ears. */
+  hydrant?: { near: number; pan: number } | null;
 }
 /**
  * Everything continuous, by rule: none of it while paused or dead, and a deafened player only gets a trace of it.
@@ -43,6 +45,7 @@ export function worldLoopTargets(state: WorldSoundState): Partial<Record<WorldLo
   if (state.wind > .1 && !state.underground) targets.wind = { group: 'world-wind-loop', level: Math.min(1, state.wind / 3) * (enclosed || state.sheltered ? .2 : .6) * ears };
   targets.bed = { group: state.coastal && !state.underground ? 'world-coast-loop' : 'world-city-loop', level: (state.underground ? .1 : enclosed ? .2 : .45) * ears };
   if (state.merlionFiring) targets.merlion = { group: 'world-merlion-jet', level: .85 * ears };
+  if (state.hydrant) targets.hydrant = { group: 'world-merlion-jet', level: state.hydrant.near ** 2 * .75 * ears, rate: 1.25, pan: state.hydrant.pan };
   if (state.inMovingLift) targets.lift = { group: 'world-lift-motor', level: .8 * ears };
   if (state.parachuting) targets.chute = { group: 'world-chute-wind', level: .85 * ears };
   return targets;

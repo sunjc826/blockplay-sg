@@ -7,6 +7,7 @@ import { RAIL_ROUTES } from './rail-routes';
 import { addRailTerminals } from './rail-stations';
 import { onQueenstownDeck } from './queenstown-housing-layout';
 import * as THREE from 'three';
+import { parkCar } from './parked-cars';
 import { buildQueenstownTerrain, QUEENSTOWN_TERRACES, QUEENSTOWN_TERRAIN_X, QUEENSTOWN_TERRAIN_Z } from './queenstown-terrain';
 import { accelerateMeshRaycast } from './mesh-raycast';
 import { addQueenstownVoidDeckFurniture } from './queenstown-void-deck-furniture';
@@ -740,18 +741,10 @@ export function* buildQueenstownSteps() {
   for (let x = -105; x <= -46; x += 6) box(x, 0.16, 97, 0.12, 0.02, 9, white);
   for (const z of [106, 106.4]) box(-75, 0.16, z, 70, 0.02, 0.13, orange);
   // Parked vehicles stay wholly within marked bays, outside the estate loop.
-  for (const [x,paint] of [[-99,teal],[-81,white],[-57,blue]] as const) {
-    box(x,0.65,97,2.2,0.9,4.6,paint,scene,true); box(x,1.28,97,1.9,0.75,2.5,glass); box(x,1.68,97,2,0.12,2.6,paint);
-    for (const dx of [-1.1,1.1]) for (const dz of [-1.4,1.4]) box(x+dx,0.38,97+dz,0.25,0.6,0.65,dark);
-    solid(x,97,2.4,4.6);
-  }
+  for (const x of [-99,-81,-57]) { parkCar(scene,x,97,'z',.14); solid(x,97,2.4,4.6); }
   // Cars parked on Strathmore car park's ground floor, nose in, in two staggered rows: they break the long view under
   // the decks, and keep clear of the Strathmore arena's ring in the middle of the floor (district-team-arenas.ts).
-  for (const [x,z,paint] of [[64,104,white],[70,104,teal],[90,104,blue],[96,104,white],[60,124,blue],[74,124,white],[86,124,teal],[100,124,blue]] as const) {
-    box(x,0.65,z,2.2,0.9,4.6,paint,scene,true); box(x,1.28,z,1.9,0.75,2.5,glass); box(x,1.68,z,2,0.12,2.6,paint);
-    for (const dx of [-1.1,1.1]) for (const dz of [-1.4,1.4]) box(x+dx,0.38,z+dz,0.25,0.6,0.65,dark);
-    solid(x,z,2.4,4.6,1.74);
-  }
+  for (const [x,z] of [[64,104],[70,104],[90,104],[96,104],[60,124],[74,124],[86,124],[100,124]] as const) { parkCar(scene,x,z,'z'); solid(x,z,2.4,4.6,1.74); }
   for (const [x,z] of [[-115,90],[114,55],[-40,-16],[52,-90]]) { box(x,0.6,z,0.7,1.2,0.7,teal); box(x,1.22,z,0.8,0.1,0.8,dark); solid(x,z,0.8,0.8); }
   sign('TANGLIN HALT ROAD', -53, 3.2, 101, 34, 2);
   // The verges' rain trees, one in two of the places the street ground offers, and the crossings' bollards: each stops

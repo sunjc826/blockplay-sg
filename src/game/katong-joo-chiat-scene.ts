@@ -2,6 +2,7 @@ import { takeAllSteps } from './district-standby';
 import { clearOfPassages } from './passages';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { parkCar } from './parked-cars';
 import { KATONG_JOO_CHIAT_STAMPS } from '../data/region-stamps';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
@@ -329,7 +330,7 @@ export function* buildKatongJooChiatSteps() {
     {
       const r = KATONG_CAR_PARK;
       flat([[r.minX + 2, r.minZ + 2], [r.maxX - 2, r.minZ + 2], [r.maxX - 2, r.maxZ - 2], [r.minX + 2, r.maxZ - 2]], tarmac, .014);
-      [-16, -8, 8, 16].forEach((dz, n) => { parked(r.minX + 6, 3 + dz, true, n); parked(r.maxX - 6, 3 + dz + 2, true, n + 3); });
+      [-16, -8, 8, 16].forEach(dz => { parked(r.minX + 6, 3 + dz, true); parked(r.maxX - 6, 3 + dz + 2, true); });
       box(r.minX + 5, 1.4, r.maxZ - 5, 6, 2.8, 5, concrete, scene, true); solid(r.minX + 5, r.maxZ - 5, 6, 5); box(r.minX + 5, 2.95, r.maxZ - 5, 6.6, .2, 5.6, zinc);
       // A delivery lorry stands in the aisle at the north end and a van at the south, so the aisle is not one view.
       lorry((r.minX + r.maxX) / 2, r.minZ + 7.5, 0, 3); lorry((r.minX + r.maxX) / 2 + .6, r.maxZ - 9, Math.PI, 1, 4.6);
@@ -514,9 +515,8 @@ export function* buildKatongJooChiatSteps() {
     f.b(.9, y + 1.75, 0, length - 2, 2.7, 2.4, canvas[n % 5], true); f.b(-length / 2 + .9, y + 1.3, 0, 1.8, 2, 2.2, white, true); f.b(-length / 2 + .5, y + 1.75, 0, .9, .8, 2, glass); f.s(0, 0, length, 2.4);
   }
   /** A parked car: a body and a cabin, as tall as a crouching player. */
-  function parked(x: number, z: number, turned: boolean, n: number) {
-    const w = turned ? 4.2 : 1.8, d = turned ? 1.8 : 4.2, paint = [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6], y = roadY(x, z);
-    box(x, y + .75, z, w, 1, d, paint, scene, true); box(x, y + 1.5, z, turned ? 2.3 : 1.6, .6, turned ? 1.6 : 2.3, glass); low(x, z, w, d, 1.8);
+  function parked(x: number, z: number, turned: boolean) {
+    parkCar(scene, x, z, turned ? 'x' : 'z', roadY(x, z)); low(x, z, turned ? 4.5 : 1.8, turned ? 1.8 : 4.5, 1.5);
   }
 
   landmarks();
@@ -689,13 +689,12 @@ export function* buildKatongJooChiatSteps() {
       const nearLine = (lines: readonly (readonly PlanPoint[])[], x: number, z: number, d: number) => lines.some(line => line.some(q => Math.hypot(q[0] - x, q[1] - z) < d));
       // The zebras' approaches too, and the road out to Changi, which draws in towards the border.
       const keepOut: readonly (readonly [number, number, number])[] = [...KATONG_KERBED.crossings.map(c => [c.x, c.z, 18] as const), [-38, -53, 16], [-2, -56.8, 34], [-54, 122, 16], [-7, 119, 12], [-129, 128, 12], [-189, 2, 40], [-30, 105.4, 10], [80, 109.4, 10], [-225.6, 116.2, 10], [-84, 103, 13], [4, 115, 14], [-52, 146, 10]];
-      let n = 0;
       for (const [id, step, off] of [['joo-chiat', 38, 2.95], ['east-coast', 46, 4.9], ['dunman', 52, 3.4], ['still', 56, 3.9]] as const) {
         const cross = others(id);
         stationsOf(id, step).forEach((p, i) => {
           if (!i || Math.abs(p.x) > 250 || id === 'east-coast' && p.x > 215 || Math.abs(p.z) > 198 || nearLine(cross, p.x, p.z, 15) || keepOut.some(([x, z, d]) => Math.hypot(p.x - x, p.z - z) < d)) return;
-          const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)), side = i % 2 ? 1 : -1, y = roadY(...f.at(0, side * off)); n++;
-          f.b(0, y + .75, side * off, 4.2, 1, 1.8, [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6], true); f.b(-.2, y + 1.5, side * off, 2.3, .6, 1.6, glass); f.s(0, side * off, 4.2, 1.8, 1.8);
+          const f = frame(p.x, p.z, Math.atan2(-p.dz, p.dx)), side = i % 2 ? 1 : -1, [x, z] = f.at(0, side * off);
+          parkCar(scene, x, z, Math.atan2(p.dx, p.dz), roadY(x, z)); f.s(0, side * off, 4.5, 1.8, 1.5);
         });
       }
     }
@@ -737,7 +736,7 @@ export function* buildKatongJooChiatSteps() {
       cylinder(232, .4, 146, 2.2, .8, stone); solid(232, 146, 4.4, 4.4); kit.obstacles[kit.obstacles.length - 1].maxY = 1; cylinder(232, 1.1, 146, .3, 1.4, stone); blob(232, 1.9, 146, .7, .3, .7, teal);
     }
     // The bungalows: a car on each drive.
-    KATONG_BUNGALOW_HOUSES.forEach(([x, z], n) => parked(x - 19.6, z + 5.6, false, n + 1));
+    KATONG_BUNGALOW_HOUSES.forEach(([x, z]) => parked(x - 19.6, z + 5.6, false));
     // The church: a statue on the lawn. The field: a low fence on the Still Road side with two gates.
     { box(155, .6, 153.6, 1.4, 1.2, 1.4, stone); low(155, 153.6, 1.4, 1.4, 1.6); box(155, 2, 153.6, .6, 1.6, .5, white); blob(155, 3, 153.6, .3, .3, .3, white); }
     { const f = KATONG_FIELD; for (const [a, b] of [[f.minZ + 1, f.minZ + 20], [f.minZ + 25, f.maxZ - 22], [f.maxZ - 17, f.maxZ - 1]] as const) { box(f.minX + .4, .8, (a + b) / 2, .12, .1, b - a, steel); box(f.minX + .4, .4, (a + b) / 2, .12, .1, b - a, steel); for (let z = a; z <= b; z += (b - a) / Math.round((b - a) / 3)) box(f.minX + .4, .45, z, .12, .9, .12, steel); low(f.minX + .4, (a + b) / 2, .2, b - a, .9); } }

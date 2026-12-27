@@ -1,6 +1,7 @@
 import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { parkCar } from './parked-cars';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TOA_PAYOH_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
@@ -144,9 +145,9 @@ export function* buildToaPayohSteps() {
   const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
   yield;
   /** A parked car: `along` is the axis it points down. */
-  const parked = (x: number, z: number, along: 'x' | 'z', paint: THREE.Material) => {
+  const parked = (x: number, z: number, along: 'x' | 'z') => {
     const [w, d] = along === 'x' ? [4.4, 1.8] : [1.8, 4.4];
-    box(x, .75, z, w, 1, d, paint, scene, true); box(x, 1.5, z, along === 'x' ? 2.4 : 1.6, .6, along === 'x' ? 1.6 : 2.4, dark); low(x, z, w, d, 1.5);
+    parkCar(scene, x, z, along); low(x, z, w, d, 1.5);
   };
   yield;
   /** A bus standing in its bay. */
@@ -611,7 +612,7 @@ export function* buildToaPayohSteps() {
     for (const [x, z] of [[213.5, -136], [213, -188]] as const) { cylinder(x, .4, z, 1, .8, white); low(x, z, 2, 2, .8); cylinder(x, 1.5, z, .06, 3, steel); kit.freeform(() => { const shadeCloth = new THREE.Mesh(umbrella, rust); shadeCloth.position.set(x, 3.1, z); scene.add(shadeCloth); }); }
     for (const [x, z] of [[142, -150], [142, -176]] as const) planter(x, z, 1.6, 8);
     const lot = TOA_PAYOH_MARKET_CAR_PARK;
-    for (const [i, x] of [162, 170, 190, 206].entries()) parked(x, lot.minZ + 3.4, 'z', bands[i % bands.length]);
+    for (const x of [162, 170, 190, 206]) parked(x, lot.minZ + 3.4, 'z');
     // A delivery lorry stands along the kerb: a cab and a box body.
     box(194, 1.9, lot.maxZ - 3.4, 6, 2.8, 2.4, white, scene, true); box(198.1, 1.3, lot.maxZ - 3.4, 2, 2, 2.3, bands[3], scene, true); box(195.2, .45, lot.maxZ - 3.4, 8, .5, 2.2, dark); solid(195.2, lot.maxZ - 3.4, 8.4, 2.4);
     for (let x = lot.minX + 4; x < lot.maxX; x += 4) box(x, .04, lot.minZ + 3.2, .12, .02, 5, white);

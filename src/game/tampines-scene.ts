@@ -3,6 +3,7 @@ import { clearOfPassages } from './passages';
 import { leafShape } from './tree-wind';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { parkCar } from './parked-cars';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TAMPINES_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
@@ -117,9 +118,9 @@ export function* buildTampinesSteps() {
   /** A small building you cannot enter: a kiosk, a bin centre, a ticket office. */
   const hut = (x: number, z: number, w: number, d: number, h: number, wall: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wall, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
   /** A parked car: `yaw` 0 points it along x. */
-  const parked = (x: number, z: number, along: 'x' | 'z', paint: THREE.Material) => {
+  const parked = (x: number, z: number, along: 'x' | 'z') => {
     const [w, d] = along === 'x' ? [4.4, 1.8] : [1.8, 4.4];
-    box(x, .75, z, w, 1, d, paint, scene, true); box(x, 1.5, z, along === 'x' ? 2.4 : 1.6, .6, along === 'x' ? 1.6 : 2.4, dark); low(x, z, w, d, 1.5);
+    parkCar(scene, x, z, along); low(x, z, w, d, 1.5);
   };
   /** A bus standing in its bay, nose to the north or lying east to west. */
   const busGreen = mat('#78b043');
@@ -421,7 +422,7 @@ export function* buildTampinesSteps() {
   }
   {
     const lot = TAMPINES_CAR_PARK_LOT;
-    for (const [i, x] of [-102, -94, -70].entries()) parked(x, lot.minZ + 3.2, 'z', panels[i % panels.length]);
+    for (const x of [-102, -94, -70]) parked(x, lot.minZ + 3.2, 'z');
     // A delivery lorry stands along the kerb, backed up towards the market: a cab and a box body.
     box(-60, 1.9, lot.minZ + 3.4, 6, 2.8, 2.4, white, scene, true); box(-55.9, 1.3, lot.minZ + 3.4, 2, 2, 2.3, panels[3], scene, true); box(-58.8, .45, lot.minZ + 3.4, 8, .5, 2.2, dark); solid(-58.8, lot.minZ + 3.4, 8.4, 2.4);
     for (const [x, z, n] of [[-91, -8.6, 2], [-70, -8.6, 1], [-110, -47, 1], [-50.6, -33, 2]] as const) for (let i = 0; i < n; i++) { box(x + i * 1.3, .6, z, 1.2, 1.2, 1.2, i ? safety : wood); low(x + i * 1.3, z, 1.2, 1.2, 1.2); }
@@ -570,7 +571,7 @@ export function* buildTampinesSteps() {
     box(r.minX + 2.5, 8, r.maxZ + 2.5, 5, 16, 5, panels[3], scene, true); solid(r.minX + 2.5, r.maxZ + 2.5, 5, 5);
     box(cx, 13.2, cz, w - 6, .4, d - 6, lawn);
     for (const z of [cz - 10, cz + 10]) { box(cx, 15.6, z, 14, .2, 5, wood); for (const dx of [-6.5, 6.5]) box(cx + dx, 14.4, z, .25, 2.4, .25, wood); }
-    for (const [i, [x, z]] of ([[r.minX + 8, r.minZ + 9], [r.minX + 8, r.minZ + 21], [r.maxX - 8, r.minZ + 15], [r.maxX - 8, r.maxZ - 9]] as const).entries()) parked(x, z, 'x', panels[(i + 1) % panels.length]);
+    for (const [x, z] of ([[r.minX + 8, r.minZ + 9], [r.minX + 8, r.minZ + 21], [r.maxX - 8, r.minZ + 15], [r.maxX - 8, r.maxZ - 9]] as const)) parked(x, z, 'x');
     sign('MULTI-STOREY CAR PARK', r.maxX + .3, 11.2, cz, 26, 1.8, '#526457').rotation.y = Math.PI / 2;
   }
 

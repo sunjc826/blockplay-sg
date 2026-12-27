@@ -260,9 +260,8 @@ function* fixtureSteps(plan: StreetFixturePlan, ground: (x: number, z: number) =
   }
   for (const h of plan.hydrants) {
     yield 'fixture';
-    const { y, part } = standing(h.x, h.z, 1, 0);
-    part(cylinder(.17, .08, 10), 'iron', 0, .04, 0); part(cylinder(.11, .56, 10), 'red', 0, .34, 0); part(new THREE.SphereGeometry(.12, 10, 6), 'red', 0, .62, 0); part(cylinder(.06, .4), 'red', 0, .46, 0, 0, 0, Math.PI / 2);
-    post(h.x, h.z, y, .18, .74);
+    // Only its footing: the hydrant itself is a live prop (district-live-props), since a round breaks it.
+    h.y = ground(h.x, h.z); obstacles.push({ minX: h.x - .18, maxX: h.x + .18, minZ: h.z - .18, maxZ: h.z + .18, minY: h.y, maxY: h.y + .95 });
   }
   for (const points of plan.railings) {
     for (let i = 0; i < points.length; i++) {

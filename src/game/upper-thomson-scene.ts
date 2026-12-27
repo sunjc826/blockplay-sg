@@ -2,6 +2,7 @@ import { faceUp } from './face-up';
 import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { isCarSized, parkCar } from './parked-cars';
 import { clearOfPassages } from './passages';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { UPPER_THOMSON_STAMPS } from '../data/region-stamps.ts';
@@ -186,7 +187,7 @@ export function* buildUpperThomsonSteps() {
   /** A round table with its stools, as outside a coffee shop or in a hawker centre: waist high. */
   const table = (x: number, z: number, top: THREE.Material = stone) => { cylinder(x, .4, z, .8, .8, top); low(x, z, 1.7, 1.7, .8); };
   /** A vehicle standing still: a car, a van, a lorry. */
-  const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
+  const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z'); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z. */
   const pitched = (r: Rect, eaves: number, rise: number, ridge: 'x' | 'z', roofMat: THREE.Material, over = 1.5) => {
     const c = centre(r), half = (ridge === 'x' ? c.d : c.w) / 2 + over, slope = Math.atan2(rise, half), run = Math.hypot(half, rise);

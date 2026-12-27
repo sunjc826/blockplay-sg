@@ -5,7 +5,7 @@ import { validArenaSnapshot } from './arena-runtime';
 import { grenadeSmokeBetween } from './grenade-system';
 import { shootAndLand } from './arena-test-shots';
 import { stepPastBodies } from './body-blocking';
-import { createLiveProps, cylinderDistance, drumLevel, livePropBody, LIVE_PROP, LIVE_PROPS, validLiveProps, type LivePropKind, type LivePropSite } from './live-props';
+import { canPoint, createLiveProps, cylinderDistance, waterPush, drumLevel, livePropBody, LIVE_PROP, LIVE_PROPS, validLiveProps, type LivePropKind, type LivePropSite } from './live-props';
 
 const area = TDM_AREAS[0], bounds = area.bounds, cx = 50, cz = -50;
 const site = (kind: LivePropKind, x: number, z: number): LivePropSite => ({ kind, x, y: 0, z, yaw: 0 });
@@ -69,6 +69,44 @@ describe('street props, on their own', () => {
     expect(stepPastBodies({ x: 0, y: 1.75 + 1, z: 1 }, 0, -1, [body]).dz).toBe(-1);
   });
 });
+describe('the hydrant, the parked car and the drinks machine', () => {
+  const ray = { x: 0, y: 0, z: -1 }, eyes = (x: number, z: number) => ({ x, y: 1.75, z });
+  const make = (kind: LivePropKind, over: Partial<Parameters<typeof createLiveProps>[1]> = {}) => { const bursts: string[] = [], sites = [site(kind, 0, 0)]; return { bursts, sites, p: createLiveProps(sites, { burst: id => { bursts.push(id); }, slide: (_f, _h, far) => far, clear: () => true, near: () => false, ...over }) }; };
+  it('a hydrant loses the outlet that was shot and its water carries people away from it, until it runs down', () => {
+    const { p, sites, bursts } = make('hydrant'); p.hit(0, { x: .15, y: .7, z: 0 }, ray, 'you', 1);
+    expect(bursts).toEqual(['grenade-prop-water']); expect(p.states.get(0)!.heading).toBeCloseTo(Math.PI / 2);
+    const close = p.push(eyes(.5, 0), 2)!, far = p.push(eyes(3, 0), 2)!; expect(close.x).toBeGreaterThan(far.x); expect(far.x).toBeGreaterThan(1); expect(close.z).toBeCloseTo(0);
+    for (const at of [eyes(-1, 0), eyes(1, 1.2), eyes(4, 0)]) expect(p.push(at, 2)).toBeUndefined();
+    expect(p.wet(eyes(1, 0), 2)).toBe(true); expect(waterPush(sites, p.states, 1 + LIVE_PROP.flow, eyes(1, 0))).toBeUndefined();
+    p.step(1 + LIVE_PROP.flow); expect(p.states.get(0)!.phase).toBe('gone'); p.hit(0, { x: .15, y: .7, z: 0 }, ray, 'you', 30); expect(bursts).toHaveLength(1);
+  });
+  it('a hydrant with a wall on the side that was shot sends its water the other way', () => {
+    const { p } = make('hydrant', { slide: (_f, heading, far) => Math.sin(heading) > 0 ? .5 : far }); p.hit(0, { x: .15, y: .7, z: 0 }, ray, 'you', 1); expect(Math.sin(p.states.get(0)!.heading!)).toBeCloseTo(-1);
+  });
+  it('a car wails when shot or when something goes off down the street, and can be set off again', () => {
+    const { p } = make('car'); p.blast({ x: 10, y: 1, z: 0 }, 6, 'you', 1); expect(p.alarms(2)).toHaveLength(1); expect(p.states.get(0)!.holes).toBeUndefined();
+    expect(p.drowned(eyes(10, 0), 2)).toBe(true); expect(p.drowned(eyes(30, 0), 2)).toBe(false);
+    p.step(1 + LIVE_PROP.alarm); expect(p.alarms(1 + LIVE_PROP.alarm)).toHaveLength(0); expect(p.states.get(0)!.phase).toBe('leak');
+    p.hit(0, { x: .885, y: .7, z: 0 }, ray, 'you', 30); expect(p.alarms(31)).toHaveLength(1); expect(p.states.get(0)!.holes).toHaveLength(1);
+    // Another round while it sounds does not make it last longer.
+    p.hit(0, { x: .885, y: .7, z: 0 }, ray, 'you', 40); expect(p.states.get(0)!.until).toBe(30 + LIVE_PROP.alarm);
+    const far = make('car').p; far.blast({ x: 20, y: 1, z: 0 }, 6, 'you', 1); expect(far.states.size).toBe(0);
+  });
+  it('stops a round at the bodywork, over the bonnet but not through the cabin, whichever way it is turned', () => {
+    for (const yaw of [0, Math.PI / 2, .7]) {
+      const p = createLiveProps([{ ...site('car', 0, 0), yaw }], { burst: () => {}, slide: () => 0, clear: () => true, near: () => false }), c = Math.cos(yaw), s = Math.sin(yaw), at = (x: number, y: number, z: number) => ({ x: x * c + z * s, y, z: -x * s + z * c }), across = { x: -c, y: 0, z: s };
+      expect(p.meet(at(5, .7, 0), across, 20, 0)!.distance).toBeCloseTo(5 - .885); expect(p.meet(at(5, 1.3, .3), across, 20, 0)!.distance).toBeCloseTo(4.25);
+      expect(p.meet(at(5, 1.2, -1.8), across, 20, 0)).toBeUndefined(); expect(p.meet(at(5, 1.6, .3), across, 20, 0)).toBeUndefined();
+    }
+  });
+  it('a drinks machine lets out two cans a hit and goes dark with the last, and each can is drunk once', () => {
+    const { p, sites } = make('vending'); p.hit(0, { x: 0, y: 1.2, z: .37 }, ray, 'you', 1); p.hit(0, { x: 0, y: 1.2, z: .37 }, ray, 'you', 1.05); expect(p.states.get(0)!.cans).toBe(0b11);
+    p.hit(0, { x: 0, y: 1.2, z: .37 }, ray, 'you', 2); p.hit(0, { x: 0, y: 1.2, z: .37 }, ray, 'you', 3); expect(p.states.get(0)).toMatchObject({ phase: 'gone', cans: 0b111111 });
+    const lying = canPoint(sites[0], 0), can = p.can({ ...lying, y: 1.75 }, LIVE_PROP.grab, 5)!; expect(can.n).toBe(0); p.take(can.i, can.n); expect(p.states.get(0)!.cans).toBe(0b111110);
+    expect(p.can({ ...lying, y: 5 }, LIVE_PROP.grab, 5)).toBeUndefined(); for (let n = 0; n < LIVE_PROP.cans; n++) expect(canPoint(sites[0], n).z).toBeGreaterThan(.5);
+    expect(validLiveProps(p.snapshot(), sites, 5)).toBe(true); expect(validLiveProps([{ i: 0, phase: 'gone', at: 1, cans: 64 }], sites, 5)).toBe(false);
+  });
+});
 describe('street props in a match', () => {
   /** The foe `far` metres past a cylinder that goes off, both shields long down. */
   function goOff(far: number, extra: LivePropSite[] = []) {
@@ -77,6 +115,15 @@ describe('street props in a match', () => {
     const put = (id: string, x: number, z: number) => { const a = find(arena, id); for (let n = 0; n < 400; n++) { const now = find(arena, id), dx = x - now.x, dz = z - now.z, d = Math.hypot(dx, dz); if (d < .02) break; const k = Math.min(1, .5 / d); arena.setInput(id, { x: now.x + dx * k, y: a.y, z: now.z + dz * k, yaw: 0, pitch: 0, weapon: a.weapon, playing: true }); arena.step(.1); } };
     return { ...m, put, far };
   }
+  it('a can heals whoever is hurt and walks over it, and is left lying by anybody who is not', () => {
+    const machine = site('vending', cx + 20, cz), { arena, environment, put } = goOff(3, [machine]), can = canPoint(machine, 0), at = props.bind(null, arena);
+    put('you', cx + 20, cz + 5); shoot(arena, { x: cx + 20, y: 1.2, z: cz + .37 }); put('you', can.x, can.z); for (let i = 0; i < 12; i++) arena.step(.05);
+    expect(find(arena, 'you').health).toBe(100); expect(at()[0].cans).toBe(0b11);
+    put('you', cx, cz + 12); put('foe', cx + 5.5, cz); shoot(arena, { x: cx, y: .3, z: cz }); for (let t = 0; t < 3.3; t += .05) arena.step(.05);
+    const hurt = find(arena, 'foe').health; expect(hurt).toBeLessThan(90); expect(find(arena, 'foe').deaths).toBe(0);
+    put('foe', can.x, can.z + .2); arena.step(.05); expect(at().find(s => s.i === 1)!.cans).toBeLessThan(0b11); expect(find(arena, 'foe').health).toBeGreaterThan(hurt);
+    expect(validArenaSnapshot(arena.snapshot(), environment)).toBe(true);
+  });
   it('publishes what was hit, and the snapshot is accepted only with props this place has', () => {
     const { arena, environment } = match([site('gas', cx, cz)]);
     expect(props(arena)).toEqual([]); shoot(arena, { x: cx, y: .3, z: cz });

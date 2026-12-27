@@ -68,7 +68,7 @@ it('gives every piece a material of its own, not the plain white one a missing c
   const plain: string[] = [];
   world.scene.traverse(o => {
     if (!(o instanceof THREE.Mesh) || o.name === 'street-lamps') return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m instanceof THREE.MeshBasicMaterial && m.color.getHex() === 0xffffff && !m.map) plain.push(`${o.geometry.type} ${o.getWorldPosition(new THREE.Vector3()).toArray().map(v => v.toFixed(1))}`);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m instanceof THREE.MeshBasicMaterial && m.color.getHex() === 0xffffff && !m.map && !m.vertexColors && m.visible) plain.push(`${o.geometry.type} ${o.getWorldPosition(new THREE.Vector3()).toArray().map(v => v.toFixed(1))}`);
   });
   expect(plain).toEqual([]);
 });

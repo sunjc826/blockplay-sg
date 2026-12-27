@@ -1,5 +1,13 @@
 # Blockplay: portable agent handoff
 
+## Hydrants, car alarms and drinks machines (2026-12-28)
+
+Three of the five props the owner approved: `docs/STREET-PROPS.md`, "Live props". The grey boxes that stood for cars in twelve
+districts are cars now, in the same places. Still to build, in this order: the durian stall (hurts about as much as a bad
+fall, never kills), then the roller shutter, which players and bots can both drop and raise, and which bots must learn can
+close a way through. Their shapes are in `scripts/fixtures/live-props-two.html`. No lights to shoot out: that waits for the
+open world's redesign.
+
 ## Changi Airport station, under the ground (2026-12-26)
 
 The owner asked for a real underground station that can be fought in, then a train from it. The station and its arena

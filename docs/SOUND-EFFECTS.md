@@ -216,7 +216,8 @@ state, so all the mixing rules are in one tested function. The batch cost 940 cr
 | Rain, wind | `world-rain-loop`, `world-wind-loop` | Follow the weather; quieter under cover or in a cab |
 | Thunder | `world-thunder` | 1 to 5 s after each lightning flash in a thunderstorm |
 | Ambience | `world-city-loop`, `world-coast-loop` | Coast in `COASTAL_SEA` districts; kept under footstep level on purpose |
-| Merlion, lifts, parachutes | `world-merlion-jet`, `world-lift-motor`, `world-lift-ding`, `world-chute-*` | While each is running |
+| Merlion, lifts, parachutes | `world-merlion-jet`, `world-lift-motor`, `world-lift-ding`, `world-chute-*` | While each is running. A burst hydrant borrows the Merlion's jet, a little higher |
+| Car alarms | none: made in `car-alarm-audio.ts` | For 18 seconds after a parked car is hit |
 | Aim, scope, light and laser, cant, inspect | `world-aim`, `world-scope-click`, `world-switch-click`, `world-inspect` | |
 | Stance, jump, brass | `world-cloth-*`, `world-jump`, `world-brass` | Brass at most every 0.2 s |
 | Combat slide | `world-cloth-*` at each end, plus `createSlideScrape` | The scrape is synthesised, not a recording: filtered noise, brighter on metal than dirt, following the slide's speed |

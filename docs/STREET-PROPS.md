@@ -73,7 +73,7 @@ placement exclusions and ballistic-cover isolation.
 
 Everything above is scenery on one player's screen. Live props (`src/game/live-props.ts`) belong to the match: the host decides
 what happens to them, so everybody sees the same thing and it can hurt. They are gas cylinders, water drums, fire
-extinguishers, and sacks of rice, flour, cement, turmeric and chilli.
+extinguishers, sacks of rice, flour, cement, turmeric and chilli, fire hydrants, parked cars and drinks machines.
 
 - **Gas**: a hole hisses fire for three seconds and then it goes off; a second hit after a moment sets it off at once. A hit
   on the valve sends it skidding. The blast kills up close, hurts further out, sets people alight, does not hurt the
@@ -82,10 +82,18 @@ extinguishers, and sacks of rice, flour, cement, turmeric and chilli.
   ([The gas cylinder](BOT-AI-PLAN.md#the-gas-cylinder)).
 - **Drum**: leaks from each hole down to that hole; enough holes, or a blast, and it goes over and rolls.
 - **Extinguisher, flour, cement, spice**: a cloud that blocks sight for players and bots alike. **Rice** only spills.
+- **Hydrant**: the outlet on the side that was hit breaks off (the other one, if a wall is in the way) and water runs for 22 seconds.
+  It carries whoever stands in it along, bots by the host and each player by their own game, hides what is behind it, and
+  puts out somebody on fire. Every hydrant the street planner stands on a kerb is one; none are placed by hand.
+- **Parked car**: a round, or a blast down the street, sets the alarm off for 18 seconds, and it can be set off again. Bots with
+  nothing better to do may go and look, once for each alarm, and nobody's footsteps are heard close to one. The car itself
+  is cover and is never used up. A scene parks one with `parkCar` (`parked-cars.ts`) and keeps its own footprint for it.
+- **Drinks machine**: three hits, two cans each, then it goes dark. A can gives back 10 health to whoever is hurt and walks over
+  it, and hurt bots go for one nearby. `DRINKS_MACHINES` in `live-prop-sites.ts` says where they stand.
 - They stop rounds and stand in the way. A spent one comes back after 90 seconds, once nobody is within 18 metres.
 
 `live-prop-sites.ts` says where they stand, `live-prop-sites.test.ts` checks each is on the ground, reachable and clear of the
-spawns, and `scripts/fixtures/live-prop-places.html?region=chinatown` pictures every one in its place. Look at that page
+spawns, and `scripts/fixtures/live-prop-places.html?region=chinatown` pictures every one in its place (`&kind=vending` for one kind). Look at that page
 after moving any: the test cannot tell a stall from a parked bus. `scripts/fixtures/live-props.html` shows every state.
 At the range they work with **Passive bots** (Briefing & settings), which has a match host. With the range's dummies there is no
 host and they are scenery, until the range itself moves onto the match host.
@@ -93,6 +101,9 @@ host and they are scenery, until the range itself moves onto the match host.
 What the models rest on: the cylinder follows photographs of Esso cylinders in Singapore, without the brand, its size taken
 from similar ones elsewhere; the drum a product photograph from outside Singapore; the extinguisher a photograph of one on a
 wall in Indonesia; the rice sack a photograph of a Songhe gunny. The flour and cement sacks and the sign are inferred.
+The hydrant follows two photographs of Singapore ones; the drinks machine one close photograph taken in Singapore, its
+lower half a more distant one; the cars are street photographs simplified, of no make. How each looks once it has been hit is
+invented. The car alarms are made in code (`car-alarm-audio.ts`), three kinds.
 The owner finds them small beside the world round them:
 [left for later](LEVEL-DESIGN.md#for-later-sizing-the-world-and-its-props-together).
 

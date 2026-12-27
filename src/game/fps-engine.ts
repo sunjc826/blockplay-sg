@@ -147,7 +147,8 @@ import { hitSurface } from './fps-surfaces';
 import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
 import { bodySolid, stepPastBodies } from './body-blocking';
-import { livePropBody, livePropPoint, meetLiveProp, type LivePropState } from './live-props';
+import { canPoint, LIVE_PROP, livePropBody, livePropPoint, meetLiveProp, waterPush, type LivePropState } from './live-props';
+import { createCarAlarmAudio } from './car-alarm-audio';
 import { dragLook, resolveMovement, stickKeys, type StickVector } from './touch-controls';
 import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
 import { fireStrength } from './haptics';
@@ -1698,7 +1699,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const earRing = createEarRing(() => audio, () => hud.muted);
   const slideScrape = createSlideScrape(() => audio, () => hud.muted);
   let slideSurface: ReturnType<typeof surfaceUnder> | null = null;
-  const worldLoops = createWorldLoops(() => audio, sfx);
+  const worldLoops = createWorldLoops(() => audio, sfx), carAlarms = createCarAlarmAudio(() => audio);
   function stopVoice() { encikAudio.stop(); }
   /** Says a match announcement now if the channel allows; false means try again shortly. */
   function matchCall(event: MatchCallEvent, now = performance.now() / 1000) {
@@ -4567,15 +4568,37 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const { key, ambient, lighting } = atmosphere.light;
     return Math.min(1, Math.max(.02, ambient / .58 * paleness(lighting.skyFill) * .6 + key / 1.12 * paleness(lighting.keyColor) * .5) + nightLights.lightAt(at) * .4);
   });
+  /** The loudest running hydrant from here. */
+  function hydrantNear() {
+    let near = 0, pan = 0;
+    for (const s of propStates.values()) { const site = propSites[s.i]; if (site?.kind !== 'hydrant' || s.phase !== 'leak') continue; const at = { x: site.x, y: site.y + 1, z: site.z }, close = 1 - camera.position.distanceTo(new THREE.Vector3(at.x, at.y, at.z)) / 32; if (close > near) { near = close; pan = panTo(at); } }
+    return near > 0 ? { near, pan } : null;
+  }
+  /** Every car whose alarm is going, as loud as it is from here. */
+  function hearAlarms(now: number) {
+    const heard = [];
+    for (const s of propStates.values()) { const site = propSites[s.i]; if (site?.kind !== 'car' || now >= (s.until ?? 0)) continue; const at = { x: site.x, y: site.y + 1, z: site.z }; heard.push({ key: `${s.i}/${s.at}`, style: s.i, level: Math.max(0, 1 - camera.position.distanceTo(new THREE.Vector3(at.x, at.y, at.z)) / 75) * (conditions.deafened ? .15 : 1), pan: panTo(at) }); }
+    carAlarms.update(heard, hud.muted || hud.phase !== 'playing');
+  }
   function updateLiveProps(now: number) {
     if (!propSites.length || !world.liveProps) return;
-    propStates = new Map((hud.arena?.props ?? []).map(s => [s.i, s]));
-    world.liveProps.update(propSites, propStates, now);
+    const before = propStates; propStates = new Map((hud.arena?.props ?? []).map(s => [s.i, s]));
+    world.liveProps.update(propSites, propStates, now); hearAlarms(now);
     for (const s of propStates.values()) {
-      const site = propSites[s.i], key = `${s.i}/${s.phase}/${s.at}`; if (site && s.phase === 'gone') damage.live(site.kind, s.i, s.at);
+      const site = propSites[s.i], key = `${s.i}/${s.phase}/${s.at}`, broken = site?.kind === 'hydrant' || site?.kind === 'car' || site?.kind === 'vending' ? s.holes?.[0]?.[2] : s.phase === 'gone' ? s.at : undefined;
+      if (site && broken !== undefined) damage.live(site.kind, s.i, broken);
+      // A can that is no longer there has been drunk, by whoever is standing over it.
+      const had = before.get(s.i)?.cans ?? 0, gone = had & ~(s.cans ?? 0);
+      for (let n = 0; gone && n < LIVE_PROP.cans; n++) if (gone & 1 << n) {
+        const can = canPoint(site, n), mine = Math.hypot(can.x - position.x, can.z - position.z) < LIVE_PROP.grab + .4 && Math.abs(can.y - vertical) < 1.3 && hud.arenaSelf?.alive;
+        worldSound('combat-pickup-food', { ...can, y: can.y + 1 }, mine ? 1 : .7, 16); if (mine) hud.message = `Cold drink · +${LIVE_PROP.drink} health`;
+      }
       if (!site || propHeard.has(key)) continue; propHeard.add(key);
       // A cylinder hisses from the first hole; clouds make their own sound as they burst.
       if (site.kind === 'gas' && s.phase === 'leak' && now - s.at < 1) worldSound('combat-smoke-hiss', livePropPoint(site, s, now), 1, 40);
+      const wounds = s.holes?.length ?? 0, fresh = wounds > (before.get(s.i)?.holes?.length ?? 0) && now - s.holes![wounds - 1][2] < 1;
+      if (fresh && (site.kind === 'car' || site.kind === 'vending')) worldSound(wounds === 1 || site.kind === 'vending' ? 'impact-glass' : 'impact-metal', { ...site, y: site.y + 1 }, .9, 45);
+      if (fresh && site.kind === 'hydrant') worldSound('impact-metal', { ...site, y: site.y + .7 }, 1, 45);
     }
     if (propHeard.size > 512) propHeard.clear();
   }
@@ -5609,7 +5632,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         const slideWasActive = slide.active, bellyWasActive = dive.belly;
         const grade = !onGround ? 0 : slide.active ? gradeAlong(slide.x, slide.z) : dive.belly ? gradeAlong(dive.x, dive.z) : 0;
         const foldingSupport = specs[hud.weapon].requiresMount && !prone && (handling[hud.weapon]?.bipodDeployment ?? 0) > .25;
-        const delta = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt, grade) : dive.belly ? advanceBelly(dive, dt, grade) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced() || !!foldingSupport, dt);
+        const own = slide.active ? advanceSlide(slide, target.x, target.z, onGround, dt, grade) : dive.belly ? advanceBelly(dive, dt, grade) : advanceGroundMotion(bodyMotion, target.x, target.z, (onGround || swimming()) && velocityY <= 0, burden.movement, poseStance, braced() || !!foldingSupport, dt);
+        // A burst hydrant carries whoever stands in its water along with it.
+        const flow = propStates.size && !riding && !swimming() ? waterPush(propSites, propStates, hud.arena?.elapsed ?? 0, { x: position.x, y: vertical + 1.75, z: position.z }) : undefined;
+        const delta = flow ? { x: own.x + flow.x * dt, z: own.z + flow.z * dt } : own;
         // Keep enough clearance for the head while lowering into a crawl.
         const clearance = Math.max(eyeHeight(), bodyMotion.eye) + .05;
         const height = footMovement.canOccupy(position.x, vertical, position.z, .38, clearance,liftCollision()) ? clearance : eyeHeight() + .05;
@@ -5723,7 +5749,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const mountedSpeed = Math.abs(vehicles.mounted?.speed || 0), clockNow = performance.now() / 1000;
     worldLoops.update(worldLoopTargets({ playing: hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false || hud.phase === 'playing' && !!hud.arenaSelf?.parachuting, deafened: !!conditions.deafened,
       vehicle: vehicles.active ?? null, speed: mountedSpeed, rain: atmosphere.air.rain, wind: atmosphere.air.wind * atmosphere.air.gust, sheltered: atmosphere.air.sheltered, underground: underground(), coastal: !!COASTAL_SEA[region ?? ''],
-      merlionFiring: merlionOperating() && trigger, inMovingLift: wasInMovingLift, parachuting: wasParachuting, transport: transportNear }), hud.muted);
+      hydrant: hydrantNear(), merlionFiring: merlionOperating() && trigger, inMovingLift: wasInMovingLift, parachuting: wasParachuting, transport: transportNear }), hud.muted);
     if (hud.phase === 'playing' && !hud.muted) {
       if ((vehicles.active ?? null) !== lastVehicle && (vehicles.active || lastVehicle)) boarding = { cues: boardingCues((vehicles.active ?? lastVehicle)!, !!vehicles.active), elapsed: 0 };
       else if (vehicles.active && vehicles.seat !== lastSeat && lastSeat !== null) handsSound('world-seat', 0);
@@ -6550,7 +6576,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); figureGuns.dispose(); othersShots.dispose(); yield 'put away'; if (onScreen) reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); yield 'put away'; undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); yield 'put away'; nightLights.dispose(); yield 'put away'; atmosphere.dispose(); yield 'put away'; playerBody.dispose(); yield 'put away'; world.dispose(); yield 'put away';
       proxyVisuals.dispose();
       stageView?.dispose();
-      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); festiveShots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
+      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); festiveShots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); carAlarms.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
       effects.dispose(); yield 'put away';

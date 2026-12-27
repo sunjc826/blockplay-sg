@@ -29,6 +29,8 @@ export const PROP_BURSTS: readonly ShopItem[] = ([
   item('prop-cement', 'Cement bag', 'Issued', 1, 0, 50, 1, 1, [cloud(3.2, 8, '#a9a59b')], 'A cloud of cement dust.'),
   item('prop-turmeric', 'Sack of turmeric', 'Issued', 1, 0, 25, 1, 1, [cloud(2.8, 7, '#d99a1c')], 'A cloud of turmeric.'),
   item('prop-chilli', 'Sack of chilli powder', 'Issued', 1, 0, 25, 1, 1, [cloud(2.8, 7, '#b3341c')], 'A cloud of chilli powder.'),
+  // For as long as the hydrant runs (LIVE_PROP.flow).
+  item('prop-water', 'Fire hydrant', 'Issued', 1, 0, 60, 1, 1, [cloud(1.5, 22, '#eaf2f4')], 'Water nobody can see through.'),
 ] as ShopItem[]).map(i => ({ ...i, source: 'enemy' as const, specialist: true }));
 export const isPropBurst = (id: string) => id.startsWith('grenade-prop-');
 export const GRENADE_CATALOG: readonly ShopItem[] = [

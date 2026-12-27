@@ -53,7 +53,7 @@ export interface FlatPiece extends FixtureSpot { tx: number; tz: number; along: 
 export interface DrainRun { points: PlanPoint[]; width: number; depth: number }
 export interface Junction extends FixtureSpot { streets: [number, number]; arms: { street: number; dx: number; dz: number }[] }
 export interface StreetFixturePlan {
-  junctions: Junction[]; signals: StreetSignal[]; beacons: FacingSpot[]; plates: StreetPlate[]; hydrants: FixtureSpot[]; sumps: FlatPiece[];
+  junctions: Junction[]; signals: StreetSignal[]; beacons: FacingSpot[]; plates: StreetPlate[]; /** Facing the road, and the ground they stand on once built. */ hydrants: (FacingSpot & { y?: number })[]; sumps: FlatPiece[];
   flats: FlatPiece[]; drains: DrainRun[]; railings: PlanPoint[][];
 }
 export interface FixturePlanOptions {
@@ -199,7 +199,7 @@ export function planStreetFixtures(region: RegionId, streets: KerbedStreets, opt
       });
       every(FIXTURES.hydrantStep, side > 0 ? 29 : 74, put => {
         const off = STONE + (verge && street.verge !== 'hedge' ? .5 : verge + (verge ? foot + .25 : .3)), [x, z] = put(off);
-        if (own(x, z, off) && !atCrossing(x, z, 2) && !nearJunction(x, z, half + 9)) { const spot = stand(x, z, 0, 0, Math.min(1.9, off) - .2, .5); if (spot) plan.hydrants.push(spot); }
+        if (own(x, z, off) && !atCrossing(x, z, 2) && !nearJunction(x, z, half + 9)) { const spot = stand(x, z, 0, 0, Math.min(1.9, off) - .2, .5); if (spot) { const [nx, nz] = put(off - 1); plan.hydrants.push({ ...spot, dx: nx - x, dz: nz - z }); } }
       });
       if (street.verge === 'grass' && verge >= 1.2) every(FIXTURES.sumpStep, side > 0 ? 21 : 37, (put, tx, tz) => {
         const off = STONE + verge / 2, [x, z] = put(off);

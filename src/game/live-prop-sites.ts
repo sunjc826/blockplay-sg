@@ -254,3 +254,118 @@ export const LIVE_PROP_SITES: Partial<Record<RegionId, readonly LivePropSite[]>>
     { kind: 'drum', x: 21.97, y: 2.97, z: 0.1, yaw: -1.57 },
   ],
 };
+
+/**
+ * Drinks machines, two to most arenas, with their backs to a wall: x, y and z of the middle of the base, and the way the front faces.
+ * None in the wild places. live-prop-sites.test.ts holds these to the same rules.
+ */
+export const DRINKS_MACHINES: Partial<Record<RegionId, readonly (readonly [number, number, number, number])[]>> = {
+  'tuas': [
+    [-23.05, 0, 157.17, 3.14], [-99.4, 0, 123.39, 3.14], // container-yard
+    [68.88, 0, -37.35, 1.57], [37.12, 0, -36.6, -1.57], // tuas-workshops
+    [203.5, 0, 99.35, -1.57], [203.5, 0, 128.5, -1.57], // tuas-shipyard
+  ],
+  'woodlands': [
+    [-23.62, 0, -127, 1.57], [57.78, 0, -149.7, 1.57], // woodlands-park
+    [-125.38, 0, 29.5, -1.57], [-99.02, 0, 3, 1.57], // woodlands-marsiling
+    [11.5, 0, 91.38, 0], [29.62, 0, 38.25, -1.57], // woodlands-centre
+  ],
+  'bishan': [
+    [-95.62, 0, -128, 1.57], [-24.38, 0, -128, -1.57], // bishan-court
+    [71.4, 0, 116.92, 3.14], [34.12, 0, 56.6, -1.57], // bishan-junction
+    [36.38, 0, 2, 1.57], [-104, 0, -64.12, 0], // bishan-river
+  ],
+  'toa-payoh': [
+    [50, 0, -24.48, 3.14], // dragon-courtyard
+    [-74.38, 0, -145.05, 0], // toa-payoh-central
+    [164, 0, -134.82, 0], [192, 0, -134.82, 0], // toa-payoh-market
+  ],
+  'marina-bay': [
+    [8.32, 0, 73.2, -1.57], [-21.68, 0, 78.3, -1.57], // marina-gardens
+  ],
+  'raffles-place': [
+    [31, 0, 18.12, 3.14], // raffles-square
+    [-167.66, 0, -75.16, -1.57], // raffles-boat-quay
+    [200.88, 0, 35.62, 3.14], [126.88, 0, 19.89, 0], // raffles-change-alley
+  ],
+  'queenstown': [
+    [-205.44, 0, 52.05, 0], [-168.75, 0, 49.72, 3.14], // queenstown-green
+    [105.88, 0.8, -16.25, 1.57], // queenstown-town-centre
+    [100.18, 0, 75.4, 1.57], [100.18, 0, 150.4, 1.57], // queenstown-strathmore
+  ],
+  'chinatown': [
+    [-104.92, 0, -34, 1.57], [-135.08, 0, -32, -1.57], // chinatown-complex
+  ],
+  'kampong-glam': [
+    [107.58, 0, 19, 1.57], [137.83, 0, 26.88, 0], // kampong-courts
+    [-84.73, 0, -39.68, -1.57], [-83.27, 0, -10.33, 1.57], // kampong-istana
+    [161.14, 0, -78, -1.57], [134.81, 0, -55.69, 1.57], // kampong-bazaar
+    [-0.02, 0, -76, 1.57], [-23.5, 0, -41.82, 0], // kampong-mosque
+  ],
+  'jurong-lake': [
+    [-114.7, 0, -6.37, 0], [-96.37, 0, 16.4, 1.57], // jurong-gardens
+    [24.29, 0, 73.13, 0], [-1.43, 0, 53.62, 3.14], // jurong-science
+    [163.48, 0, -72.6, 1.57], [122.38, 0, -103.75, 1.57], // jurong-gateway
+  ],
+  'changi': [
+    [88.13, 0, 45, 1.57], [88.13, 0, 99, 1.57], // changi-arrival
+    [-32.2, 0, -179.18, 3.14], [-65.62, 0, -147, 1.57], // changi-village
+    [-92, 0, 51.62, 3.14], [-48, 0, 51.62, 3.14], // changi-jewel
+  ],
+  'upper-thomson': [
+    [-14.38, 0, -39.5, -1.57], // thomson-crossing
+    [-143.38, 0, 22.5, -1.57], // thomson-windsor
+    [93, 0, -47.38, 3.14], [84, 0, 26.58, 0], // thomson-plaza
+  ],
+  'harbourfront': [
+    [215.13, 0, 148.97, 1.57], [199.97, 0, 189.53, -1.57], // harbour-gateway
+    [-94.75, 0, 111.38, 0], [-43.38, 0, 87.6, -1.57], // harbourfront-cruise
+    [26.82, 0, 70, -1.57], [84.75, 0, 86.38, 3.14], // harbourfront-vivocity
+  ],
+  'sentosa': [
+    [33.4, 0.3, 137.08, 0], [-33.5, 0.04, 132.67, 3.14], // sentosa-palms
+    [-35, 13, -61.62, 0], // sentosa-imbiah
+  ],
+  'geylang': [
+    [-70.24, 0, -76.38, 1.57], [-85.21, 0, -21.59, -1.57], // geylang-lorongs
+    [175, 0, -33.32, 0], [219.42, 0, -16, -1.57], // geylang-serai
+    [177, 0, 139.82, 3.14], // geylang-village
+  ],
+  'bukit-timah': [
+    [-99, 0, 71.08, 0], [-69.5, 0, 76.67, 0], // timah-beauty-world
+  ],
+  'orchard': [
+    [9.76, 0, 20.4, -1.57], [-36.25, 0, 11.25, 3.14], // orchard-boulevard
+    [117.39, 0, -87.56, -1.57], [159.57, 0, -76.38, 3.14], // orchard-emerald
+  ],
+  'yishun': [
+    [-15.12, 0, 46, 1.57], [-38, 0, 91.88, 0], // yishun-courts
+    [-208, 0, -146.88, 3.14], [-162.62, 0, -164, 1.57], // yishun-chong-pang
+    [2.97, 0, -90.5, -1.57], // yishun-interchange
+    [-100, 0, -75.07, 0], [-40, 0, -75.07, 0], // yishun-northpoint
+  ],
+  'little-india': [
+    [-68.32, 0, 85.4, 1.57], [-56.25, 0, 113, 1.57], // little-india-lanes
+    [-192, 0, 78.38, 0], [-192, 0, 110.38, 0], // little-india-tekka
+  ],
+  'katong-joo-chiat': [
+    [-14.5, 0, -26.83, 3.14], [-21.89, 0, -70.38, 1.57], // katong-court
+    [-195.08, 0, 12.6, -1.57], [-177.8, 0, -20.68, 3.14], // katong-food-centre
+    [-33.38, 0, 127.45, 3.14], [-132.12, 0, 140.67, 1.57], // katong-east-coast
+  ],
+  'tampines': [
+    [-132.5, 0, -66.38, 3.14], [-132.5, 0, -13.62, 0], // tampines-market
+    [107, 0, 104.88, 0], // tampines-square
+  ],
+  'punggol': [
+    [78.38, 0, -185, 1.57], // punggol-point
+    [-55.42, 0, 78.5, 1.57], // punggol-hawker
+    [50.38, 0, -24.5, 1.57], [-11.6, 0, -8.68, 3.14], // punggol-waterway
+  ],
+  'pulau-ubin': [
+    [-34.33, 0, 124.29, 0], [31.39, 0, 128.81, 1.57], // ubin-village
+  ],
+  'botanic-gardens': [
+    [42.25, 0, 206.18, 0], [85.8, 0, 206.18, 0], // gardens-tanglin-gate
+  ],
+};

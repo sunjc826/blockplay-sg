@@ -4,6 +4,7 @@ import { clearOfPassages } from './passages';
 import { takeAllSteps } from './district-standby';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { isCarSized, parkCar } from './parked-cars';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HARBOURFRONT_STAMPS } from '../data/region-stamps.ts';
 import { REGION_SECTORS } from '../data/region-sectors.ts';
@@ -199,7 +200,7 @@ export function* buildHarbourfrontSteps() {
   const bollard = (x: number, z: number) => { cylinder(x, .35, z, .32, .7, dark); cylinder(x, .72, z, .42, .12, dark); low(x, z, .8, .8, .75); };
   yield;
   /** A vehicle standing still: a bus, a lorry, a taxi. */
-  const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
+  const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z'); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
   yield;
   /** A shipping container, or a stack of them: `along` is the axis its length lies on. */
   const boxes = (x: number, z: number, along: 'x' | 'z', high: number, seed: number, base = 0) => {

@@ -23,7 +23,7 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
 | Night and weather for bots (2026-12-27) | **Yes**, by what each one wears: the better bots have night vision. [Built](BOT-AI-PLAN.md#night-weather-and-night-vision). |
-| More props (2026-12-28) | **Yes**: car alarms, hydrants, drinks machines, durian piles and roller shutters. |
+| More props (2026-12-28) | **Yes**: car alarms, hydrants, drinks machines, durian piles and roller shutters. The first three are [built](STREET-PROPS.md#live-props). |
 | Shooting out the lights (2026-12-28) | **Later**, with the redesign of the open world. |
 | The open world as it is | The map is too big for a simple mode of capturing zones, and much of it goes unused. |
 
@@ -334,11 +334,11 @@ the host's movement first.
 | Exploding Barrels | **Gas cylinders** behind kopitiams and hawker stalls. The first hit makes one hiss and shoot flame, which is the warning; then it goes. **Agreed:** it kills up close, and further out does some damage and sets you alight for a moment. Hit the valve and it skids off. **Fuel drums** at Tuas and the workshops leave a patch of fire. | The shared blast code, which already lets one blast set off another | Medium |
 | Exploding Barrels, turned round | **Water drums** at building sites, gardens and back lanes. Water runs out from the height of the bullet hole. It wets the ground, puts out fires, and the drum is lighter and easier to knock over once empty. | Splashes and wet ground | Medium |
 | Geo Effects, smoke | **Fire extinguishers, flour, cement and spice sacks** burst into a cloud that blocks sight for a few seconds. Turmeric in Little India, flour in a bakery, cement at Tuas. | Smoke clouds, which bots already respect | Medium |
-| Steam Vent | A shot **hydrant** throws up a jet that pushes people and hides what is behind it. A **kopi urn** or a wok gives a short puff of steam. | Hydrants already stand on the kerbed streets | Medium |
+| Steam Vent | A shot **hydrant** throws up a jet that pushes people and hides what is behind it. A **kopi urn** or a wok gives a short puff of steam. | Hydrant [built](STREET-PROPS.md#live-props); the urn is not | Medium |
 | Shooting out the lights | **Lamps and signs** that go out, each one darkening its own corner. Night maps gain most. | The blackout events. Many separate lights may cost too much, so measure first. | Medium |
 | Everything-Is-Smashable | **Fish tanks, ice boxes, crockery, fruit, glass panes.** Only for show. Fish flap on the wet market floor. | Today's falling props, as they are | Small |
-| Attackable Pickup | A **drinks machine** that drops cans when shot. A can is a small heal. | The model is made but stands in no district | Medium |
-| Alarm | **Car alarms.** Shoot a parked car and it wails, so bots come to look, and the noise covers footsteps. | Bots already investigate sounds | Medium |
+| Attackable Pickup | A **drinks machine** that drops cans when shot. A can is a small heal. | [Built](STREET-PROPS.md#live-props) | Medium |
+| Alarm | **Car alarms.** Shoot a parked car and it wails, so bots come to look, and the noise covers footsteps. | [Built](STREET-PROPS.md#live-props) | Medium |
 | Tactical Door Use | **Roller shutters** you can drop to close a shopfront and shoot through once they are thin. | The shutters in the map events | Large |
 | Conspicuous Electric Obstacle | A broken **junction box** beside flood water makes the puddle live for a while. | The substation event | Medium |
 | Die Chair Die, Rewarding Vandalism | A **damage bill** after a match. **Built, 2026-12-25** (`src/game/damage-bill.ts`, [Street props](STREET-PROPS.md#the-damage-bill)). | Counting what already falls over | Small |

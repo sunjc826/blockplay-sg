@@ -2,6 +2,7 @@ import { takeAllSteps } from './district-standby';
 import { clearOfPassages } from './passages';
 import { roundMetalBars } from './metal-bar';
 import * as THREE from 'three';
+import { parkCar } from './parked-cars';
 import { GEYLANG_STAMPS } from '../data/region-stamps.ts';
 import { createSceneKit } from './scene-kit';
 import { withVerticalPlaces } from './vertical-places';
@@ -571,9 +572,8 @@ export function* buildGeylangSteps() {
     };
     const bench = (x: number, z: number, w: number, d: number) => { box(x, .45, z, w, .9, d, wood); low(x, z, w, d, .9); };
     /** A parked car: a body and a cabin, as tall as a crouching player. */
-    const parked = (x: number, z: number, turned: boolean, n: number) => {
-      const w = turned ? 4.2 : 1.8, d = turned ? 1.8 : 4.2, paint = [canvas[0], canvas[4], dark, canvas[2], stone, canvas[3]][n % 6];
-      box(x, .75, z, w, 1, d, paint, scene, true); box(x, 1.5, z, turned ? 2.3 : 1.6, .6, turned ? 1.6 : 2.3, glass); low(x, z, w, d, 1.8);
+    const parked = (x: number, z: number) => {
+      parkCar(scene, x, z, 'z'); low(x, z, 1.8, 4.5, 1.5);
     };
     /** A string of lamps between two points. */
     const lamps = (x0: number, z0: number, x1: number, z1: number, y = 5.4) => {
@@ -680,7 +680,7 @@ export function* buildGeylangSteps() {
 
     // The car park north of Sims Avenue, behind the rows: two lines of cars.
     flat([[-96, -176], [-54, -176], [-54, -143], [-96, -143]], tarmac, .014);
-    [-92, -85, -71, -64].forEach((x, n) => parked(x, -171.5, false, n)); [-92, -78, -71, -57].forEach((x, n) => parked(x, -147.5, false, n + 3));
+    [-92, -85, -71, -64].forEach(x => parked(x, -171.5)); [-92, -78, -71, -57].forEach(x => parked(x, -147.5));
     for (let x = -95.5; x <= -54; x += 3.5) for (const z of [-171.5, -147.5]) box(x, .03, z, .12, .02, 4.6, white);
 
     // The monastery's court: two old trees, two stone lions at the gate.

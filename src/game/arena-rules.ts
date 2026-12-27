@@ -16,7 +16,7 @@ import { BOT_STOCK, STOCK_ITEMS, STOCK_RULES, createStockTake, isHeavy, stockErr
 import { TEAM_NAMES, ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, mostBots, overtimeRule, teamFaction, teamWinner, type MatchStory, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { createRangeHost, RANGE_FIRE, rangeHitId, type RangeSetup, type RangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
-import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
+import { LIVE_PROP, createLiveProps, type LivePropSite, type LivePropState } from './live-props';
 import { isPropBurst } from './grenade-catalog';
 import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
 import { fromBehind, KNIFE, knifePoint, knifeReach } from './knife';
@@ -602,6 +602,8 @@ interface InternalActor {
   lostRun?: { x: number; z: number };
   /** Bots: where they think gunfire they heard came from, until when that is worth walking to, and when they last listened. */
   heard?: { point?: ArenaPoint; until: number; checked: number };
+  /** Bots: the last car alarm it made up its mind about. */
+  alarm?: string;
   /** Bots: seconds the scenery has been taking back a walk they have no route for, and until when they route instead. */
   /** Whose cylinder set this one alight. */
   burnedBy?: string;
@@ -2692,8 +2694,23 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       else hurtActor(player!, RANGE_FIRE.damage, undefined, 'Range target', from, false, false, RANGE_FIRE.calibre);
     });
   }
+  /** Running water carries bots along (each player's own game moves them), and whoever walks over a can and is hurt drinks it. */
+  function stepStreet(props: NonNullable<typeof liveProps>, dt: number) {
+    for (const m of members.values()) {
+      const a = m.actor; if (!a.alive || m.reserve || a.vehicle || a.transport || a.swimming) continue;
+      const push = a.bot && !m.anchor ? props.push(a, elapsed) : undefined;
+      if (push) {
+        const feet = { x: a.x, y: feetOf(a), z: a.z }, to = traversal ? traversal.move({ ...feet, velocityY: 0 }, push.x * dt, push.z * dt, .05, .4, 1.8, botMovementObstacles()) : { ...move(a, push.x * dt, push.z * dt, .4, groundObstacles), y: feet.y };
+        if (Math.abs(to.y - feet.y) < .6) { a.x = to.x; a.z = to.z; a.y += to.y - feet.y; }
+      }
+      if (a.health >= m.healthMax || !a.bot && !m.playing) continue;
+      const can = props.can(a, LIVE_PROP.grab, elapsed); if (!can) continue;
+      props.take(can.i, can.n); a.health = Math.min(m.healthMax, a.health + LIVE_PROP.drink); advanceSecondWind(a, m.healthMax, 0);
+    }
+  }
   function stepGrenades(dt: number) {
     liveProps?.step(elapsed);
+    if (liveProps?.states.size) stepStreet(liveProps, dt);
     if (rangeHost) stepRange(rangeHost, dt);
     for (const m of members.values()) {
       const a = m.actor; if (!a.alive || !a.conditions?.burning) continue;
@@ -5029,14 +5046,19 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!environment?.passive && !environment?.hardpoint && !stock && !entry.mission && !entry.order && !entry.anchor && !entry.home && !actor.patrolSector && !riding && elapsed - (entry.heard?.checked ?? -Infinity) >= BOT_TACTICS.hearing.every) {
       const shooter = enemies.filter(m => m.shotFlash && elapsed - m.shotFlash.at <= BOT_TACTICS.hearing.fresh).sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
       const guess = shooter && botHearsShot(actor, shooter.actor, shooter.shotFlash!.flare, tacticRandom, botHearing(around));
-      const allowed = guess && clearSpawn(guess, storeyOf(actor));
+      // A car alarm, with no shooting to go to: some of those who hear it go and look, once each.
+      const alarm = guess ? undefined : liveProps?.alarms(elapsed).find(a => distance(actor, { ...a, y: a.y + 1.75 }) < LIVE_PROP.heard * botHearing(around) && entry.alarm !== `${a.i}/${a.at}`);
+      if (alarm) entry.alarm = `${alarm.i}/${alarm.at}`;
+      const turn = alarm && tacticRandom() < .5 ? tacticRandom() * Math.PI * 2 : undefined;
+      const beside = turn === undefined ? undefined : { x: alarm!.x + Math.cos(turn) * 4, z: alarm!.z + Math.sin(turn) * 4 };
       // One place at a time: more shots from the same fight keep it worth the walk, and shots elsewhere wait until it is forgotten.
       // Forgotten on arrival; otherwise remembered for as long as the walk there takes, so a slow soldier still gets there.
       const going = entry.heard?.point && entry.heard.until > elapsed && Math.hypot(entry.heard.point.x - actor.x, entry.heard.point.z - actor.z) > BOT_TACTICS.hearing.arrive ? entry.heard.point : undefined;
       const same = !!going && !!guess && Math.hypot(guess.x - going.x, guess.z - going.z) <= BOT_TACTICS.hearing.sameFight;
       const walk = (to: { x: number; z: number }) => elapsed + Math.min(BOT_TACTICS.hearing.longest, BOT_TACTICS.hearing.memory + Math.hypot(to.x - actor.x, to.z - actor.z) / role.speed * 1.3);
+      const place = guess ?? beside, allowed = place && clearSpawn(place, storeyOf(actor));
       entry.heard = going ? { point: going, until: same ? Math.max(entry.heard!.until, elapsed + BOT_TACTICS.hearing.memory) : entry.heard!.until, checked: elapsed }
-        : allowed ? { point: { x: guess.x, y: floorAt({ ...guess, y: actor.y }) + 1.75, z: guess.z }, until: walk(guess), checked: elapsed }
+        : allowed ? { point: { x: place.x, y: floorAt({ ...place, y: actor.y }) + 1.75, z: place.z }, until: walk(place), checked: elapsed }
         : { until: 0, checked: elapsed };
     }
     const heard = entry.heard?.point && entry.heard.until > elapsed ? entry.heard.point : undefined;
@@ -5269,7 +5291,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const ownShelter = !evading?.cover && !mission && !committed && !entry.anchor ? tactics.shelter : undefined;
     // A flank's far point, a search's next place, or standing still for the look round.
     const quest = !evading?.cover && !mission && !committed && !entry.anchor && !engaged ? tactics.tactic === 'flank' ? tactics.goal : tactics.tactic === 'search' ? tactics.goal ?? { x: actor.x, y: actor.y, z: actor.z } : undefined : undefined;
-    const shelter = errand?.to ?? evading?.cover ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter) ?? quest ?? (entry.quirk === 'bait' && !mission && !committed && !entry.anchor && !engaged && !threat && !wounded ? behindSomebody(entry, dt) : undefined);
+    // Hurt, with nobody about and nothing better to do: a drink lying close by is worth the few steps.
+    const can = liveProps?.states.size && !visible && !threat && !mission && !committed && !entry.anchor && actor.health < entry.healthMax * .7 ? liveProps.can(actor, 9, elapsed)?.point : undefined;
+    const shelter = errand?.to ?? evading?.cover ?? (can && { x: can.x, y: can.y + 1.75, z: can.z }) ?? (ownShelter && post ? { x: post.x, y: ownShelter.y, z: post.z } : ownShelter) ?? quest ?? (entry.quirk === 'bait' && !mission && !committed && !entry.anchor && !engaged && !threat && !wounded ? behindSomebody(entry, dt) : undefined);
     const destination: ArenaPoint = shelter ?? (mission ? { ...mission, y: mission.y ?? 1.75 } : target);
     // Fallen back and out of sight is the time to top up.
     if (ownShelter && !engaged && !reloading && gun && capacity > 0 && gun.magazine < capacity * BOT_TACTICS.topUp) startReload(entry, actor.weapon);
@@ -5426,7 +5450,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const bearing = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(line.y, Math.max(horizontal, .75)) };
     // Ears: footsteps close by turn its head, whoever it could not see making them.
     if (!visible && elapsed - (entry.noticed?.checked ?? -Infinity) >= BOT_SENSES.steps.every) {
-      const stepping = enemies.filter(m => botHearsSteps(distance(actor, m.actor) / ((entry.talent?.ears ?? 1) * botHearing(around)), m.actor.y - actor.y, m.speed ?? 0, !!m.actor.vehicle || spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)) !== 'stand'))
+      const drowned = !!liveProps?.drowned(actor, elapsed);
+      const stepping = enemies.filter(m => !drowned && botHearsSteps(distance(actor, m.actor) / ((entry.talent?.ears ?? 1) * botHearing(around)), m.actor.y - actor.y, m.speed ?? 0, !!m.actor.vehicle || spottingStance(m.actor.prone, m.actor.y, m.actor.ground ?? floorAt(m.actor)) !== 'stand'))
         .sort((a, b) => distance(actor, a.actor) - distance(actor, b.actor))[0];
       entry.noticed = stepping ? { x: stepping.actor.x, z: stepping.actor.z, until: elapsed + BOT_SENSES.steps.look, checked: elapsed } : { x: entry.noticed?.x ?? 0, z: entry.noticed?.z ?? 0, until: entry.noticed?.until ?? 0, checked: elapsed };
     }
