@@ -170,7 +170,7 @@ export function createWaterWaves(renderer: THREE.WebGLRenderer, scene: THREE.Sce
     geometry.setAttribute('waterPatch',new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(1),1));
     patch = new THREE.Mesh(geometry,water); patch.name = 'water-wave-patch'; patch.rotation.x = -Math.PI/2;
     geometry.computeBoundingSphere(); geometry.boundingSphere!.radius += .35;
-    patch.userData.fpsEffect = true; patch.userData.noShadowCast = true; patch.raycast = () => {};
+    patch.userData.fpsEffect = patch.userData.scenery = true; patch.userData.noShadowCast = true; patch.raycast = () => {};
     scene.add(patch);
   }
   /** Moves the simulation to another water. Its buffers, program and patch go along; its waves do not. */

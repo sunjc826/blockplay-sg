@@ -272,6 +272,7 @@ function buildCommands(): ConsoleCommand[] {
       },
     }),
     variable({ name: 'r_godrays', summary: 'Sunlight shafts.', group: 'Video', values: ['off', 'low', 'high'], get: () => getGraphicsSettings().godRays, set: value => setGraphicsSettings({ godRays: value as GraphicsSettings['godRays'] }) }),
+    variable({ name: 'r_volumetrics', summary: 'Smoke with depth to it, and light hanging in the air.', group: 'Video', values: ['off', 'smoke', 'full'], get: () => getGraphicsSettings().volumetrics, set: value => setGraphicsSettings({ volumetrics: value as GraphicsSettings['volumetrics'] }) }),
     toggle('r_ao', 'Ambient occlusion.', 'Video', () => getEnvironmentSettings().occlusion, on => setEnvironmentSettings({ occlusion: on })),
     toggle('r_gi', 'Baked bounce light (Marina Bay prototype).', 'Video', bounceLightEnabled, setBounceLight, 'Not saved: back on at the next load.'),
     graphicsToggle('r_bloom', 'bloom', 'Glow around bright lights.'),

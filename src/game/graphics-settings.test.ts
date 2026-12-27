@@ -8,7 +8,14 @@ describe('graphics settings', () => {
     expect(sanitizeGraphics(null)).toEqual(DEFAULT_GRAPHICS);
     expect(sanitizeGraphics({ scale: .3, frameCap: 45, shadowDetail: 'unknown', lensEffects: 'no', depthOfField: 'true' })).toEqual(DEFAULT_GRAPHICS);
     expect(sanitizeGraphics({ scale: .5, frameCap: 30, shadowDetail: 'low', lensEffects: false, sightReflections: true, antialias: false }))
-      .toEqual({ pixelDensity: 1.35, smaa: false, rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, scale: .5, frameCap: 30, shadowDetail: 'low', lensEffects: false, bloom: false, depthOfField: false, godRays: 'off', sightReflections: true, antialias: false });
+      .toEqual({ pixelDensity: 1.35, smaa: false, rainDetail: 'low', grassDetail: 'low', waterDetail: 'low', rainReflections: false, waterReflections: false, scale: .5, frameCap: 30, shadowDetail: 'low', lensEffects: false, bloom: false, depthOfField: false, godRays: 'off', volumetrics: 'off', sightReflections: true, antialias: false });
+  });
+
+  it('draws smoke as volumes on High and adds light in the air on Ultra', () => {
+    expect(GRAPHICS_PRESETS.map(p => p.values.volumetrics)).toEqual(['full', 'smoke', 'off', 'off', 'off']);
+    expect(sanitizeGraphics({ shadowDetail: 'ultra' }).volumetrics).toBe('full');
+    expect(sanitizeGraphics({ shadowDetail: 'high' }).volumetrics).toBe('smoke');
+    expect(sanitizeGraphics({ shadowDetail: 'ultra', volumetrics: 'off' }).volumetrics).toBe('off');
   });
 
   it('adds bloom to full-detail presets and doubles Ultra shadow resolution', () => {
@@ -17,7 +24,7 @@ describe('graphics settings', () => {
     expect(sanitizeGraphics({ sightReflections: true }).shadowDetail).toBe('ultra');
     expect(sanitizeGraphics({ scale: .85, shadowDetail: 'low' }).bloom).toBe(false);
     expect(sanitizeGraphics({ bloom: false, shadowDetail: 'high', sightReflections: true })).toMatchObject({ bloom: false, shadowDetail: 'high' });
-    const oldUltra = { ...DEFAULT_GRAPHICS, pixelDensity: undefined, smaa: undefined, godRays: undefined, bloom: undefined, sightReflections: true, rainDetail: undefined, grassDetail: undefined, waterDetail: undefined, rainReflections: undefined, waterReflections: undefined };
+    const oldUltra = { ...DEFAULT_GRAPHICS, pixelDensity: undefined, smaa: undefined, godRays: undefined, volumetrics: undefined, bloom: undefined, sightReflections: true, rainDetail: undefined, grassDetail: undefined, waterDetail: undefined, rainReflections: undefined, waterReflections: undefined };
     expect(matchingPreset(sanitizeGraphics(oldUltra), DEFAULT_ENVIRONMENT)).toBe('ultra');
   });
 

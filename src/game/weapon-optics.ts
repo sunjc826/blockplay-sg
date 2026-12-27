@@ -397,7 +397,9 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
     camera,
     render(world: THREE.Scene, worldCamera: THREE.PerspectiveCamera, viewCamera: THREE.PerspectiveCamera, sight: WeaponSight | undefined, active: boolean, aimProgress = 1,
       /** `relief` is the scope driven back at the eye (see `createScopeShadow`): the picture tunnels in. */
-      motion?: { relief?: number; focusStrength?: number }) {
+      motion?: { relief?: number; focusStrength?: number;
+        /** Draws the picture with whatever hangs in the air before it: smoke hides a target from a scope too. */
+        through?: (draw: () => void, picture: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera) => void }) {
       if (!sight) return false;
       // Powered reflex dots are gated by the optical aperture and eye alignment,
       // never by the aim button. Only magnified scopes fade with the ADS animation.
@@ -442,7 +444,9 @@ export function createScopeRenderer(renderer: THREE.WebGLRenderer) {
         u.focusSensitivity.value = Math.sqrt(sight.magnification);
       }
       const previous = renderer.getRenderTarget();
-      renderer.setRenderTarget(target); renderer.clear(); renderer.render(world, camera); renderer.setRenderTarget(previous);
+      renderer.setRenderTarget(target); renderer.clear();
+      if (motion?.through) motion.through(() => renderer.render(world, camera), target, camera); else renderer.render(world, camera);
+      renderer.setRenderTarget(previous);
       prepare(sight);
       return true;
     },

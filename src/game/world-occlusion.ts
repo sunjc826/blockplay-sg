@@ -19,6 +19,7 @@ import { stabilizeGtao } from './gtao-stability';
 import { createAoTemporal } from './ao-temporal';
 import { createDepthOfField } from './depth-of-field';
 import { SCENE_SAMPLES } from './scene-target';
+import { createVolumetrics, VOLUMETRIC_GLSL, type VolumetricDetail } from './volumetrics';
 
 /**
  * Ambient occlusion for the world view: corners, gaps under ledges and the
@@ -62,6 +63,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
   const waterSurface = createWaterSurfacePass(renderer,scene,camera,waterFocus);
   const waterWaves = createWaterWaves(renderer,scene,camera,waterFocus);
   const glass = createGlassBackdrop(renderer);
+  const volumetrics = createVolumetrics(renderer, scene);
   let waterReflectionsEnabled = false;
   let sunRays: ReturnType<typeof createSunRays> | null = null, godRaysEnabled = false;
   const sunUv = new THREE.Vector2();
@@ -74,7 +76,14 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     sceneTarget = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: SCENE_SAMPLES, depthTexture: new THREE.DepthTexture(width, height) });
     output = new OutputPass(); output.renderToScreen = true;
     Object.assign(output.material.uniforms, grade.uniforms);
-    output.material.fragmentShader = output.material.fragmentShader.replace('varying vec2 vUv;', `varying vec2 vUv;\n${GRADE_GLSL}`)
+    Object.assign(output.material.uniforms, volumetrics.shared);
+    output.material.fragmentShader = output.material.fragmentShader.replace('varying vec2 vUv;', `varying vec2 vUv;\n${GRADE_GLSL}\n${VOLUMETRIC_GLSL}\nuniform float volumetricLight, volumetricSmoke;`)
+      // Light in the air adds to the picture and leaves the sky's coverage alone. A frame with smoke has had it already.
+      .replace('// tone mapping', `if (volumetricLight > 0.5) gl_FragColor.rgb += volumetricAt(vUv).rgb * (volumetricLight > 1.5 ? min(1.0, gl_FragColor.a) : 1.0);
+        // Smoke half covering the sky: tone map its own colour and thin it afterwards, or its rim glows.
+        float smokeCover = 1.0;
+        if (volumetricSmoke > 0.5 && gl_FragColor.a > 0.004 && gl_FragColor.a < 0.999 && texture2D(tVolumetric, vUv).a < 0.998) { smokeCover = gl_FragColor.a; gl_FragColor.rgb /= smokeCover; }`)
+      .replace('gl_FragColor = sRGBTransferOETF( gl_FragColor );', 'gl_FragColor = sRGBTransferOETF( gl_FragColor ); gl_FragColor.rgb *= smokeCover;')
       .replace('#ifdef SRGB_TRANSFER', 'if (gradeAmount > 0.0) gl_FragColor.rgb = lookGrade(gl_FragColor.rgb);\n#ifdef SRGB_TRANSFER');
     setDepthOfField = createDepthOfField(output, sceneTarget.depthTexture!);
     // The scene arrives premultiplied over a transparent sky, which is already on the canvas.
@@ -134,6 +143,10 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
   return {
     get smaaEnabled() { return smaaEnabled; },
     get supported() { return supported; },
+    /** Clouds of smoke drawn as volumes in the last frame, and whether light hung in its air. */
+    get volumetrics() { return { smoke: volumetrics.smoke, light: volumetrics.light }; },
+    /** For a scope: draws the world into its picture, with the smoke that stands in the way. */
+    throughSmoke: volumetrics.through,
     /** The GTAO pass once built, for review pages that show its buffers. */
     get pass() { return gtao; },
     get godRaysEnabled() { return godRaysEnabled; },
@@ -163,7 +176,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     },
     /** Draws the world to the canvas, with occlusion when `want` and the GPU allow. Returns whether it was applied.
      * `sunBlocker` is drawn later by the caller, over this picture; here it only shades the god rays. */
-    render(want: boolean, wantBloom = getGraphicsSettings().bloom, wantRainReflections = getGraphicsSettings().rainReflections, wantWaterReflections = getGraphicsSettings().waterReflections, wantGodRays: SunRayQuality = getGraphicsSettings().godRays, wantWaterSurface = true, sunBlocker?: SunRayBlocker, depthOfFieldStrength = 0) {
+    render(want: boolean, wantBloom = getGraphicsSettings().bloom, wantRainReflections = getGraphicsSettings().rainReflections, wantWaterReflections = getGraphicsSettings().waterReflections, wantGodRays: SunRayQuality = getGraphicsSettings().godRays, wantWaterSurface = true, sunBlocker?: SunRayBlocker, depthOfFieldStrength = 0, wantVolumetrics: VolumetricDetail = getGraphicsSettings().volumetrics) {
       depthOfFieldEnabled = supported && depthOfFieldStrength > 0;
       smaaEnabled = supported && getGraphicsSettings().smaa;
       // Release optional full-resolution buffers when the player switches back to a light preset.
@@ -181,8 +194,9 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       const ground = scene.userData.wetGround as WetGround | undefined;
       rainReflectionsEnabled = supported && wantRainReflections && !!ground?.surface && ground.wetness > .03;
       gradeApplied = false;
+      const volumetric = volumetrics.prepare(camera, supported ? wantVolumetrics : 'off');
       const dome = scene.userData.skyDome as SkyDome | undefined;
-      if (!supported || (!want && !depthOfFieldEnabled && !bloomEnabled && !rainReflectionsEnabled && !godRaysEnabled && !smaaEnabled && !waterSurfaceEnabled)) {
+      if (!supported || (!want && !depthOfFieldEnabled && !bloomEnabled && !rainReflectionsEnabled && !godRaysEnabled && !smaaEnabled && !waterSurfaceEnabled && !volumetric)) {
         dome?.setGrade(null); glass.forget();
         renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
         return false;
@@ -197,15 +211,19 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       if (sky) { scene.background = null; renderer.setClearColor(0x000000, 0); }
       if (dome) dome.mesh.visible = false;
       renderer.setRenderTarget(sceneTarget); renderer.clear();
-      glass.begin(sceneTarget!); waterSurface.render(sceneTarget!); glass.end();
+      glass.begin(sceneTarget!);
+      if (volumetrics.smoke) volumetrics.withSheet(() => waterSurface.render(sceneTarget!, () => volumetrics.march(camera, sceneTarget!)));
+      else waterSurface.render(sceneTarget!);
+      glass.end();
       if (dome) dome.mesh.visible = true;
       scene.background = sky ?? scene.background;
+      if (volumetrics.light && !volumetrics.smoke) volumetrics.march(camera, sceneTarget!);
       if (want) {
         gtao!.render(renderer, aoTarget!, sceneTarget!, 0, false);
-        aoTemporal!.render(renderer, camera, gtao!.pdRenderTarget, sceneTarget!.depthTexture!, sceneTarget!.texture, aoTarget!, gtao!.blendIntensity);
+        aoTemporal!.render(renderer, camera, gtao!.pdRenderTarget, sceneTarget!.depthTexture!, sceneTarget!.texture, aoTarget!, gtao!.blendIntensity, undefined, volumetrics.shared.tVolumetric.value);
       } else aoTemporal?.reset();
       let picture = want ? aoTarget! : sceneTarget!;
-      if (rainReflectionsEnabled) rain!.render(picture, sceneTarget!.depthTexture!);
+      if (rainReflectionsEnabled) rain!.render(picture, sceneTarget!.depthTexture!, volumetrics.shared.tVolumetric.value);
       if (bloomEnabled) bloom!.render(renderer, picture, picture, 0, false);
       if (smaaEnabled) {
         if (!smaa) {
@@ -234,24 +252,26 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       dome?.draw(renderer, camera, gradeApplied ? colorGrade! : null);
       setDepthOfField!(depthOfFieldStrength, camera, picture.width, picture.height);
       output!.render(renderer, picture, picture, 0, false);
-      if (godRaysEnabled) sunRays!.render(picture, sceneTarget!.depthTexture!, wantGodRays as Exclude<SunRayQuality, 'off'>, sun!, sunUv, rayStrength, sunBlocker);
+      if (godRaysEnabled) sunRays!.render(picture, sceneTarget!.depthTexture!, wantGodRays as Exclude<SunRayQuality, 'off'>, sun!, sunUv, rayStrength, sunBlocker, volumetrics.shared.tVolumetric.value);
       renderer.autoClear = autoClear;
       return want;
     },
     /** Draws, while loading, what only some frames need: the blur of a raised sight, and the rays of a sun not in view. The caller repaints. */
     warm(want: boolean, sunBlocker?: SunRayBlocker) {
-      const { bloom, godRays, depthOfField } = getGraphicsSettings();
+      const { bloom, godRays, depthOfField, volumetrics: detail } = getGraphicsSettings();
       if (!supported) return;
+      if (detail !== 'off') volumetrics.withSample(camera, () => this.render(want, bloom, undefined, undefined, 'off'));
       if (depthOfField) this.render(want, bloom, undefined, undefined, 'off', undefined, undefined, 1);
       const sun = scene.userData.sunRays as SunRayLight | undefined;
       if (godRays === 'off' || !sun || !sceneTarget) return;
       sunRays ??= createSunRays(renderer, camera);
-      sunRays.render(sceneTarget, sceneTarget.depthTexture!, godRays, sun, sunUv.set(.5, .5), .01, sunBlocker);
+      sunRays.render(sceneTarget, sceneTarget.depthTexture!, godRays, sun, sunUv.set(.5, .5), .01, sunBlocker, volumetrics.shared.tVolumetric.value);
     },
     /** Takes hold of the same programs without drawing: enough where another game on this renderer has drawn with them. */
     compile() {
-      const { godRays, depthOfField } = getGraphicsSettings();
+      const { godRays, depthOfField, volumetrics: detail } = getGraphicsSettings();
       if (!supported || !sceneTarget) return;
+      if (detail !== 'off') volumetrics.compile(camera);
       if (depthOfField) {
         // Kept with the material, so changing back does not lose it.
         const picture = new THREE.Mesh(new THREE.BufferGeometry(), output!.material);
@@ -262,7 +282,7 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     dispose() {
       sceneTarget?.depthTexture?.dispose(); sceneTarget?.dispose(); aoTarget?.dispose(); gtao?.dispose(); aoTemporal?.dispose(); output?.dispose();
       smaa?.dispose(); smaaTarget?.dispose();
-      bloom?.dispose(); sunRays?.dispose();
+      bloom?.dispose(); sunRays?.dispose(); volumetrics.dispose();
       glass.dispose(); rain?.dispose(); water.dispose(); waterSurface.dispose(); waterWaves.dispose();
       // Three r180's pass disposes its blur/composite materials, but not this one.
       bloom?.materialHighPassFilter.dispose();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { SMOKE_LEFT_GLSL } from './smoke-volumes';
 
 export interface WetGround {
   surface?: (x: number, z: number) => number | null;
@@ -113,13 +114,16 @@ export function createRainReflections(renderer: THREE.WebGLRenderer, camera: THR
         gl_FragColor=vec4(color,wetness*edge*range*fresnel*patches);
       }`,
   });
-  const blend = new THREE.ShaderMaterial({ uniforms: { tReflection: { value: target.texture } }, vertexShader,
-    fragmentShader: 'varying vec2 vUv;uniform sampler2D tReflection;void main(){gl_FragColor=texture2D(tReflection,vUv);}',
+  const blend = new THREE.ShaderMaterial({ uniforms: { tReflection: { value: target.texture }, tVolumetric: { value: null as THREE.Texture | null } }, vertexShader,
+    fragmentShader: `varying vec2 vUv;uniform sampler2D tReflection,tVolumetric;${SMOKE_LEFT_GLSL}
+      void main(){gl_FragColor=texture2D(tReflection,vUv);gl_FragColor.a*=smokeLeft(tVolumetric,vUv);}`,
     transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
     blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const quad = new FullScreenQuad(material);
   return {
-    render(picture: THREE.WebGLRenderTarget, depth: THREE.DepthTexture) {
+    /** `smoke` holds, in its alpha, how much of the ground shows through the smoke in front of it. */
+    render(picture: THREE.WebGLRenderTarget, depth: THREE.DepthTexture, smoke: THREE.Texture) {
+      blend.uniforms.tVolumetric.value = smoke;
       renderer.getDrawingBufferSize(size);
       const w = Math.max(1, Math.ceil(size.x / 2)), h = Math.max(1, Math.ceil(size.y / 2));
       if (target.width !== w || target.height !== h) target.setSize(w, h);

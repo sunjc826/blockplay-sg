@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { getEnvironmentSettings, setEnvironmentSettings, subscribeEnvironment } from '../game/environment-settings';
 import './graphics-settings.css';
 import type { SunRayQuality } from '../game/sun-rays';
+import type { VolumetricDetail } from '../game/volumetrics';
 import type { WorldDetail } from '../game/environment-quality';
 import { FRAME_CAPS, GRAPHICS_PRESETS, PIXEL_DENSITIES, type PixelDensity, matchingPreset, RENDER_SCALES, setGraphicsSettings, useGraphicsSettings, type FrameCap, type RenderScale } from '../game/graphics-settings';
 
@@ -44,6 +45,8 @@ export default function GraphicsSettings() {
         }}><option value="off">Off</option><option value="low">Low</option><option value="high">High</option><option value="ultra">Ultra</option></MenuSelect></label>
       <label><span>God rays<small>Sunlight shafts through trees and buildings. High draws finer rays at a higher GPU cost.</small></span>
         <MenuSelect value={graphics.godRays} onChange={e => setGraphicsSettings({ godRays: e.target.value as SunRayQuality })}><option value="off">Off</option><option value="low">Low</option><option value="high">High</option></MenuSelect></label>
+      <label><span>Volumetric smoke and light<small>Smoke you can see into, lit by the sun and lamps. With light, sunbeams and lamp glow hang in the air too.</small></span>
+        <MenuSelect value={graphics.volumetrics} onChange={e => setGraphicsSettings({ volumetrics: e.target.value as VolumetricDetail })}><option value="off">Off</option><option value="smoke">Smoke</option><option value="full">Smoke and light</option></MenuSelect></label>
       {(['rainDetail', 'grassDetail', 'waterDetail'] as const).map(key => <label key={key}><span>{key === 'rainDetail' ? 'Rain distance' : key === 'waterDetail' ? 'Water detail' : 'Grass detail'}<small>{key === 'rainDetail' ? 'Show rain farther into the scene.' : key === 'waterDetail' ? 'Raised ripples; Ultra adds refraction, interactive waves and sunlit shallows in Marina Bay and Sentosa.' : 'Denser nearby grass and longer coverage.'}</small></span>
         <MenuSelect value={graphics[key]} onChange={e => setGraphicsSettings({ [key]: e.target.value as WorldDetail })}><option value="low">Low</option><option value="high">High</option><option value="ultra">Ultra</option></MenuSelect></label>)}
     </div>

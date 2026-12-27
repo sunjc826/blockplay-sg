@@ -278,7 +278,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         {hud.hurt && <div className="fps-damage-overlay" aria-hidden="true" />}
         <FpsShield hud={hud} />
         <MerlionHud hud={hud} engine={engine.current} />
-        {hud.cloudCover && <div className={`fps-cloud-overlay ${hud.cloudCover.kind}`} style={{ opacity: cloudOpacity(hud.cloudCover.amount, hud.vision?.on === true && hud.vision.kind === 'thermal') }} aria-hidden="true" />}
+        {hud.cloudCover && <div className={`fps-cloud-overlay ${hud.cloudCover.kind}`} style={{ opacity: cloudOpacity(hud.cloudCover.amount, hud.vision?.on === true && hud.vision.kind === 'thermal', hud.cloudDrawn) }} aria-hidden="true" />}
         {hud.incoming && <div className="fps-incoming">INCOMING · FIND COVER</div>}
         <CombatBanner hud={hud} touch={touch} />
         {hud.hit && <div className="fps-hit-label">HIT −{hud.lastDamage}</div>}

@@ -9,6 +9,7 @@ import type { ArenaRaider } from './arena-rules';
 import { buildVehicleModel } from './vehicle-models';
 import { createVehicleGlass } from './vehicle-glass';
 import { withInstanceOpacity } from './fps-impact-material';
+import { smokeField, type SmokeVolume } from './smoke-volumes';
 import { createExplosionTexture } from './explosion-textures';
 import { disturbFoliage } from './foliage-disturbance';
 import type { GroundLookup } from './fps-impacts';
@@ -250,6 +251,9 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
   const bombMesh = pool(keep(new THREE.CapsuleGeometry(.22, 1.2, 3, 8)), hold(new THREE.MeshStandardMaterial({ color: '#2c302b', roughness: .6 })), BOMBS, 'combat-bombs');
   const puffQuad = opacityPool(PUFFS);
   const puffMesh = pool(puffQuad.geometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false }))), PUFFS, 'combat-clouds', true);
+  // The puffs stand in for the clouds where the view cannot draw them as volumes.
+  const field = smokeField(scene), cloudColors = new Map<string, THREE.Color>(); field.standIns.add(puffMesh);
+  const cloudColor = (hex: string) => { let c = cloudColors.get(hex); if (!c) cloudColors.set(hex, c = new THREE.Color(hex)); return c; };
 
   // Models that most matches never see are built the first time they are needed, up to a fixed count each.
   type Prop = { model: THREE.Group; owner: string; extra?: Record<string, number> };
@@ -503,7 +507,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
         puff.lift = 1.1; puff.vx += .9; puff.opacity = .6; add(smoke, SMOKE, puff);
       }
     }
-    let shells = 0, ropeLines = 0, ropers = 0, bombs = 0, puffs = 0;
+    let shells = 0, ropeLines = 0, ropers = 0, bombs = 0, puffs = 0; const clouds: SmokeVolume[] = [];
     used.clear(); rotors.length = bodies.length = 0;
     const reduced = options.reduced();
     const live = new Set<string>(), ropeArray = ropeGeometry.getAttribute('position') as THREE.BufferAttribute;
@@ -576,6 +580,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
           const fade = Math.min(1, (age - payload.from) / 2.5) * Math.min(1, (payload.until - age) / 4);
           const random = combatRandom(hashText(key)), count = CLOUD_PUFFS[reduced ? 1 : 0];
           colour.set(payload.colour);
+          clouds.push({ x: payload.center.x, y: ground, z: payload.center.z, radius: payload.radius, height: 6, density: fade, color: cloudColor(payload.colour), seed: hashText(key) });
           for (let k = 0; k < count && puffs < PUFFS; k++) {
             const a = random() * Math.PI * 2, r = Math.sqrt(random()) * payload.radius * .8, rise = .8 + random() * 3.6, size = payload.radius * (.55 + random() * .45);
             const drift = Math.sin(clock * .25 + k) * .7;
@@ -616,6 +621,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     const happened = drawRaiders(raiders, dt);
     for (const list of Object.values(props)) for (const p of list) if (!used.has(p)) { p.owner = ''; p.model.visible = false; }
     bombMesh.count = bombs; bombMesh.instanceMatrix.needsUpdate = true;
+    if (clouds.length) field.volumes.set('events', clouds); else field.volumes.delete('events');
     puffMesh.count = puffs; puffMesh.instanceMatrix.needsUpdate = true; puffQuad.opacity.needsUpdate = true; if (puffMesh.instanceColor) puffMesh.instanceColor.needsUpdate = true;
     shellMesh.count = shells; shellMesh.instanceMatrix.needsUpdate = true;
     roperMesh.count = ropers; roperMesh.instanceMatrix.needsUpdate = true;
@@ -719,6 +725,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
   function reset() {
     fire.length = smoke.length = debris.length = sparks.length = tricks.length = craters.length = emitters.length = rotors.length = bodies.length = 0; landings.clear(); seenRaiders.clear(); seenTransports.clear(); flash.intensity = 0; freshFlash = false;
     for (const mesh of [fireMesh, smokeMesh, debrisMesh, sparkMesh, craterMesh]) mesh.count = 0;
+    field.volumes.delete('events');
     for (const mode of ['land', 'air', 'sea'] as const) for (const v of fleet[mode]) { v.owner = ''; v.model.visible = false; }
     for (const list of Object.values(props)) for (const p of list) { p.owner = ''; p.model.visible = false; p.extra = undefined; }
   }
@@ -732,7 +739,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
         flyers: shown('jet') + shown('cargo'), raiders: shown('gunship') + shown('drone'), pits: shown('mortar'), crates: shown('crate'), puffs: puffMesh.count };
     },
     dispose() {
-      root.removeFromParent();
+      field.volumes.delete('events'); field.standIns.delete(puffMesh); root.removeFromParent();
       [fireMesh, smokeMesh, debrisMesh, sparkMesh, shellMesh, craterMesh, roperMesh, bombMesh, puffMesh].forEach(mesh => mesh.dispose());
       new Set(geometries).forEach(g => g.dispose()); new Set(materials).forEach(m => m.dispose()); new Set(textures).forEach(t => t.dispose());
     },

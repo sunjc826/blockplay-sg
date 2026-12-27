@@ -1,5 +1,8 @@
 # Screen-space god rays
 
+These need the sun in view or near it. Light that hangs in the air wherever you look is a separate setting:
+[VOLUMETRICS.md](VOLUMETRICS.md).
+
 Graphics → God rays offers Off, Low and High. The High graphics preset uses
 Low rays; Ultra uses High rays; Balanced, Low and Battery saver leave them off.
 Explicit saved choices survive preset migration.

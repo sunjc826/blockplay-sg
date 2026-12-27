@@ -1,5 +1,12 @@
 # Blockplay: portable agent handoff
 
+## Volumetric smoke and light (2026-12-28)
+
+The owner asked for both, and whether the fog already counted (it does not). Smoke is now a real cloud that takes shadows
+and lamp light, on High and Ultra; sunbeams and lamp cones in the air are Ultra only, or one setting away. Same sizes and
+same sight rules as before. How it works, what it costs and its limits: `docs/VOLUMETRICS.md`. Seen in a live match with
+clouds put into the scene by hand; a grenade thrown by a player, night vision and the owner's Windows PC were not looked at.
+
 ## Hydrants, car alarms, drinks machines, durian stalls and roller shutters (2026-12-28)
 
 All five props the owner approved: `docs/STREET-PROPS.md`, "Live props". The grey boxes that stood for cars in twelve

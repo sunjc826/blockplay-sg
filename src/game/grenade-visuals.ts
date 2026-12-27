@@ -3,6 +3,7 @@ import { itemById } from './armory-catalog';
 import { isPropBurst } from './grenade-catalog';
 import { buildGrenadeModel } from './grenade-models';
 import type { ThrowableSet } from './festive-throwables';
+import { smokeField, type SmokeVolume } from './smoke-volumes';
 import { grenadePayloads, grenadePops, grenadeSet, type LiveGrenade, type GrenadeEvent } from './grenade-system';
 /** Snapshot driven props, dense cloud volumes, warning rings and ember shower. */
 export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vector3, damage: number, set?: ThrowableSet) => void, landing?: (point: THREE.Vector3) => THREE.Vector3,
@@ -13,7 +14,10 @@ export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vec
   const landed = new Map<number, NonNullable<ReturnType<typeof buildGrenadeModel>>>();
   const sphere = new THREE.SphereGeometry(1, 12, 8), ring = new THREE.RingGeometry(.96, 1, 64), emberGeo = new THREE.SphereGeometry(.07, 4, 3);
   const materials: THREE.Material[] = [];
-  const clear = () => { props.forEach(m => { m?.root.removeFromParent(); m?.dispose(); }); props.clear(); landed.forEach(m => { m.root.removeFromParent(); m.dispose(); }); landed.clear(); areas.forEach(g => g.removeFromParent()); areas.clear(); materials.splice(0).forEach(m => m.dispose()); seen.clear(); };
+  // Clouds that block sight are drawn as volumes where the view can; the balls built for them here are the stand-in.
+  const field = smokeField(scene), colors = new Map<string, THREE.Color>(), standIn = (group: THREE.Group | undefined) => { if (group) field.standIns.delete(group); };
+  const colorOf = (hex: string) => { let c = colors.get(hex); if (!c) colors.set(hex, c = new THREE.Color(hex)); return c; };
+  const clear = () => { props.forEach(m => { m?.root.removeFromParent(); m?.dispose(); }); props.clear(); landed.forEach(m => { m.root.removeFromParent(); m.dispose(); }); landed.clear(); areas.forEach(g => { standIn(g); g.removeFromParent(); }); areas.clear(); field.volumes.delete('grenades'); materials.splice(0).forEach(m => m.dispose()); seen.clear(); };
   return { update(live: readonly LiveGrenade[], events: readonly GrenadeEvent[], now: number, snapshotTime = now) {
     const eventIds = new Set(events.map(e => e.serial));
     for (const [id, model] of landed) if (!eventIds.has(id)) { model.root.removeFromParent(); model.dispose(); landed.delete(id); }
@@ -21,7 +25,7 @@ export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vec
     for (const [id, model] of props) if (!ids.has(id)) { model?.root.removeFromParent(); model?.dispose(); props.delete(id); }
     for (const g of live) { let model = props.get(g.serial); if (!model) { model = buildGrenadeModel(g.id, grenadeSet(g.id, g.skin)); props.set(g.serial, model); if (model) root.add(model.root); }
       if (model) { model.root.position.copy(g.position); const ahead = Math.min(.15, Math.max(0, now - snapshotTime)); if (!g.rested) { model.root.position.addScaledVector(new THREE.Vector3(g.velocity.x, g.velocity.y, g.velocity.z), ahead); model.root.position.y -= 4.9 * ahead * ahead; } model.root.rotation.set(g.id === 'grenade-finale' || g.id === 'grenade-chope' ? 0 : g.age * 3, g.age, 0); if (g.id === 'grenade-finale' && g.launched) model.root.position.y = g.position.y - (60 - g.velocity.y * g.velocity.y / 19.6); } }
-    const active = new Set<string>();
+    const active = new Set<string>(), smoke: SmokeVolume[] = [];
     for (const event of events) {
       const age = now - event.start, spec = itemById(event.id)!.grenade!, set = grenadeSet(event.id, event.skin), thrown = `${event.serial}/scatter`;
       if (set && scatter && !seen.has(thrown)) { seen.add(thrown); if (age < 1) scatter(new THREE.Vector3(event.point.x, event.point.y, event.point.z), set, event.id); }
@@ -66,14 +70,19 @@ export function createGrenadeVisuals(scene: THREE.Scene, boom: (point: THREE.Vec
             } else {
               const m = new THREE.MeshBasicMaterial({ color: p.colour, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide }); materials.push(m);
               for (let i = 0; i < 14; i++) { const a = i * 2.39996, r = Math.sqrt(i / 14) * p.radius * .6, puff = new THREE.Mesh(sphere, m); puff.position.set(Math.cos(a) * r, 1.4 + i % 3 * .7, Math.sin(a) * r); puff.scale.set(p.radius * .5, 2.6, p.radius * .5); group.add(puff); }
+              field.standIns.add(group);
             }
           } else { const m = new THREE.MeshBasicMaterial({ color: p.colour, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false }); materials.push(m); const mesh = new THREE.Mesh(ring, m); mesh.rotation.x = -Math.PI / 2; mesh.position.y = .08; mesh.scale.setScalar(p.radius); group.add(mesh); }
         }
-        if (p.type === 'cloud') { const scale = Math.min(1, .2 + age * .8) * Math.min(1, (p.until - age) / 2); group.scale.setScalar(scale); }
+        if (p.type === 'cloud') { const scale = Math.min(1, .2 + age * .8) * Math.min(1, (p.until - age) / 2); group.scale.setScalar(scale);
+          // It bursts out fast and slows as it fills; at the end it thins where it stands.
+          if (field.standIns.has(group)) { const out = 1 - (1 - Math.min(1, .2 + age * .8)) ** 2; smoke.push({ x: p.center.x, y: event.point.y, z: p.center.z, radius: p.radius * out, height: 6 * (.35 + .65 * out), density: Math.min(1, (p.until - age) / 2), color: colorOf(p.colour), seed: event.seed + p.id }); }
+        }
         if (event.id === 'grenade-finale') group.children.forEach((m, i) => m.position.y = 2 + ((i * 1.79 - age * 6) % 20 + 20) % 20);
       }
     }
-    for (const [key, group] of areas) if (!active.has(key)) { group.removeFromParent(); group.traverse(n => { if (n instanceof THREE.Mesh) { const m = n.material as THREE.Material; if (materials.includes(m)) { m.dispose(); materials.splice(materials.indexOf(m), 1); } } }); areas.delete(key); }
+    if (smoke.length) field.volumes.set('grenades', smoke); else field.volumes.delete('grenades');
+    for (const [key, group] of areas) if (!active.has(key)) { standIn(group); group.removeFromParent(); group.traverse(n => { if (n instanceof THREE.Mesh) { const m = n.material as THREE.Material; if (materials.includes(m)) { m.dispose(); materials.splice(materials.indexOf(m), 1); } } }); areas.delete(key); }
     if (seen.size > 2048) seen.clear();
   }, reset: clear, dispose() { clear(); root.removeFromParent(); sphere.dispose(); ring.dispose(); emberGeo.dispose(); } };
 }

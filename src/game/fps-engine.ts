@@ -461,6 +461,8 @@ export interface FpsHud {
   mapJammed: boolean;
   /** Standing in smoke or gas, and how thick it is where you are, for a screen overlay. */
   cloudCover: { kind: 'smoke' | 'gas'; amount: number } | null;
+  /** The view draws smoke as a volume, so the overlay for standing in it can be light. */
+  cloudDrawn?: boolean;
   /** The district map is open full-size (M) instead of the corner minimap. */
   mapExpanded: boolean;
   objectiveHints: boolean; objectiveMarkers: ObjectiveHint[];
@@ -5906,7 +5908,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const focusStrength = normalWorldView && opticActive && graphics.depthOfField && occlusion.supported
         ? THREE.MathUtils.smoothstep(aimProgress, .2, 1) : 0;
       const scopeWeight = magnifiedSightWeight(sight);
-      const scopeActive = scopeRenderer.render(world.scene, camera, viewCamera, sight, opticActive, aimProgress, { relief: scopeRelief, focusStrength });
+      // Thermal looks through smoke, and the view from overhead keeps the plain puffs. Through a tube there is smoke but no beams.
+      const volumetrics = vision.thermal || overviewActive() || !occlusion.supported ? 'off' : nvgAiming && graphics.volumetrics === 'full' ? 'smoke' : graphics.volumetrics;
+      hud.cloudDrawn = volumetrics !== 'off';
+      const scopeActive = scopeRenderer.render(world.scene, camera, viewCamera, sight, opticActive, aimProgress, { relief: scopeRelief, focusStrength, through: volumetrics === 'off' ? undefined : occlusion.throughSmoke });
       if (debugDatasets) { canvas.dataset.scopeShadow = JSON.stringify(sight?.scopeEye?.value.toArray() ?? null); canvas.dataset.scopeBox = JSON.stringify(sight?.scopeBox?.value.toArray() ?? null); }
       // Without live capture the glass keeps its tint, coating and clearcoat highlights but shows no scenery.
       const reflectionsOn = getGraphicsSettings().sightReflections;
@@ -5922,7 +5927,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         graphics.bloom && !vision.thermal && !nvgAiming,
         normalWorldView && graphics.rainReflections, normalWorldView && graphics.waterReflections,
         normalWorldView ? graphics.godRays : 'off', normalWorldView, sunBlocker,
-        focusStrength));
+        focusStrength, volumetrics));
+      canvas.dataset.volumetrics = `${occlusion.volumetrics.smoke}:${occlusion.volumetrics.light}`;
       canvas.dataset.depthOfField = String(occlusion.depthOfFieldEnabled);
       if (debugDatasets) canvas.dataset.scopePeripheralBlur = String(peripheralStrength > 0);
       canvas.dataset.godRays = String(occlusion.godRaysEnabled);

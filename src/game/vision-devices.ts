@@ -260,8 +260,8 @@ export const visionStrain = (spec: VisionSpec | undefined, gain: number) =>
 /** NV-compatible aiming response starts only once an intensifier is over the eyes. */
 export const nvgAimingActive = (spec: VisionSpec | undefined, state: VisionState) =>
   spec?.kind === 'nvg' && state.on && state.mount >= 1 && state.tube >= .5;
-/** How much of a smoke or gas cloud the view shows, 0–.9: a thermal core sees through most of it. */
-export const cloudOpacity = (amount: number, thermal: boolean) => Math.min(.9, .25 + amount * .7) * (thermal ? .3 : 1);
+/** How much of a smoke or gas cloud the view shows, 0–.9: a thermal core sees through most of it. Where the cloud is `drawn` as a volume the world is hidden already, and only a little is laid over the gun. */
+export const cloudOpacity = (amount: number, thermal: boolean, drawn = false) => Math.min(.9, .25 + amount * .7) * (thermal ? .3 : drawn ? .22 : 1);
 /** The control-guide name for a worn device's key. */
 export const visionKeyLabel = (spec: VisionSpec) => spec.kind === 'iff' ? 'IFF goggles' : spec.kind === 'nvg' ? spec.iff ? 'Night vision + IFF · J IFF only' : 'Night vision' : spec.palettes.length > 1 ? 'Thermal · J palette' : 'Thermal';
 /** A dual housing presents one fused image through two closely aligned eyepieces. */

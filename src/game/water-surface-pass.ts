@@ -38,14 +38,17 @@ export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THR
       active = visible && surfaces.some(m => m.transparent);
       return active;
     },
-    render(target: THREE.WebGLRenderTarget) {
-      if (!active || !target.depthTexture) {
+    /** `between` runs once the solid scenery is drawn and its depth can be read, before anything see-through: smoke is worked out there (volumetrics.ts). */
+    render(target: THREE.WebGLRenderTarget, between?: () => void) {
+      if (!active && !between || !target.depthTexture) {
         renderer.render(scene, camera); return;
       }
-      if (!snapshot) snapshot = new THREE.WebGLRenderTarget(target.width, target.height, {
-        type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(target.width, target.height),
-      });
-      if (snapshot.width !== target.width || snapshot.height !== target.height) snapshot.setSize(target.width, target.height);
+      if (active) {
+        if (!snapshot) snapshot = new THREE.WebGLRenderTarget(target.width, target.height, {
+          type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(target.width, target.height),
+        });
+        if (snapshot.width !== target.width || snapshot.height !== target.height) snapshot.setSize(target.width, target.height);
+      }
       opaque.clear(); transparent.clear();
       scene.traverseVisible(object => {
         const m = (object as THREE.Mesh).material;
@@ -54,27 +57,30 @@ export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THR
         }
       });
       const background = scene.background, autoClear = renderer.autoClear;
-      const shadowUpdate = renderer.shadowMap.autoUpdate, seenInto = surfaces.filter(m => m.transparent), depthWrites = seenInto.map(m => m.depthWrite);
+      const shadowUpdate = renderer.shadowMap.autoUpdate, seenInto = active ? surfaces.filter(m => m.transparent) : [], depthWrites = seenInto.map(m => m.depthWrite);
       try {
         transparent.forEach(m => { m.visible = false; });
         renderer.render(scene, camera); // Resolves the multisampled opaque colour and depth.
-        renderer.resetState();
-        renderer.initRenderTarget(snapshot);
-        renderer.copyTextureToTexture(target.texture, snapshot.texture);
-        renderer.copyTextureToTexture(target.depthTexture, snapshot.depthTexture!);
-        // Copying binds read/draw framebuffers internally; explicitly restore our target.
-        renderer.setRenderTarget(target);
-        caustics.follow(focus.current?.material);
-        if(caustics.render(snapshot,target)) {
-          // Refraction sees the same lit receivers as the above-water view.
-          // r180 can leave another texture unit active when the destination
-          // is already cached on unit zero after the receiver pass.
+        if (active) {
           renderer.resetState();
-          renderer.copyTextureToTexture(target.texture,snapshot.texture);
+          renderer.initRenderTarget(snapshot!);
+          renderer.copyTextureToTexture(target.texture, snapshot!.texture);
+          renderer.copyTextureToTexture(target.depthTexture, snapshot!.depthTexture!);
+          // Copying binds read/draw framebuffers internally; explicitly restore our target.
           renderer.setRenderTarget(target);
+          caustics.follow(focus.current?.material);
+          if(caustics.render(snapshot!,target)) {
+            // Refraction sees the same lit receivers as the above-water view.
+            // r180 can leave another texture unit active when the destination
+            // is already cached on unit zero after the receiver pass.
+            renderer.resetState();
+            renderer.copyTextureToTexture(target.texture,snapshot!.texture);
+            renderer.setRenderTarget(target);
+          }
         }
+        if (between) { between(); renderer.setRenderTarget(target); }
         for (const { uniforms: u } of seenInto) {
-          u.uSceneColor.value = snapshot.texture; u.uSceneDepth.value = snapshot.depthTexture;
+          u.uSceneColor.value = snapshot!.texture; u.uSceneDepth.value = snapshot!.depthTexture;
           u.uViewport.value.set(target.width, target.height);
           u.uCameraRange.value.set(camera.near, camera.far);
           u.uInverseViewProjection.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
@@ -86,7 +92,7 @@ export function createWaterSurfacePass(renderer: THREE.WebGLRenderer, scene: THR
         for (const m of seenInto) m.depthWrite = true;
         scene.background = null; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
         renderer.render(scene, camera);
-        rendered = true;
+        rendered = active;
       } finally {
         // A later scope/optic camera must not sample this camera's screen buffers.
         for (const m of seenInto) m.uniforms.uRefractionReady.value = 0;

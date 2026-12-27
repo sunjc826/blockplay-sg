@@ -234,7 +234,7 @@ export function* worldAtmosphereSteps(scene: THREE.Scene, anchors: readonly { x:
       advanceAirflow(scene, step, exposurePoint, washSurface, reduced);
       haze += ((active.weather === 'haze' ? 1 : 0) - haze) * blend; sunlight += (preset.sun - sunlight) * blend;
       sunRays.direction = lighting.key; sunRays.color = lighting.keyColor; sunRays.elevation = lighting.elevation;
-      sunRays.sunlight = sunlight; sunRays.reduced = reduced; sunRays.moon = moonRayAmount(lighting.elevation);
+      sunRays.sunlight = sunlight; sunRays.reduced = reduced; sunRays.haze = haze; sunRays.moon = moonRayAmount(lighting.elevation);
       const time = (now % 3600_000) / 1000, trees = treeWindTime(scene);
       if (trees !== treeClock) gustClock = treeClock = trees; else gustClock += step;
       scene.userData.groundCover?.grass.update(camera, gustClock, reduced, coarsePointer?.matches ?? false, getGraphicsSettings().grassDetail, wind, GRASS_LAYOUT_BUDGET, ground);

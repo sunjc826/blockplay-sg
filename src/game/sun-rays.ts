@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import type { Direction } from './world-lighting';
 import { hideNonOccluders } from './viewmodel-occlusion';
+import { SMOKE_LEFT_GLSL } from './smoke-volumes';
 
 export type SunRayQuality = 'off' | 'low' | 'high';
 export interface SunRayLight {
   direction: Direction; color: string; elevation: number; sunlight: number; reduced: boolean;
   /** Once the sun is down: how far the moon has taken over as the key light, 0–1. `direction` and `color` are then the moon's. */
   moon?: number;
+  /** Haze in the air, 0–1. */
+  haze?: number;
 }
 /** Display-space light added over unobstructed sky, for lens visibility tests. */
 export interface SunRayOverlay { texture: THREE.Texture; color: THREE.Color }
@@ -74,6 +77,7 @@ export function createSunRays(renderer: THREE.WebGLRenderer, camera: THREE.Persp
     sunUv: { value: new THREE.Vector2() }, aspect: { value: 1 }, texel: { value: new THREE.Vector2() },
     rayColor: { value: new THREE.Color() }, samples: { value: 32 },
     near: { value: camera.near }, far: { value: camera.far },
+    tVolumetric: { value: null as THREE.Texture | null },
   };
   const material = (fragmentShader: string) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false });
   const maskMaterial = material(/* glsl */`
@@ -124,14 +128,16 @@ export function createSunRays(renderer: THREE.WebGLRenderer, camera: THREE.Persp
     }`);
   const blendMaterial = material(/* glsl */`
     #include <packing>
-    varying vec2 vUv; uniform sampler2D tDepth,tRays; uniform vec3 rayColor; uniform float near,far;
+    varying vec2 vUv; uniform sampler2D tDepth,tRays,tVolumetric; uniform vec3 rayColor; uniform float near,far;
+    ${SMOKE_LEFT_GLSL}
     void main(){
       float d=texture2D(tDepth,vUv).r;
       float distanceToSurface=-perspectiveDepthToViewZ(d,near,far);
       // Only the first few metres of air are too short to scatter: shafts still fall across ground and trunks nearby,
       // at a reduced strength that keeps close scenery from washing out; a long view carries them in full.
       float air=smoothstep(.5,10.0,distanceToSurface)*(.45+.55*smoothstep(10.0,80.0,distanceToSurface));
-      float ray=texture2D(tRays,vUv).r*air;
+      // The rays belong to the scenery behind any smoke, so they fade with it.
+      float ray=texture2D(tRays,vUv).r*air*smokeLeft(tVolumetric,vUv);
       gl_FragColor=vec4(rayColor*ray,0.0);
     }`);
   // Add a bounded display-space glow without changing canvas coverage.
@@ -146,10 +152,10 @@ export function createSunRays(renderer: THREE.WebGLRenderer, camera: THREE.Persp
   return {
     overlay,
     get size() { return { width: mask.width, height: mask.height }; },
-    render(picture: THREE.WebGLRenderTarget, depth: THREE.DepthTexture, quality: Exclude<SunRayQuality, 'off'>, light: SunRayLight, uv: THREE.Vector2, strength: number, blocker?: SunRayBlocker) {
+    render(picture: THREE.WebGLRenderTarget, depth: THREE.DepthTexture, quality: Exclude<SunRayQuality, 'off'>, light: SunRayLight, uv: THREE.Vector2, strength: number, blocker: SunRayBlocker | undefined, smoke: THREE.Texture) {
       const budget = SUN_RAY_BUDGET[quality], w = Math.max(1, Math.ceil(picture.width * budget.scale)), h = Math.max(1, Math.ceil(picture.height * budget.scale));
       if (mask.width !== w || mask.height !== h) { mask.setSize(w, h); rays.setSize(w, h); }
-      uniforms.tDepth.value = depth; uniforms.texel.value.set(1 / picture.width, 1 / picture.height);
+      uniforms.tVolumetric.value = smoke; uniforms.tDepth.value = depth; uniforms.texel.value.set(1 / picture.width, 1 / picture.height);
       uniforms.sunUv.value.copy(uv); uniforms.aspect.value = camera.aspect; uniforms.samples.value = budget.samples;
       uniforms.rayColor.value.set(light.color).convertLinearToSRGB().multiplyScalar(strength * RAY_GAIN);
       uniforms.near.value = camera.near; uniforms.far.value = camera.far;

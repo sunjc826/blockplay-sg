@@ -120,7 +120,7 @@ export function createLightning(parent: THREE.Object3D) {
       void main() { float r = length(vUv); if (r > 1.0) discard;
         vec3 c = mix(color, vec3(1.0), .35) * pow(1.0 - r, 2.2) * flash; gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }` });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial); glow.name = 'lightning-glow'; glow.frustumCulled = false; root.add(glow);
-  root.traverse(o => { o.raycast = () => {}; o.userData.fpsEffect = true; });
+  root.traverse(o => { o.raycast = () => {}; o.userData.fpsEffect = o.userData.scenery = true; }); // Scenery: always beyond any smoke (volumetrics.ts).
   const flash = { bolt: 0, forks: 0, sky: 0 }, forward = new THREE.Vector3(), eye = new THREE.Vector3(), origin = new THREE.Vector3();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), side = new THREE.Vector3(), along = new THREE.Vector3(), toEye = new THREE.Vector3();
   let drawn = -1, strike: Strike | null = null, disposed = false;

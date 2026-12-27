@@ -566,7 +566,8 @@ shader, so a new kind costs no pipeline. `mixWater` turns a water into another k
 them: Pulau Ubin's creek and mangrove bay are muddy and run out into a green sea. A colour in place of a kind is for falls
 and floods. A `pool` gets a pale tiled bed, other water silt. The bay has quay walls and a bed 1.56 m below its mean surface.
 Ultra water adds two moving scales of procedural wind normals, depth-dependent
-absorption and refraction on every water with a bed under it. `water-surface-pass.ts` draws opaque
+absorption and refraction on every water with a bed under it. `water-surface-pass.ts` (whose split also serves the smoke in
+[VOLUMETRICS.md](VOLUMETRICS.md)) draws opaque
 materials, copies their resolved HDR colour/depth, then draws transparent
 materials into the original target, so geometry is not rendered twice for
 refraction. Depth rejection keeps foreground quays and hulls out of the

@@ -1,0 +1,62 @@
+# Volumetric smoke and light
+
+Graphics → Volumetric smoke and light: Off, Smoke, or Smoke and light. High uses Smoke, Ultra uses Smoke and light, the
+rest are off. In the console it is `r_volumetrics off|smoke|full`.
+
+## What was there before
+
+- **Fog** (`THREE.Fog`, and the height haze of a district look) is not volumetric. It tints each surface by how far away it
+  is and knows nothing of what lies between, so it can have no shadows, beams or edges in it. It stays: it is what makes
+  distance read, and it costs nothing.
+- **God rays** (`SUN-RAYS.md`) smear the bright sky across the picture. They need the sun in view or near it.
+- **Smoke** was fourteen see-through balls to a grenade and flat puffs to an event. At night they shone white, and ambient
+  occlusion drew the corners behind a cloud on the face of it, so you could make out what it hid.
+
+## How it works
+
+`src/game/volumetrics.ts` steps along each pixel's line of sight at half resolution, as far as the scenery it ends on.
+
+- **Clouds** come from `smoke-volumes.ts`. Whoever owns one lists it there each frame (`grenade-visuals.ts`,
+  `combat-event-visuals.ts`). They are lit by the sun or moon through its shadow map, by the sky, and by the six nearest
+  street lamps, and shade themselves.
+- **Light in the air** (Smoke and light only) is sunlight or moonlight seen through the same shadow map, and a cone under
+  each lamp. There is more with a low sun and in haze, none under rain cloud or with reduced effects.
+
+The drawn cloud must hide what the rules say it hides: `smokeBetween` in `arena-rules.ts` blocks sight through an upright
+cylinder. The cloud is drawn a tenth wider, so its ragged edge lies outside that, and a test holds the two together.
+A change to one needs a change to the other.
+
+Order of drawing, when smoke is in view:
+
+1. Solid scenery. The clouds are worked out against its depth.
+2. See-through scenery: glass, water, painted lines.
+3. The smoke, over all of that. Where it is thick it leaves its own depth.
+4. Effects (`fpsEffect`), tested against that depth pixel by pixel. A tracer in front of a cloud shows and one behind does
+   not. Sorting whole objects could not do this: tracers share one mesh, and so does most glass. Something tagged
+   `fpsEffect` that is never nearer than smoke, such as lightning, also takes `userData.scenery`.
+
+The old balls and puffs are still built, as stand-ins. They show wherever the volume pass does not run: the lighter presets,
+software renderers, thermal sights, the view from overhead, and reflections. Night vision gets smoke without beams.
+
+The start of each pixel's steps follows a 4 x 4 pattern that is averaged away afterwards. Anything else that reads the pass
+must average it too (`SMOKE_LEFT_GLSL`), or a weave shows.
+
+## Cost
+
+On the Mac virtual machine, median frame at 1280 x 720 in the review page: about 0.4 ms for smoke filling the view, and 0.5
+to 1.5 ms for smoke and light. In training at Marina Bay on Ultra, light added 0 to 2.5 ms, about the spread between runs.
+On High with no smoke in view there is no extra pass and the count of Metal pipelines is unchanged. Not timed on Windows.
+
+High leaves the light out because Marina Bay is already at the edge of what Metal can hold (`PIPELINE-BUDGET.md`). On
+Windows that limit does not apply.
+
+## Limits
+
+- Sixteen clouds in one view; the farthest are left out past that.
+- In a scope the smoke goes over tracers in front of it as well.
+- Blasts, burning wrecks, dust and the Merlion's mist are still sprites.
+
+## Looking at it
+
+`scripts/fixtures/volumetrics.html?district=toa-payoh&time=night`, then in the console `view({mode:'full',clouds:[[13,0]]})`,
+`search()` for places where sunbeams show, and `time()` to compare the settings. It needs a real GPU.

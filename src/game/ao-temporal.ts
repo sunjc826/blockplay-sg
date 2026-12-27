@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { SMOKE_LEFT_GLSL } from './smoke-volumes';
 
 /**
  * Keeps ambient occlusion still while the view moves. GTAO works at half
@@ -77,7 +78,9 @@ uniform sampler2D tAO;
 uniform sampler2D tDepth;
 uniform mat4 projectionInverse;
 uniform float intensity;
+uniform sampler2D tVolumetric;
 varying vec2 vUv;
+${SMOKE_LEFT_GLSL}
 ${VIEW_DEPTH}
 void main() {
   vec4 scene = textureLod(tScene, vUv, 0.0);
@@ -100,8 +103,11 @@ void main() {
     }
     ao = sum / total;
   }
-  gl_FragColor = vec4(scene.rgb * mix(1.0, ao, intensity), scene.a);
+  // Smoke is already in the picture, and its depth in the depth: shade only what stands clear of it.
+  gl_FragColor = vec4(scene.rgb * mix(1.0, ao, intensity * smoothstep(.6, 1.0, smokeLeft(tVolumetric, vUv))), scene.a);
 }`;
+/** Clear air, for a frame with no smoke in it. */
+const clear = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); clear.needsUpdate = true;
 
 export function createAoTemporal() {
   const targets = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false,
@@ -111,7 +117,7 @@ export function createAoTemporal() {
       cameraWorld: { value: new THREE.Matrix4() }, previousView: { value: new THREE.Matrix4() }, previousProjection: { value: new THREE.Matrix4() },
       texel: { value: new THREE.Vector2() }, historyWeight: { value: 0 } } });
   const composite = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: COMPOSITE, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
-    uniforms: { tScene: { value: null }, tAO: { value: null }, tDepth: { value: null }, projectionInverse: { value: new THREE.Matrix4() }, intensity: { value: 1 } } });
+    uniforms: { tScene: { value: null }, tAO: { value: null }, tDepth: { value: null }, projectionInverse: { value: new THREE.Matrix4() }, intensity: { value: 1 }, tVolumetric: { value: clear as THREE.Texture } } });
   const quad = new FullScreenQuad();
   let current = 0, valid = false;
   const previousView = new THREE.Matrix4(), previousProjection = new THREE.Matrix4();
@@ -123,7 +129,7 @@ export function createAoTemporal() {
      * writes `scene` darkened by the result into `output`.
      */
     render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, ao: THREE.WebGLRenderTarget, depth: THREE.Texture,
-      scene: THREE.Texture, output: THREE.WebGLRenderTarget, intensity: number, historyWeight = AO_HISTORY_WEIGHT) {
+      scene: THREE.Texture, output: THREE.WebGLRenderTarget, intensity: number, historyWeight = AO_HISTORY_WEIGHT, smoke: THREE.Texture = clear) {
       if (targets[0].width !== ao.width || targets[0].height !== ao.height) { targets.forEach(t => t.setSize(ao.width, ao.height)); valid = false; }
       const read = targets[current], write = targets[1 - current];
       const r = resolve.uniforms;
@@ -135,7 +141,7 @@ export function createAoTemporal() {
       renderer.setRenderTarget(write); quad.material = resolve; quad.render(renderer);
       const c = composite.uniforms;
       c.tScene.value = scene; c.tAO.value = write.texture; c.tDepth.value = depth;
-      c.projectionInverse.value.copy(camera.projectionMatrixInverse); c.intensity.value = intensity;
+      c.projectionInverse.value.copy(camera.projectionMatrixInverse); c.intensity.value = intensity; c.tVolumetric.value = smoke;
       renderer.setRenderTarget(output); quad.material = composite; quad.render(renderer);
       renderer.setRenderTarget(previousTarget);
       previousView.copy(camera.matrixWorldInverse); previousProjection.copy(camera.projectionMatrix);

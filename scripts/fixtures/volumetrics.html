@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Volumetric smoke and light: review and timing</title></head><body style="margin:0"><script type="module">
+// ?district=…&time=noon|morning|evening|night&weather=sunny|haze|thunderstorm, &rain and &water for their reflections, &flat without ambient occlusion and bloom. window.view({...}) draws; window.time() measures.
+import * as THREE from 'three';
+import { createWorldOcclusion } from '/src/game/world-occlusion.ts';
+import { getRegion } from '/src/game/regions.ts';
+import { createWorldAtmosphere } from '/src/game/world-atmosphere.ts';
+import { createSunShadows } from '/src/game/fps-sun-shadows.ts';
+import { setEnvironmentSettings } from '/src/game/environment-settings.ts';
+import { setGraphicsSettings, getGraphicsSettings } from '/src/game/graphics-settings.ts';
+import { createNightLights } from '/src/game/world-night-lights.ts';
+import { DISTRICT_INTERIORS } from '/src/game/district-interiors.ts';
+import { createGrenadeVisuals } from '/src/game/grenade-visuals.ts';
+const q=new URLSearchParams(location.search),W=+(q.get('w')||1280),H=+(q.get('h')||720);
+setGraphicsSettings({pixelDensity:1,scale:1,rainReflections:false,waterReflections:false,waterDetail:'high',grassDetail:'high',shadowDetail:'high',godRays:q.get('rays')||'low',bloom:true,smaa:false});
+setEnvironmentSettings({weather:q.get('weather')||'sunny',timeOfDay:q.get('time')||'noon',celebration:'none',reducedEffects:false,shadows:true,occlusion:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W,H);renderer.autoClear=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const region=getRegion(q.get('district')||'raffles-place'),world=region.build(),camera=new THREE.PerspectiveCamera(75,W/H,.08,800);
+const shadows=createSunShadows(renderer,world.scene),air=createWorldAtmosphere(world.scene,[],world.obstacles,false,renderer,false,world.groundHeight?.bind(world));
+const night=createNightLights(world.scene,{roads:region.mapRoads,roadWidth:region.roadWidth,bounds:world.bounds??region.bounds,obstacles:world.obstacles,interiors:DISTRICT_INTERIORS[region.id]});
+const post=createWorldOcclusion(renderer,world.scene,camera),grenades=createGrenadeVisuals(world.scene,()=>{});
+const at={x:region.spawn.x,y:1.7,z:region.spawn.z,yaw:region.spawn.yaw,pitch:0};let events=[],clock=8,mode='full';
+// `wall` stands a low dark kerb across the view, to see where smoke begins on it.
+const wall=new THREE.Mesh(new THREE.BoxGeometry(30,.8,.5),new THREE.MeshStandardMaterial({color:'#20242a'}));wall.visible=false;world.scene.add(wall);
+// Two streaks in one mesh, as the game pools its tracers: `tracer` and `behind` place them.
+const figure=new THREE.Mesh(new THREE.CapsuleGeometry(.3,1.2,4,10),new THREE.MeshStandardMaterial({color:'#b8402a'}));figure.visible=false;world.scene.add(figure);
+const tracer=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,3),new THREE.MeshBasicMaterial({color:'#ffd060',transparent:true,toneMapped:false,depthWrite:false}));tracer.visible=false;tracer.userData.fpsEffect=true;world.scene.add(tracer);
+const pool=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:'#ff30ff',transparent:true,toneMapped:false,depthWrite:false}));pool.frustumCulled=false;pool.visible=false;pool.userData.fpsEffect=true;world.scene.add(pool);
+const ahead=(d,side=0)=>({x:at.x-Math.sin(at.yaw)*d+Math.cos(at.yaw)*side,z:at.z-Math.cos(at.yaw)*d-Math.sin(at.yaw)*side});
+const floor=(x,z)=>world.groundHeight?.(x,z)??0;
+window.hide=name=>{world.scene.traverse(o=>{if(o.name===name)o.visible=false})};
+window.seeThrough=()=>{const l=[];world.scene.traverseVisible(o=>{const m=[o.material].flat()[0];if(o.isMesh||o.isPoints||o.isSprite)if(m?.transparent)l.push([o.name||o.parent?.name||'?',m.name||m.type,o.renderOrder,o.isInstancedMesh?o.count:1].join('|'))});return l};
+window.info=()=>{const s=world.scene.userData;return{at,spawn:region.spawn,rays:s.sunRays,lamps:s.lampLight?.heads.length/4,lampLight:s.lampLight?.light.toArray(),volumetrics:post.volumetrics,exposure:renderer.toneMappingExposure,errors:renderer.getContext().getError()}};
+window.lamp=(n=0)=>{const h=world.scene.userData.lampLight.heads;const l=[];for(let i=0;i<h.length;i+=4)l.push({x:h[i],y:h[i+1],z:h[i+2],h:h[i+3],d:Math.hypot(h[i]-at.x,h[i+2]-at.z)});l.sort((a,b)=>a.d-b.d);return l.slice(n,n+6)};
+function step(dt){camera.position.set(at.x,at.y,at.z);camera.rotation.set(at.pitch,at.yaw,0,'YXZ');camera.updateMatrixWorld();
+ shadows.update(true,camera,world.scene.userData.sunRays?.direction??{x:.3,y:1,z:.2},dt,2048);air.update(dt,camera);night.update(air.light.lighting,0,dt,camera,renderer,air.look?.uniforms);renderer.toneMappingExposure=air.light?.lighting?.exposure??renderer.toneMappingExposure;
+ grenades.update([],events,clock);}
+function draw(){post.render(!q.has('flat'),!q.has('flat'),q.has('rain'),q.has('water'),q.get('rays')||'low',true,undefined,0,mode);}
+// clouds: [distance, side, id, age]; age counts from the burst.
+window.view=(o={})=>{Object.assign(at,o.at||{});if(o.mode)mode=o.mode;if(o.clouds){events=o.clouds.map(([d,s,id='grenade-smoke',age=8],i)=>{const p=ahead(d,s);return{serial:i+1+performance.now()|0,id,caller:'x',point:{...p,y:floor(p.x,p.z)},heading:0,start:clock-age,seed:i*17+3}});grenades.reset();}
+ figure.visible=!!o.figure;if(o.figure){const p=ahead(...o.figure);figure.position.set(p.x,floor(p.x,p.z)+.9,p.z);}
+ wall.visible=!!o.wall;if(o.wall){const p=ahead(o.wall[0],o.wall[1]);wall.position.set(p.x,floor(p.x,p.z)+.4,p.z);wall.rotation.y=at.yaw+(o.wall[2]||0);}
+ tracer.visible=!!o.tracer;pool.visible=!!o.behind;if(o.behind){const p=ahead(...o.behind),q=ahead(...(o.tracer||o.behind));pool.geometry.setAttribute('position',new THREE.Float32BufferAttribute([p.x-2,at.y+.3,p.z,p.x+2,at.y+.3,p.z,q.x-1,at.y+.3,q.z,q.x+1,at.y+.3,q.z],3));}if(o.tracer){const p=ahead(...o.tracer);tracer.position.set(p.x,at.y-.1,p.z);tracer.rotation.y=at.yaw+1.2;}
+ for(let i=0;i<(o.settle??3);i++)step(i?1/60:1);draw();return window.info();};
+// Looks for standing places where light in the air shows as beams: the most uneven difference between with and without.
+window.search=(tries=60,spread=70)=>{const w=160,h=90,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),grab=()=>{x.drawImage(renderer.domElement,0,0,w,h);return x.getImageData(0,0,w,h).data};
+ const d=world.scene.userData.sunRays.direction,base=Math.atan2(-d.x,-d.z),out=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let n=0;n<tries;n++){const p={x:region.spawn.x+(rnd()-.5)*2*spread,z:region.spawn.z+(rnd()-.5)*2*spread,yaw:base+(rnd()-.5)*2.4,pitch:.08};if(world.obstacles.some(o=>Math.abs(o.x-p.x)<(o.w??o.width??2)/2+.6&&Math.abs(o.z-p.z)<(o.d??o.depth??2)/2+.6))continue;
+  window.view({mode:'off',at:p,settle:2});const a=grab();mode='full';draw();const b=grab();let sum=0,edge=0;const f=i=>b[i]+b[i+1]+b[i+2]-a[i]-a[i+1]-a[i+2];for(let i=0;i<a.length-w*4-32;i+=4){const v=f(i);sum+=v;edge+=Math.abs(v-f(i+28))}
+  out.push({...p,mean:+(sum/a.length*4/3).toFixed(1),edge:+(edge/a.length*4/3).toFixed(2)});}
+ return out.sort((a,b)=>b.edge-a.edge).slice(0,4);};
+const gl=renderer.getContext(),px=new Uint8Array(4);
+window.time=async(modes=['off','smoke','full'],frames=60)=>{const r=Object.fromEntries(modes.map(m=>[m,[]]));
+ for(let round=0;round<4;round++)for(const m of modes){mode=m;for(let i=0;i<frames/4+4;i++){step(1/60);const t=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(i>=4)r[m].push(performance.now()-t);if(i%8===0)await new Promise(f=>setTimeout(f,0));}}
+ return Object.fromEntries(modes.map(m=>{const s=r[m].sort((a,b)=>a-b);return[m,{median:+s[s.length>>1].toFixed(2),p95:+s[Math.floor(s.length*.95)].toFixed(2)}]}));};
+// A scope's round picture: the same smoke has to be in it.
+window.scope=(fov=12)=>{const t=new THREE.WebGLRenderTarget(512,512,{depthTexture:new THREE.DepthTexture(512,512,THREE.UnsignedIntType)}),c=camera.clone();c.aspect=1;c.fov=fov;c.updateProjectionMatrix();
+ renderer.setRenderTarget(t);renderer.clear();post.throughSmoke(()=>renderer.render(world.scene,c),t,c);const p=new Uint8Array(512*512*4);renderer.readRenderTargetPixels(t,0,0,512,512,p);renderer.setRenderTarget(null);t.dispose();
+ const e=document.createElement('canvas');e.width=e.height=512;const x=e.getContext('2d'),im=x.createImageData(512,512);for(let y=0;y<512;y++)for(let i=0;i<2048;i++){const v=p[(511-y)*2048+i]/255;im.data[y*2048+i]=i%4===3?255:255*Math.min(1,v**(1/2.2));}x.putImageData(im,0,0);return e.toDataURL('image/png');};
+window.hardware=(()=>{const d=gl.getExtension('WEBGL_debug_renderer_info');return d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL):''})();
+window.view();window.ready=true;
+</script></body></html>
