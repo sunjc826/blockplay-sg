@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { boundedRaycast } from './ray-bounds-tree';
+// The triangles of whatever an instance or a mesh is made of are looked up too, for every ray cast from here on.
+import './shape-raycast';
 
 /**
  * Faster rays through large instanced scenery. Three tests every instance of
