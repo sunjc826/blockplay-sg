@@ -221,7 +221,7 @@ export interface ArenaRaider {
   /** Finite mounted-gun stock; absent on drones. */
   ammo?: number;
 }
-export interface ArenaFeed { id: string; text: string; killerId?: string; victimId?: string; bounty?: RaiderBounty; /** What did it, where that is more than the killer's gun. */ cause?: string; /** Damage left over after the kill, where it was enough to show (overkill). */ overkill?: number }
+export interface ArenaFeed { id: string; text: string; killerId?: string; victimId?: string; bounty?: RaiderBounty; /** What did it, where that is more than the killer's gun. */ cause?: string; /** The gun it was fired from, as it was then: the killer may have another by now. */ gun?: string; headshot?: true; /** Damage left over after the kill, where it was enough to show (overkill). */ overkill?: number }
 /**
  * Something said aloud: a bot's bark (npc-barks) or a player's callout from the
  * wheel (player-callouts). Screens decide who is near enough to hear it.
@@ -304,7 +304,7 @@ export interface ArenaInput {
 export type ArenaWeapon = Pick<WeaponSpec, 'damage' | 'interval' | 'capacity' | 'reload' | 'requiresMount' | 'bolt' | 'handling'> & Partial<Pick<WeaponSpec, 'ballistics' | 'traits'>> & { accessories?: { muzzle?: MuzzleDevice }; rentalRemainingMs?: number; equipment?: { variant: string; skin?: string } };
 /** The most any round goes through. */
 export const MAX_PASSES = 3;
-type ShotWorth = Pick<WeaponSpec, 'damage' | 'traits'>;
+type ShotWorth = Pick<WeaponSpec, 'damage' | 'traits'> & { /** The catalog's gun it left, for the kill feed. */ gun?: string };
 export interface ArenaPoint { x: number; y: number; z: number }
 export interface ArenaShot { hitId: string | null; killed: boolean; damage: number; /** The round went through the head, for the shooter's hit sound. */ headshot?: boolean }
 export interface ArenaVitals { secondWind?: SecondWind; health: number; armor: number }
@@ -1287,8 +1287,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const text = barker.offer(actor.id, { faction: actor.faction, side: getArenaFaction(actor.faction)?.side, role: actor.role, rank: actor.rank, operator: actor.operator }, event, elapsed);
     if (text) say(actor.id, text, event);
   }
-  const announce = (text: string, killerId?: string, victimId?: string, bounty?: RaiderBounty, cause?: string, overkill?: number) => {
-    feed.push({ ...(validRaiderBounty(bounty) ? { bounty } : {}), id: String(++eventId), text, ...(killerId ? { killerId } : {}), ...(victimId ? { victimId } : {}), ...(cause ? { cause } : {}), ...(overkill ? { overkill } : {}) });
+  const announce = (text: string, killerId?: string, victimId?: string, bounty?: RaiderBounty, cause?: string, overkill?: number, shot?: { gun?: string; headshot: boolean }) => {
+    feed.push({ ...(validRaiderBounty(bounty) ? { bounty } : {}), id: String(++eventId), text, ...(killerId ? { killerId } : {}), ...(victimId ? { victimId } : {}), ...(cause ? { cause } : {}), ...(overkill ? { overkill } : {}), ...(shot?.gun ? { gun: shot.gun } : {}), ...(shot?.headshot ? { headshot: true as const } : {}) });
     if (feed.length > 8) feed.shift();
   };
   const groundObstacles = obstacles.filter(o => (o.maxY ?? 200) > 0.15);
@@ -2072,6 +2072,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const landed = new Map<string, ArenaShot[]>();
   let roundSerial = 0, impactSerial = 0;
   const impacts: ConfirmedImpact[] = [];
+  /** The catalog's own gun behind one of somebody's families. */
+  const gunOf = (entry: InternalActor, family: number) => (entry.actor.bot ? entry.actor.variant : entry.weapons[family]?.equipment?.variant) ?? DEFAULT_VARIANTS[family];
   /** Sends a carried gun's round on its way; an instant gun still resolves at once. */
   function launch(entry: InternalActor, origin: ArenaPoint, ray: ArenaPoint, weapon: ArenaWeapon, range: number, family: number): ArenaShot {
     const ballistics = entry.spec?.ballistics ?? weapon.ballistics;
@@ -2080,7 +2082,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // A fired-up player (food-effects) lands every round harder.
     const damage = weapon.damage * (entry.meals ? arenaFoodModifiers(entry.meals).damage : 1);
     // Heads, limbs and distance count alike for players and bots.
-    const worth: ShotWorth = { damage, traits: entry.spec?.traits ?? weapon.traits };
+    const worth: ShotWorth = { damage, traits: entry.spec?.traits ?? weapon.traits, gun: gunOf(entry, family) };
     if (!ballistics || isInstant(ballistics)) return resolveShot(entry, origin, ray, damage, range, ignoreHull, worth, undefined, calibre, false);
     const piercing = findTrait(worth.traits, 'penetration');
     send({ shooter: entry, origin, direction: ray, ballistics, damage, spec: worth, calibre, power: weapon.damage, ignoreHull,
@@ -2146,7 +2148,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
    * A round's `calibre` is held to the victim's insert rating (armor-inserts).
    */
   /** The gun round being resolved, so a kill it makes can be scored as a headshot or a longshot. */
-  let shotInFlight: { headshot: boolean; range: number } | undefined;
+  let shotInFlight: { headshot: boolean; range: number; gun?: string } | undefined;
   function hurtActor(victim: InternalActor, damage: number, attacker?: InternalActor, cause?: string, from?: ArenaPoint, blasted = false, piercing = false, calibre?: number, shred = 0, fromStreak = false) {
     if (fromStreak && (finished || !victim.actor.alive || elapsed < (victim.shieldUntil ?? 0) || attacker && (attacker === victim || !streaks?.enemy(attacker.actor, victim.actor)))) return {hitId:victim.actor.id,killed:false,damage:0};
     if (preparingPlayers.has(victim.actor.id)) return { hitId: victim.actor.id, killed: false, damage: 0 };
@@ -2206,7 +2208,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (takes && !victim.actor.bot && distance(attacker!.actor, victim.actor) <= takes.within) attacker!.spoils = { x: victim.actor.x, z: victim.actor.z, until: elapsed + takes.for };
       if (factionHeat && isSquad(victim.actor.faction)) factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker));
       const tag = OVERKILL_TAGS[overkillTier(overkill)];
-      announce((cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`) + (tag ? ` · ${tag}` : ''), attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'), overkill);
+      announce((cause && !attacker ? `${cause} killed ${victim.actor.name}` : attacker === victim ? `${victim.actor.name} ownself kill ownself` : `${attacker?.actor.name ?? 'Vehicle'} eliminated ${victim.actor.name}`) + (tag ? ` · ${tag}` : ''), attacker?.actor.id, victim.actor.id, undefined, cause ?? (attacker ? undefined : 'Vehicle'), overkill, attacker && !cause && !fromStreak ? shotInFlight : undefined);
       if (attacker && attacker !== victim) { bark(attacker, 'kill'); settleScore(attacker, victim); }
       // The nearest of their own side who saw it go down says so.
       const witness = [...members.values()].filter(m => m !== victim && m.actor.bot && m.actor.alive && !m.reserve && alongside(m.actor, victim.actor) && distance(m.actor, victim.actor) <= 30)
@@ -2476,7 +2478,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (victim && !hostile(entry.actor, victim.actor) && !(!entry.actor.bot && isProxyFaction(victim.actor.faction))) { joltTeammate(victim, damage, source, entry); return { ...EMPTY_SHOT, stopped: true, ...taken }; }
     if (victim && entry.actor.bot && !victim.actor.bot && elapsed < (victim.shieldUntil ?? 0)) return { hitId: victim.actor.id, killed: false, damage: 0, stopped: true, ...taken };
     if (!victim) return { ...EMPTY_SHOT, stopped: true };
-    shotInFlight = { headshot, range: (flown ?? 0) + nearest };
+    shotInFlight = { headshot, range: (flown ?? 0) + nearest, gun: spec?.gun };
     try { return { ...wound(victim, origin, ray, nearest, damage, entry, undefined, ignore ? origin : undefined, calibre), headshot, stopped: true, ...taken }; }
     finally { shotInFlight = undefined; }
   }

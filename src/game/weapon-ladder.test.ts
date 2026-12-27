@@ -94,6 +94,8 @@ describe('on the host', () => {
     const a = actor(arena, 'a');
     expect(a.kills).toBe(2); expect(a.ladder).toEqual({ step: 1, kills: 0 }); expect(a.weapon).toBe(19);
     expect(a.weaponPickup).toMatchObject({ ladder: true, carried: [19], catalogId: 'mp5-crime' });
+    // The kill that earned the MP5 was made with the P30, whatever is in hand by the time anybody reads of it.
+    expect(arena.snapshot().feed.filter(event => event.victimId === 'b').map(event => event.gun)).toEqual(['p30-issued', 'p30-issued']);
     expect(arena.snapshot().weaponDrops).toEqual([]);
     arena.eliminateActor('a', 'a');
     expect(actor(arena, 'a').alive).toBe(false);

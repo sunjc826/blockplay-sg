@@ -23415,3 +23415,14 @@ a crown shows through the gaps there as it does to the eye.
   already per gun; only the screens hid it. Each carried gun's skin now sits under that gun, the car and helicopter each have a
   row, and a skin's page names the gun and lets you pick another. `docs/ARMORY.md`, "Skins belong to a gun".
 - Unchanged: a skin is shared by every version of a gun, and one rental covers it on all your guns.
+
+## 2026-12-28: A kill feed with pictures
+
+- The owner thought dying reset the weapon ladder. It does not (only a knife sets you back), but nothing on screen said what had
+  killed you. Kills now read as killer, picture of the gun, headshot mark, victim, with your own kills and deaths marked and left up
+  longer. `src/game/kill-feed.ts` decides which lines show; `src/components/KillFeed.tsx` draws them.
+- The host records the gun and the headshot with each kill, taken when the shot is fired. The death panel uses it too: it used to name
+  what the killer holds now, which on the ladder can already be the next gun. On the ladder it also says whether you lost a step.
+- The filled gun pictures in `public/images/weapon-icons/` come from `scripts/weapon-outlines.mjs --solid`. A new gun needs one, and a
+  test says so. The feed's words are unchanged, since the console, bot records and voices read them.
+- On a phone held sideways the feed moved from over the ammunition to under the minimap.

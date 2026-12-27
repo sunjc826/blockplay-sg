@@ -5,7 +5,7 @@ import { BARRAGE, STREAKS, orderStreaks, streakAvailable, validStreakLoadout, ty
 import { tapProps } from './touch-tap';
 import './match-streaks.css';
 
-const icons = { recon: Radar, jammer: Radio, interceptor: Shield, supply: Package, hunter: Plane, strike: Crosshair, sentry: ScanLine, blackout: ZapOff, barrage: Bomb, gunship: Rocket };
+export const icons = { recon: Radar, jammer: Radio, interceptor: Shield, supply: Package, hunter: Plane, strike: Crosshair, sentry: ScanLine, blackout: ZapOff, barrage: Bomb, gunship: Rocket };
 const ROLES: Record<StreakId, string> = { recon: 'Intel', jammer: 'Counter-intel', interceptor: 'Defence', supply: 'Support', hunter: 'Lethal', strike: 'Lethal', sentry: 'Area denial', blackout: 'Counter-intel', barrage: 'Lethal', gunship: 'Air support' };
 const STORE = 'blockplay-streak-loadouts';
 /** A bot in the match and the three rewards it drew. */

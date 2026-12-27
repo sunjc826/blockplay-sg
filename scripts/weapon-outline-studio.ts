@@ -30,6 +30,9 @@ function rim(alpha: Uint8Array) {
   return distance;
 }
 
+/** The kill feed's icons are cut to the gun and fitted to this, so short and long guns read alike. */
+const ICON_W = 160, ICON_H = 52;
+
 export function createStudio() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H, false); renderer.setPixelRatio(1); renderer.setClearColor(0, 0);
@@ -39,7 +42,7 @@ export function createStudio() {
   const output = document.createElement('canvas'); output.width = OUTPUT_W; output.height = OUTPUT_H;
   const working = document.createElement('canvas'); working.width = W; working.height = H;
   return {
-    async render(family: number) {
+    async render(family: number, solid = false) {
       const weapon = weapons[family] ?? FPS_WEAPONS[family];
       const root = buildServiceWeapon(weapon.id) ?? (await loader.loadAsync(`/models/field-kit/${weapon.id}.glb`)).scene;
       const undress = weapons[family] ? dressWeapon(root, weapons[family]) : undefined;
@@ -57,12 +60,21 @@ export function createStudio() {
         gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         const alpha = new Uint8Array(W * H);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) alpha[y * W + x] = pixels[(H - 1 - y) * W * 4 + x * 4 + 3];
-        const distance = rim(alpha), image = new ImageData(W, H);
+        const distance = solid ? null : rim(alpha), image = new ImageData(W, H);
         for (let i = 0; i < alpha.length; i++) {
-          const inside = alpha[i] > 127 && distance[i] <= STROKE;
+          const inside = alpha[i] > 127 && (!distance || distance[i] <= STROKE);
           image.data[i * 4] = image.data[i * 4 + 1] = image.data[i * 4 + 2] = 255; image.data[i * 4 + 3] = inside ? 255 : 0;
         }
         working.getContext('2d')!.putImageData(image, 0, 0);
+        if (solid) {
+          let left = W, right = 0, top = H, bottom = 0;
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (alpha[y * W + x] > 127) { left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1); }
+          const w = right - left, h = bottom - top, fit = Math.min(ICON_W / w, ICON_H / h), icon = document.createElement('canvas');
+          icon.width = Math.round(w * fit); icon.height = Math.round(h * fit);
+          const drawing = icon.getContext('2d')!; drawing.imageSmoothingQuality = 'high';
+          drawing.drawImage(working, left, top, w, h, 0, 0, icon.width, icon.height);
+          return icon.toDataURL('image/webp', .9).split(',')[1];
+        }
         const context = output.getContext('2d')!; context.clearRect(0, 0, OUTPUT_W, OUTPUT_H); context.imageSmoothingQuality = 'high';
         context.drawImage(working, 0, 0, OUTPUT_W, OUTPUT_H);
         return output.toDataURL('image/webp', .9).split(',')[1];

@@ -1,0 +1,15 @@
+/* The kill feed: who, with what, whom. Where it stands on each screen is in arena-hud.css and arena-player.css. */
+.arena-kill-feed{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.arena-kill-feed .kill-feed-row,.arena-kill-feed .kill-feed-note{margin:0;max-width:100%}
+.arena-kill-feed .kill-feed-row{display:flex;align-items:center;gap:8px;min-height:26px;padding:3px 9px;border:1px solid transparent;border-radius:3px;background:#0b1712c7;color:#f3f3e6;font:600 12px/1.2 'DM Sans',sans-serif}
+.arena-kill-feed .kill-feed-row b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.arena-kill-feed .kill-feed-row b[data-side=alpha]{color:#9edfff}
+.arena-kill-feed .kill-feed-row b[data-side=bravo]{color:#ffd295}
+.arena-kill-feed .kill-feed-row b[data-self]{color:#fff2b8}
+.arena-kill-feed .kill-feed-row i{font-style:normal;font-weight:500;color:#cdd3c2;white-space:nowrap}
+.arena-kill-feed .kill-feed-row[data-own=kill]{border-color:#e4c473;background:#2b2917e0}
+.arena-kill-feed .kill-feed-row[data-own=death]{border-color:#e2745c;background:#451a14e0}
+.kill-feed-means{display:flex;align-items:center;flex-shrink:0}
+.kill-feed-means img{display:block;max-width:52px;max-height:17px}
+.kill-feed-headshot{flex-shrink:0;margin-left:-3px;color:#ff9c80}
+.arena-kill-feed .kill-feed-note{padding:3px 8px;border:0;background:#0b171299;color:#d5dac9;font:500 10px/1.4 'DM Sans',sans-serif}

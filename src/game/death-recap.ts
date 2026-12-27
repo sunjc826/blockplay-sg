@@ -4,6 +4,7 @@ import { getBotRank } from './arena-ranks';
 import { actorTitle } from './kite-operators';
 import type { ArenaActor, ArenaFeed, ArenaShot } from './arena-rules';
 import { FPS_WEAPONS } from './fps-rules';
+import { ladderGun, ladderStep, type LadderPlace } from './weapon-ladder';
 
 /** How long an expedition holds the scene of death before the respawn map; skippable. Arena matches hold it until the respawn. */
 export const DEATH_WINDOW_SECONDS = 4;
@@ -43,6 +44,8 @@ export interface DeathRecap {
   life: DeathRecapLife;
   session: { kills: number; deaths: number };
   notes: string[];
+  /** On the weapon ladder: whether this death cost a step. */
+  ladder?: string;
 }
 /** The recap as the HUD shows it. */
 export interface DeathRecapView extends DeathRecap {
@@ -78,6 +81,8 @@ export function createDeathRecapTracker() {
   let dealt = new Map<string, { damage: number; hits: number }>();
   const killedBy = new Map<string, number>();
   let bestSeconds = 0, bestKills = 0, recaps = 0;
+  /** Where on the weapon ladder they stood while still up. */
+  let rung: LadderPlace | undefined;
 
   function beginLife(self: ArenaActor, elapsed: number, earned: number) {
     lifeStart = elapsed; startKills = self.kills; startShots = self.shots; startEarned = earned; started = true;
@@ -95,6 +100,7 @@ export function createDeathRecapTracker() {
       // A new match restarts the clock and every count.
       if (started && (frame.elapsed < lifeStart || self.kills < startKills || self.shots < startShots)) { started = false; killedBy.clear(); bestSeconds = bestKills = 0; recaps = 0; }
       if (self.alive && (!started || previous && !previous.alive)) beginLife(self, frame.elapsed, frame.earned);
+      if (self.alive) rung = self.ladder;
       if (!started || !previous?.alive) return;
       if (last) { const step = Math.hypot(self.x - last.x, self.z - last.z); if (step < 25) distance += step; }
       last = { x: self.x, z: self.z };
@@ -130,7 +136,8 @@ export function createDeathRecapTracker() {
       const killer: DeathRecapKiller | null = killerId && !selfInflicted && named ? {
         id: killerId, name: named, rank: (body?.talent || body?.operator ? actorTitle(body) : undefined) ?? (body?.rank ? rankLabel(body.rank) : null),
         faction: body ? getArenaFaction(body.faction)?.name ?? '' : '',
-        weapon: fatal?.cause ?? (body ? actorWeaponName(body) : 'Unknown weapon'),
+        // The gun the round left, not the one in their hands now: on the ladder this very kill may have changed it.
+        weapon: (fatal?.cause ?? (fatal?.gun ? itemById(fatal.gun)?.name : undefined) ?? (body ? actorWeaponName(body) : 'Unknown weapon')) + (fatal?.headshot ? ' · headshot' : ''),
         range: lastStruck && lastStruck.by === killerId ? Math.hypot(lastStruck.x - self.x, lastStruck.z - self.z) : body ? Math.hypot(body.x - self.x, body.z - self.z) : null,
         health: body?.health ?? 0, armor: body?.armor ?? 0, alive: !!body?.alive,
         friendly: !!body && !hostile(self, body),
@@ -139,6 +146,7 @@ export function createDeathRecapTracker() {
       const dealtToKiller = (killer && dealt.get(killer.id)) || { damage: 0, hits: 0 };
       const attackers = [...taken.entries()].map(([key, entry]) => ({ ...entry, killer: key === killerId }))
         .sort((a, b) => b.damage - a.damage).slice(0, 3);
+      const ladder = rung && self.ladder ? fatal?.cause === 'Knife' && (rung.step || rung.kills) ? `Knifed, so you go back to the start of ${ladderGun(ladderStep(self.ladder))}.` : `You keep ${ladderGun(ladderStep(self.ladder))}. Only a knife sets you back.` : undefined;
       const notes: string[] = [];
       if (killer) {
         const times = (killedBy.get(killer.id) ?? 0) + 1; killedBy.set(killer.id, times);
@@ -157,7 +165,7 @@ export function createDeathRecapTracker() {
         life: { seconds, kills, shots, hits: hitsLanded, accuracy: shots > 0 ? Math.min(100, Math.round(hitsLanded / shots * 100)) : null,
           damageDealt: Math.round(damageDealt), distance: Math.round(distance), longestKill: Math.round(longestKill), credits: Math.max(0, frame.earned - startEarned) },
         session: { kills: self.kills, deaths: self.deaths },
-        notes: notes.slice(0, 2),
+        notes: notes.slice(0, 2), ...(ladder ? { ladder } : {}),
       };
     },
     /** Where the fatal hit came from, for a death nobody can be followed for. */

@@ -80,6 +80,25 @@ describe('death recap', () => {
     expect(tracker.die(dead, closing)).toMatchObject({ killer: null, cause: 'Artillery' });
   });
 
+  it('names the gun that fired, not the one the killer has climbed to since', () => {
+    const tracker = createDeathRecapTracker(), a = actor({}); tracker.observe(a, a, frame(0));
+    const dead = actor({ health: 0, alive: false, deaths: 1 }), closing = frame(20, { actors: [raider()], feed: [{ ...kill, gun: 'p30-issued', headshot: true }] });
+    tracker.observe(dead, a, closing);
+    expect(tracker.die(dead, closing).killer!.weapon).toMatch(/^P30.* · headshot$/);
+  });
+
+  it('says whether a death on the weapon ladder cost a step', () => {
+    const fall = (cause: string | undefined, after: { step: number; kills: number }) => {
+      const tracker = createDeathRecapTracker(), a = actor({ ladder: { step: 1, kills: 1 } }); tracker.observe(a, a, frame(0));
+      const dead = actor({ health: 0, alive: false, deaths: 1, ladder: after }), closing = frame(20, { actors: [raider()], feed: [{ ...kill, ...(cause ? { cause } : {}) }] });
+      tracker.observe(dead, a, closing);
+      return tracker.die(dead, closing).ladder;
+    };
+    expect(fall(undefined, { step: 1, kills: 1 })).toBe('You keep the MP5. Only a knife sets you back.');
+    expect(fall('Knife', { step: 0, kills: 0 })).toBe('Knifed, so you go back to the start of the P30.');
+    expect(lifeEndingIn(createDeathRecapTracker(), 0, 10, 42).recap.ladder).toBeUndefined();
+  });
+
   it('survives the killer having already left the match', () => {
     const tracker = createDeathRecapTracker(), a = actor({}); tracker.observe(a, a, frame(0));
     const dead = actor({ health: 0, armor: 0, alive: false, deaths: 1 }), closing = frame(20, { feed: [kill] });

@@ -334,6 +334,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     (b.order === undefined || object(b.order) && Number.isInteger(b.order.allies) && (b.order.allies as number) >= 0 && (b.order.allies as number) <= 20 && (b.order.note === undefined || typeof b.order.note === 'string' && b.order.note.length <= 100))))) return false;
   return value.feed.every(entry => object(entry) && typeof entry.id === 'string' && entry.id.length <= 100 && typeof entry.text === 'string' && entry.text.length <= 160 &&
     (entry.killerId === undefined || typeof entry.killerId === 'string') && (entry.victimId === undefined || typeof entry.victimId === 'string') && (entry.cause === undefined || typeof entry.cause === 'string' && entry.cause.length <= 80) && (entry.overkill === undefined || validOverkill(entry.overkill)) &&
+    (entry.gun === undefined || typeof entry.gun === 'string' && entry.gun.length <= 60) && (entry.headshot === undefined || entry.headshot === true) &&
     (entry.bounty === undefined || validRaiderBounty(entry.bounty) && typeof entry.killerId === 'string' && entry.victimId === undefined));
 }
 function point(value: unknown): value is ArenaPoint { return object(value) && finite(value.x) && finite(value.y) && finite(value.z); }
