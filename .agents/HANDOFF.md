@@ -23422,7 +23422,8 @@ a crown shows through the gaps there as it does to the eye.
   killed you. Kills now read as killer, picture of the gun, headshot mark, victim, with your own kills and deaths marked and left up
   longer. `src/game/kill-feed.ts` decides which lines show; `src/components/KillFeed.tsx` draws them.
 - The host records the gun and the headshot with each kill, taken when the shot is fired. The death panel uses it too: it used to name
-  what the killer holds now, which on the ladder can already be the next gun. On the ladder it also says whether you lost a step.
+  what the killer holds now, which on the ladder can already be the next gun. A line saying
+  whether the death cost a ladder step was tried and removed the same day: the owner found it fussy.
 - The filled gun pictures in `public/images/weapon-icons/` come from `scripts/weapon-outlines.mjs --solid`. A new gun needs one, and a
   test says so. The feed's words are unchanged, since the console, bot records and voices read them.
 - On a phone held sideways the feed moved from over the ammunition to under the minimap.

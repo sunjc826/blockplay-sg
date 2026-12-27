@@ -66,7 +66,7 @@ export default function DeathRecap({ recap, respawnIn, touch, onSkip, onMenu, on
 
     <div className="death-recap-foot">
       {recap.windowLeft === null
-        ? <strong>Back in {Math.ceil(respawnIn)}s{recap.ladder && <small className="death-recap-ladder">{recap.ladder}</small>}</strong>
+        ? <strong>Back in {Math.ceil(respawnIn)}s</strong>
         : <div className="death-recap-progress" aria-hidden="true"><i style={{ transform: `scaleX(${recap.windowLeft / DEATH_WINDOW_SECONDS})` }} /></div>}
       <div className="death-recap-actions">
         {onSkip && <button type="button" data-ai-action="respawn-map" data-ai-kind="navigate" className="death-recap-skip" onClick={onSkip}>{!touch && <kbd>Space</kbd>} Choose respawn</button>}
