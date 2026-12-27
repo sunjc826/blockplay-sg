@@ -30,6 +30,9 @@ small arenas.
   the cannonball at 60%.
 - Bots fill every seat a person does not take. Nothing new limits people: the
   rooms' existing limit of four still applies, which is under the agreed eight.
+- Free for All (and the weapon ladder) starts with fifteen bots beside a lone
+  player, and in a room with one fewer for each other person already in it
+  (`startingBots`). Until 2026-12-27 the host stopped at six whatever the menu said.
 
 Not built from the design: two live Hardpoint stations, squads, start areas
 and a forward start (each team has eight fixed starts), the map marking recent

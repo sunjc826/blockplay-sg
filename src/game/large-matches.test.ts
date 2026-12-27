@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_TEAMS, LARGE_RULES, TDM_AREAS, TDM_RULES, FFA_RULES, matchRules } from './arena-match';
+import { ARENA_TEAMS, LARGE_RULES, TDM_AREAS, TDM_RULES, FFA_RULES, matchRules, mostBots, startingBots, type ArenaMatch } from './arena-match';
 import { createArena } from './arena-rules';
 import { validArenaSnapshot } from './arena-runtime';
 import { buildTeamDeathmatchWorld } from './team-deathmatch-world';
@@ -64,4 +64,15 @@ describe('large matches', () => {
       expect(w.environment.levolution!.events.map(e => e.binding.id)).toEqual(['marina-bayfront-tree', 'marina-bayfront-cannonball']);
     } finally { w.dispose(); }
   });
+});
+
+it('fills a large arena to sixteen where everybody is alone, round the people already in the room', () => {
+  const large = TDM_AREAS.find(area => area.size === 'large')!, small = TDM_AREAS.find(area => area.size !== 'large')!;
+  for (const mode of ['free-for-all', 'weapon-ladder'] as const) {
+    const at = (area: string) => ({ mode, area }) as ArenaMatch;
+    expect(startingBots(at(large.id))).toBe(15); expect(startingBots(at(large.id), 3)).toBe(12);
+    expect(startingBots(at(small.id))).toBe(3); expect(startingBots(at(small.id), 3)).toBe(3);
+  }
+  expect(startingBots({ mode: 'free-for-all' })).toBe(3); expect(startingBots({ mode: 'team-deathmatch', area: large.id })).toBe(3);
+  expect(mostBots(large)).toBe(15); expect(mostBots(small)).toBe(6); expect(mostBots()).toBe(6);
 });

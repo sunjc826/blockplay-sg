@@ -35,8 +35,8 @@ it.each(FFA_AREAS)('$name has connected neutral spawns and a complete individual
       expect(move.canOccupy(p.x,y,p.z,.5,1.8),`spawn ${p.x},${p.z}`).toBe(true);
       for(const goal of area.patrols.slice(0,3))expect(nav.route({...p,y},{...goal,y:w.bounds.groundHeight?.(goal.x,goal.z)??0}).length,`${p.x},${p.z} to ${goal.x},${goal.z}`).toBeGreaterThan(0);
     }
-    const a=createArena(w.obstacles,6,'mixed',w.environment,undefined,terrain,cover.distance,undefined,cover.sightDistance);
-    let snapshot=a.snapshot();expect(snapshot.actors).toHaveLength(6);
+    const bots=area.size==='large'?15:6,a=createArena(w.obstacles,bots,'mixed',w.environment,undefined,terrain,cover.distance,undefined,cover.sightDistance);
+    let snapshot=a.snapshot();expect(snapshot.actors).toHaveLength(bots);
     for(const actor of snapshot.actors){
       expect(actor.alive).toBe(true);expect(actor.shield).toBeGreaterThan(0);expect(actor.team).toBeUndefined();
       for(const other of snapshot.actors)if(actor.id!==other.id){expect(hostile(actor,other)).toBe(true);expect(Math.hypot(actor.x-other.x,actor.z-other.z)).toBeGreaterThan(12);}
@@ -65,9 +65,13 @@ it.each(FFA_AREAS)('$name has connected neutral spawns and a complete individual
     expect(validArenaSnapshot({...snapshot,actors:snapshot.actors.map(a=>({...a,freeForAll:undefined}))},w.environment)).toBe(false);
     a.reset();expect(a.snapshot()).toMatchObject({elapsed:0,finished:false,freeForAll:{area:area.id}});
     expect(a.snapshot().actors.every(a=>a.alive&&a.kills===0&&a.deaths===0&&a.freeForAll)).toBe(true);
-    for(let i=0;i<4;i++)a.addPlayer(`human-${i}`,`Human ${i}`);
-    const crowded=a.snapshot().actors;expect(crowded).toHaveLength(10);
-    for(const actor of crowded){expect(actor.alive).toBe(true);for(const other of crowded)if(actor.id!==other.id)expect(Math.hypot(actor.x-other.x,actor.z-other.z)).toBeGreaterThan(12);}
+    // A lone player beside the bots, then three friends who come late: nobody begins dead, or on top of anybody.
+    a.addPlayer('human-0','Human 0');
+    const lone=a.snapshot().actors,me=lone.find(actor=>actor.id==='human-0')!;expect(me.alive).toBe(true);
+    for(const other of lone)if(other!==me)expect(Math.hypot(me.x-other.x,me.z-other.z)).toBeGreaterThan(10);
+    for(let i=1;i<4;i++)a.addPlayer(`human-${i}`,`Human ${i}`);
+    const crowded=a.snapshot().actors;expect(crowded).toHaveLength(bots+4);
+    for(const actor of crowded){expect(actor.alive).toBe(true);for(const other of crowded)if(actor.id!==other.id)expect(Math.hypot(actor.x-other.x,actor.z-other.z)).toBeGreaterThan(6);}
   }finally{clock.mockRestore();w.dispose();}
 // A large arena's whole match with sixteen bots takes about a minute on the CI runner (Bayfront 60 s, Stirling 63 s).
 },180000);

@@ -27,6 +27,8 @@ export function matchRules(area?: { size?: 'large' } | null) {
     /** Bots a solo Free for All starts with, beside the player. */
     ffaBots: large ? LARGE_RULES.ffaPlayers - 1 : 3 };
 }
+/** The most bots a match of everybody for themselves takes: six, or enough to fill a large arena. */
+export const mostBots = (area?: { size?: 'large' } | null) => Math.max(6, matchRules(area).ffaBots);
 export type ArenaAreaId = keyof typeof ARENA_CATALOG;
 export const ARENA_AREA_IDS = Object.keys(ARENA_CATALOG) as ArenaAreaId[];
 export type HardpointAreaId = ArenaAreaId;
@@ -133,3 +135,9 @@ export const teamFaction = (team: ArenaTeam, story?: MatchStory) => team === 'al
 /** What settles overtime, in a few words for the feed and the HUD. */
 export const overtimeRule = (mode: ArenaMatch['mode']) => mode === 'hardpoint' ? 'Next point wins' : mode === 'stock-take' ? 'Next item home wins' : mode === 'team-deathmatch' ? 'Next kill wins' : 'Break the tie to win';
 export function teamWinner(scores: Record<ArenaTeam,number>) { return scores.alpha===scores.bravo ? 'Draw' : TEAM_NAMES[scores.alpha>scores.bravo?'alpha':'bravo']; }
+
+/** Bots a match starts with. A large arena is filled round the `others` already in the room; team matches fill their own sides. */
+export function startingBots(match: ArenaMatch, others = 0) {
+  const rules = matchRules(match.area && (match.mode === 'free-for-all' || match.mode === 'weapon-ladder') ? tdmArea(match.area) : undefined);
+  return rules.large ? Math.max(0, rules.ffaBots - others) : rules.ffaBots;
+}

@@ -11,7 +11,7 @@
  * weakest and strongest level a star may be. A value left out of a link is the
  * player's own.
  */
-import { matchRules, matchStory, tdmArea, type ArenaMatch } from './arena-match';
+import { matchStory, mostBots, tdmArea, type ArenaMatch } from './arena-match';
 import { normalizeBotDifficulty, type BotDifficulty } from './bot-difficulty';
 import { normalizeBotSide, type BotLobbySettings, type BotSideSettings } from './bot-lobby-setting';
 import { BOT_CHAT_MODES, type BotChatMode } from './bot-chat-setting';
@@ -40,7 +40,7 @@ export function soloMatchPath(match: ArenaMatch): string | undefined {
 
 /** Most bots a solo Free for All on this arena may start with. */
 export function mostLinkBots(match: ArenaMatch) {
-  return Math.max(6, match.area ? matchRules(tdmArea(match.area)).ffaBots : 0);
+  return mostBots(match.area ? tdmArea(match.area) : undefined);
 }
 
 const side = (value: BotSideSettings) => [value.stars, Math.round(value.star * 100), value.duds, Math.round(value.dud * 100), value.from, value.to].join('-');

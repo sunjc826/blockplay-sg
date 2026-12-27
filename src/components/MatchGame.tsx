@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import PublicLobby from './PublicLobby';
 import ArenaMatchGame from './ArenaMatchGame';
-import { matchRules, tdmArea, type ArenaMatch } from '../game/arena-match';
+import { matchRules, startingBots, tdmArea, type ArenaMatch } from '../game/arena-match';
 import type { ArmoryStore } from '../game/use-armory';
 import { createSoloSession, type LanSession } from '../game/lan-peer';
 import { transitionTo } from '../lib/route-transition';
@@ -49,7 +49,7 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
     else if (!voted) linkCarry = undefined;
     voted = false;
     const linked = link && { ...link.bots !== undefined && { botCount: link.bots }, ...link.squad && { composition: link.squad } };
-    setArena({ session, botCount: (match.mode === 'free-for-all' || match.mode === 'weapon-ladder') && match.area ? matchRules(tdmArea(match.area)).ffaBots : 3, composition: 'mixed', ...carried, ...linked, ...linkCarry, match });
+    setArena({ session, botCount: startingBots(match), composition: 'mixed', ...carried, ...linked, ...linkCarry, match });
     setInMatch(true);
     return () => session.close();
   }, [kind, match]);
@@ -73,6 +73,9 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
   };
   /** The vote after a match picked another arena. Solo follows its route; a room stays open and its host loads the arena for everyone. */
   const nextMatch = (next: ArenaMatch, bots?: { botCount: number; composition: string }) => {
+    // The number chosen for a small arena would leave a large one empty, and the other way about.
+    const large = (match?: ArenaMatch) => !!match?.area && matchRules(tdmArea(match.area)).large;
+    if (bots && large(next) !== large(arena?.match)) bots = { ...bots, botCount: startingBots(next, arena?.session.getPeers().length) };
     if (!sandbox) saveMatchPreference(next);
     if (kind === 'solo') {
       soloCarry = bots && { ...bots, area: next.area };

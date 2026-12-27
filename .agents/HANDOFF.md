@@ -23371,8 +23371,12 @@ a crown shows through the gaps there as it does to the eye.
 - Bots by themselves finish in two to six minutes. Whoever gives a bot a gun must also set `entry.allowedWeapons`, or the host
   refuses every shot without a word; the whole-match test in `weapon-ladder.test.ts` watches for it.
 - Encik's lines for it (`ladder-start`, `ladder-win`) are words only, not recorded.
-- Noticed, not changed: Free for All on a large arena says 16 players but the host never makes more than 6 bots (`mostBots` in
-  `arena-rules.ts`; online rooms start with 3). The ladder does fill a large arena. The owner has been told.
+- Free for All on a large arena said 16 players but never had more than 6 bots. Fixed the same day at the owner's word:
+  `mostBots` and `startingBots` in `arena-match.ts` are what the host, the bot setting, online rooms and match links ask.
+  A solo match at VivoCity showed 16 on the scoreboard. An online room has not been tried.
+- With 15 bots in, Changi's station and Geylang Road had no starting place 12 m from everybody, so the player began the match dead
+  and waited about five seconds (the ladder had this too when it went live). In a Free for All or ladder, somebody only now arriving takes the roomiest place
+  left, down to 6 m (`spawn` in `arena-rules.ts`); a respawn still waits for 12 m. More starting places there would be better.
 - Noticed, not changed: `server/cast-map-brief.test.ts` expects Changi without its station.
 - When running tests by name, add `--exclude '.claude/**'`: other agents' worktrees hold copies of every test.
 

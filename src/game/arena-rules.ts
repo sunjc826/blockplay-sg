@@ -13,7 +13,7 @@ import { guardianPlacement } from './guardian-placement';
 import { CENTRAL_DROP, contestsCentralDrop, rollCentralWeapon, MATCH_DROP_LIFETIME, MAX_MATCH_DROPS, matchPickupCarry, type MatchWeaponDrop, type MatchWeaponPickup } from './match-weapon-drops';
 import { hardpointArena, createHardpoint, controlAt, controlGoal, inControlSite, HARDPOINT_RULES, type ControlSite, type HardpointSnapshot } from './hardpoint';
 import { BOT_STOCK, STOCK_ITEMS, STOCK_RULES, createStockTake, isHeavy, stockErrands, stockRules, type StockErrand, type StockKind, type StockRooms, type StockSnapshot } from './stock-take';
-import { TEAM_NAMES, ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, overtimeRule, teamFaction, teamWinner, type MatchStory, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
+import { TEAM_NAMES, ARENA_TEAMS, FFA_RULES, OVERTIME, TDM_RULES, matchRules, mostBots, overtimeRule, teamFaction, teamWinner, type MatchStory, type HardpointAreaId, type ArenaTeam, type TeamDeathmatchArea, type FreeForAllArea } from './arena-match';
 import { createRangeHost, RANGE_FIRE, rangeHitId, type RangeSetup, type RangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
 import { createLiveProps, type LivePropSite, type LivePropState } from './live-props';
@@ -1364,6 +1364,12 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (teamArea && entry.actor.team || environment?.freeForAll) {
       const enemies=others.filter(m=>hostile(entry.actor,m.actor));
       const candidates=(teamArea && entry.actor.team && entry.actor.deaths===0 && elapsed===0 ? teamArea.spawns[entry.actor.team] : validSpawns).filter(p=>clearSpawn(p) && (!environment?.hardpoint || environment.hardpoint.sites.every(site=>Math.hypot(p.x-site.x,p.z-site.z)>site.radius+HARDPOINT_RULES.spawnClearance)) && others.every(m=>Math.hypot(m.actor.x-p.x,m.actor.z-p.z)>2) && enemies.every(m=>Math.hypot(m.actor.x-p.x,m.actor.z-p.z)>12));
+      // A full arena may have no place 12 m from everybody left. Whoever is only now arriving takes the roomiest there is, under
+      // their shield, and does not begin the match dead. Coming back after a death still waits for the full distance.
+      if (environment?.freeForAll && entry.actor.deaths === 0) for (const apart of [10, 8, 6]) {
+        if (candidates.length) break;
+        candidates.push(...validSpawns.filter(p => clearSpawn(p) && others.every(m => Math.hypot(m.actor.x - p.x, m.actor.z - p.z) > apart)));
+      }
       const score=(p:{x:number;z:number})=> {
         const origin={...p,y:patrolGround(p.x,p.z)+1.75};
         const nearest=Math.min(120,...enemies.map(m=>Math.hypot(m.actor.x-p.x,m.actor.z-p.z)));
@@ -6191,9 +6197,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     for (const id of preparingPlayers) preparePlayer(id);
     announce('New arena match');
   }
-  /** A ladder in a large arena is climbed by as many as the arena is for. */
-  const mostBots = ladder ? Math.max(6, sized.ffaBots) : 6;
-  let count = teamArea ? 0 : environment?.battlefield ? BATTLEFIELD_POPULATIONS[environment.battlefield.size].mercenaries : Number.isFinite(botCount) ? Math.floor(clamp(botCount, 0, mostBots)) : 0;
+  let count = teamArea ? 0 : environment?.battlefield ? BATTLEFIELD_POPULATIONS[environment.battlefield.size].mercenaries : Number.isFinite(botCount) ? Math.floor(clamp(botCount, 0, mostBots(environment?.freeForAll))) : 0;
   const fixedPopulation = environment?.reinforcements && Number.isFinite(environment.population) ? Math.floor(clamp(environment.population!, count, regularLimit)) : count;
   let enlisted = 0, friendly = 0;
   // The first human, the host, joins the first team, whose bots are signed up first: that side is the friendly one.
@@ -6247,7 +6251,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return entry;
   }
   function configureBots(nextCount: number, nextComposition: string) {
-    if (teamArea || environment?.endless || elapsed > 0 || !Number.isInteger(nextCount) || nextCount < 0 || nextCount > mostBots || !['mixed', 'assault', 'tank', 'heavy', 'sniper'].includes(nextComposition)) return false;
+    if (teamArea || environment?.endless || elapsed > 0 || !Number.isInteger(nextCount) || nextCount < 0 || nextCount > mostBots(environment?.freeForAll) || !['mixed', 'assault', 'tank', 'heavy', 'sniper'].includes(nextComposition)) return false;
     for (const [id, entry] of members) if (entry.actor.bot) { streaks?.removePlayer(id); score?.removePlayer(id); releaseSeat(id); members.delete(id); }
     count = nextCount; composition = nextComposition; enlisted = 0;
     for (let i = 0; i < count; i++) enlist();
