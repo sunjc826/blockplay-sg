@@ -9,6 +9,8 @@ import { faceted, loft, taper, type LoftRing } from './character-shapes';
 import { FIGURE_GRIPS, FIGURE_REST, figureTemplate, type FigurePart, type FigureTemplate } from './character-models';
 import { SLEEVE_RADIUS, clothFront, sewingPlace, sewnPiece, slingStrap, type SewingSpot } from './figure-sewing';
 import { CLIP, sampleMotionClip, type MotionClip } from './motion-clip';
+import type { TubeGeneration } from './bot-night';
+import { tubeFit, withoutFoldedTubes } from './night-tubes';
 
 /**
  * One articulated humanoid shared by arena soldiers, remote players and
@@ -163,6 +165,8 @@ export interface CharacterRig {
    */
   flinch(strength?: number, bearing?: number): void;
   setDown(down: boolean): void;
+  /** Night vision down over the eyes (night-tubes), or none. Only a soldier model wears it, and only near. Says whether anything changed. */
+  wearTube(tube: TubeGeneration): boolean;
   /** Puts a real gun in its hands in place of the plain one it was built with, or, given none, takes it back. Cheap to repeat. */
   hold(gun: HeldGun | null, far?: boolean): void;
   readonly down: boolean;
@@ -415,7 +419,7 @@ const HALF_TURN = new THREE.Matrix4().makeRotationY(Math.PI), HALF_TURN_QUATERNI
  * bound at the joints' rest (where the model's skeleton was put before export).
  */
 function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: string, root: THREE.Group, jointList: THREE.Object3D[],
-  head: THREE.Object3D, chest: THREE.Object3D, sewn: THREE.BufferGeometry[], closing: THREE.SkinnedMesh[], resources: { dispose(): void }[]) {
+  head: THREE.Object3D, chest: THREE.Object3D, sewn: THREE.BufferGeometry[], closing: THREE.SkinnedMesh[], resources: { dispose(): void }[]): CharacterRig['wearTube'] {
   root.updateMatrixWorld(true);
   const rootInverse = root.matrixWorld.clone().invert();
   // The arm solver's hinge points across the body, which turns every posed arm half round from its rest. The model's arm
@@ -453,17 +457,20 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     // Shots strike the built body; a model's own skinned triangles would be posed on the CPU for every ray.
     mesh.raycast = noRaycast; mesh.userData.figureSkin = true;
     if (part.geometry.morphAttributes.position) closing.push(mesh);
-    parent.add(mesh);
+    parent.add(mesh); return mesh;
   };
+  // What night vision changes: the group its parts go in, and the helmet fittings some have a pair folded up on.
+  let beside: THREE.Object3D = root; const fittings: { mesh: THREE.SkinnedMesh; part: FigurePart }[] = [];
+  const near = (part: FigurePart, parent: THREE.Object3D) => { const mesh = skin(part, parent); if (part.kind === 'gear') fittings.push({ mesh, part }); };
   if (figure.far?.length) {
     // Near and far models, chosen each frame by the camera's distance (three updates a LOD as it renders).
-    const near = new THREE.Group(), far = new THREE.Group(), lod = new THREE.LOD();
-    near.name = `${name}-figure-near`; far.name = `${name}-figure-far`; lod.name = `${name}-figure-lod`;
-    for (const part of figure.parts) skin(part, near);
+    const close = new THREE.Group(), far = new THREE.Group(), lod = new THREE.LOD(); beside = close;
+    close.name = `${name}-figure-near`; far.name = `${name}-figure-far`; lod.name = `${name}-figure-lod`;
+    for (const part of figure.parts) near(part, close);
     for (const part of figure.far) skin(part, far, '-far');
-    lod.addLevel(near, 0); lod.addLevel(far, FIGURE_FAR_DISTANCE, .1);
+    lod.addLevel(close, 0); lod.addLevel(far, FIGURE_FAR_DISTANCE, .1);
     lod.raycast = noRaycast; root.add(lod);
-  } else for (const part of figure.parts) skin(part, root);
+  } else for (const part of figure.parts) near(part, root);
   // Badges and markings, sewn to the cloth and moving with it.
   const badges = sewn.length ? mergeGeometries(sewn, false) : null; sewn.forEach(geometry => geometry.dispose());
   if (badges) {
@@ -492,7 +499,29 @@ function addFigureModel(figure: FigureTemplate, look: CharacterLook, name: strin
     const material = new THREE.MeshStandardMaterial({ color: look.team, roughness: .8, side: THREE.DoubleSide }); resources.push(geometry, material);
     const ring = new THREE.Mesh(geometry, material); ring.name = `${name}-figure-ribbon`; ring.raycast = noRaycast; ring.userData.figureSkin = true; head.add(ring);
   }
-  addFigureKit(figure, look, name, chest, head, [jointList[12], jointList[15]], resources);
+  const shades = addFigureKit(figure, look, name, chest, head, [jointList[12], jointList[15]], resources);
+  let worn: TubeGeneration = 0, device: THREE.SkinnedMesh | null = null, glow: THREE.SkinnedMesh | null = null;
+  return tube => {
+    if (tube === worn) return false;
+    worn = tube;
+    for (const piece of shades) piece.visible = !tube;
+    for (const { mesh, part } of fittings) mesh.geometry = tube ? withoutFoldedTubes(part) : part.geometry;
+    if (device) device.visible = !!tube; if (glow) glow.visible = !!tube;
+    if (!tube) return true;
+    const fit = tubeFit(figure, tube);
+    if (!device || !glow) {
+      const add = (geometry: THREE.BufferGeometry, material: THREE.Material, part: string) => {
+        const mesh = new THREE.SkinnedMesh(geometry, material); resources.push(material);
+        mesh.bind(skeleton, IDENTITY); mesh.name = `${name}-tube-${part}`; mesh.boundingSphere = SKINNED_FIGURE_BOUNDS.clone();
+        mesh.raycast = noRaycast; mesh.userData.figureSkin = true; beside.add(mesh); return mesh;
+      };
+      device = add(fit.device, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 'device');
+      glow = add(fit.glow, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), 'glow');
+      (device.material as THREE.Material).userData.lookFigure = true;
+    }
+    device.geometry = fit.device; glow.geometry = fit.glow;
+    return true;
+  };
 }
 
 /** Gloves painted over the skin texture where the skin follows a hand (the template's `figureHand`). */
@@ -515,7 +544,8 @@ function gloveSkin(material: THREE.MeshStandardMaterial, color: string) {
  * over the vest, a backpack, a lanyard with its card, a towel round the neck.
  */
 function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string, chest: THREE.Object3D, head: THREE.Object3D, shins: THREE.Object3D[], resources: { dispose(): void }[]) {
-  const fit = figure.fit;
+  /** The sunglasses, which come off for night vision. */
+  const fit = figure.fit, shades: THREE.Mesh[] = [];
   const piece = (geometry: THREE.BufferGeometry, color: string, roughness: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, on = chest, metalness = 0) => {
     const material = new THREE.MeshStandardMaterial({ color, roughness, metalness }); resources.push(geometry, material);
     const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz);
@@ -556,9 +586,9 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
     resources.push(lenses, glass);
     const lensMesh = new THREE.Mesh(lenses, glass); lensMesh.position.set(0, eyes.y, front);
     lensMesh.name = `${name}-figure-kit`; lensMesh.raycast = noRaycast; lensMesh.userData.figureSkin = true; head.add(lensMesh);
-    piece(bend(new THREE.BoxGeometry(half * 2 - .05, .004, .004)), '#1a1b1d', .4, 0, eyes.y + .012, front, 0, 0, 0, head, .6);
+    shades.push(lensMesh, piece(bend(new THREE.BoxGeometry(half * 2 - .05, .004, .004)), '#1a1b1d', .4, 0, eyes.y + .012, front, 0, 0, 0, head, .6));
     const reach = half + .026, temple = new THREE.Vector3(r * Math.sin(reach / r), 0, r * (1 - Math.cos(reach / r)));
-    for (const side of [-1, 1]) piece(new THREE.BoxGeometry(.004, .005, .11), '#1a1b1d', .4, side * temple.x, eyes.y + .008, front + temple.z + .055, 0, 0, 0, head, .6);
+    for (const side of [-1, 1]) shades.push(piece(new THREE.BoxGeometry(.004, .005, .11), '#1a1b1d', .4, side * temple.x, eyes.y + .008, front + temple.z + .055, 0, 0, 0, head, .6));
   }
   if (look.plates) {
     const plate = `#${new THREE.Color(look.vest ?? look.top).multiplyScalar(.8).getHexString()}`;
@@ -589,6 +619,7 @@ function addFigureKit(figure: FigureTemplate, look: CharacterLook, name: string,
       new THREE.Vector3(wide, neck.y - .01, neck.z - deep * .5), new THREE.Vector3(.075, neck.y - .08, front + .01), new THREE.Vector3(.07, neck.y - .2, front)]);
     piece(new THREE.TubeGeometry(path, 48, .017, 8), look.towel, .95, 0, 0, 0);
   }
+  return shades;
 }
 
 /** The sling a model figure's weapon hangs on at the hip, there to be seen while it hangs. */
@@ -1144,7 +1175,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
   }
 
   const jointList = Object.values(joints);
-  let strap: THREE.Mesh | null = null;
+  let strap: THREE.Mesh | null = null, wearTube: CharacterRig['wearTube'] | null = null;
   /** The model's skin, whose hands close, and how far each has. */
   const closing: THREE.SkinnedMesh[] = [], closed = [0, 0];
   let skinned: THREE.SkinnedMesh | null = null;
@@ -1198,7 +1229,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       const mesh = createSkinnedFigure(pieces, jointList, markMaterial, resources);
       mesh.name = `${name}-marks`; mesh.raycast = () => {}; mesh.userData.figureSkin = true; root.add(mesh);
     }
-    addFigureModel(figure, look, name, root, jointList, joints.head, joints.chest, sewn, closing, resources);
+    wearTube = addFigureModel(figure, look, name, root, jointList, joints.head, joints.chest, sewn, closing, resources);
     if (weapon && look.weapon) strap = addSling(figure, look, name, chest, weapon, resources);
     // A person is lit as a person: the district look's wall and ground surface variation stays off them.
     root.traverse(node => {
@@ -1751,6 +1782,7 @@ export function createCharacterRig(look: CharacterLook, name = 'character', opti
       if (carried && wanted && carried.geometry !== wanted) carried.geometry = wanted;
     },
     setDown(next: boolean) { if (next === down) return; down = next; downTime = 0; waterBlind = waterMist = waterTime = 0; lastWater = undefined; if (!next) { crouch = 0; prone = 0; } },
+    wearTube(tube: TubeGeneration) { return wearTube?.(tube) ?? false; },
     get down() { return down; },
     get downTime() { return downTime; },
     dispose() { root.removeFromParent(); resources.forEach(resource => resource.dispose()); resources.length = 0; },

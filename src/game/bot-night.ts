@@ -7,6 +7,8 @@
  * Only noticing changes: never aim, health or damage. See docs/BOT-AI-PLAN.md,
  * "Night, weather and night vision".
  */
+import { isEliteRole } from './elite-squads';
+import { kiteOperator } from './kite-operators';
 import { visibilityScale } from './minimap';
 import { validWeather, WEATHER, type WeatherId } from './world-events';
 
@@ -41,6 +43,17 @@ export function botTube(bot: { grade?: number; talent?: number; elite?: boolean;
   if (bot.elite || bot.commander) return 3;
   if (bot.talent !== undefined) return bot.talent >= 3 ? 3 : bot.talent >= 1 ? 2 : 0;
   return (bot.grade ?? 0) >= 3 ? 1 : 0;
+}
+
+/**
+ * The tube somebody on this screen is seen to wear, from what every screen is
+ * told about them. A star playing under a borrowed name is told of as an
+ * ordinary bot, and so is seen in an ordinary bot's.
+ */
+export function shownTube(actor: { bot: boolean; role: string; rank?: number; talent?: number; operator?: string }): TubeGeneration {
+  if (!actor.bot) return 0;
+  const operator = actor.operator ? kiteOperator(actor.operator) : undefined;
+  return botTube({ grade: actor.rank, talent: operator?.skill.level ?? actor.talent, elite: isEliteRole(actor.role), commander: !!operator?.commander });
 }
 
 /** Share of its daylight sight a bot has left. */

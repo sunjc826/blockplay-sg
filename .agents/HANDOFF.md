@@ -23342,4 +23342,7 @@ a crown shows through the gaps there as it does to the eye.
 - A bot that loses somebody beside a gas cylinder may shoot it. `src/game/bot-gas.ts`; same document, "The gas cylinder".
 - Encik opens Stock take with three recorded lines, and has the 24 drafted for Supply Drop, Blackout, Rolling Barrage and Warden
   Gunship recorded too. None confirmed by ear yet.
-- Not done: night vision is not drawn on the soldiers; that wants a mockup first.
+- Night vision is drawn on the soldiers who have it, at night only, from a mockup the owner approved. `src/game/night-tubes.ts`
+  fits it to each head once (about 4 ms), `rig.wearTube` puts it on, and the match fits one soldier a frame at dusk. Freedom
+  Force's modelled folded pair is taken off while it is worn. Review page: `scripts/fixtures/night-tubes.html`.
+- The owner said balancing (Bravo outscoring Alpha in bot matches) can come later.

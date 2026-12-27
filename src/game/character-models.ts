@@ -19,8 +19,8 @@ export type FigureJoint = typeof FIGURE_JOINTS[number];
 
 /** Rest heights of the rig joints the measurements are taken against (CHARACTER_DIMENSIONS, summed). */
 const CHEST_Y = 1.235, NECK_Y = 1.505, HEAD_Y = 1.585, HIP_X = .1, KNEE_Y = .905 - .421, SHOULDER_X = .172, SHOULDER_Y = 1.47;
-/** The same, for what is fitted over a model (figure-sewing). */
-export const FIGURE_REST = { chestY: CHEST_Y, shoulderX: SHOULDER_X, shoulderY: SHOULDER_Y } as const;
+/** The same, for what is fitted over a model (figure-sewing, night-tubes). */
+export const FIGURE_REST = { chestY: CHEST_Y, headY: HEAD_Y, shoulderX: SHOULDER_X, shoulderY: SHOULDER_Y } as const;
 
 /** The game joints, and their shares, that carry a MakeHuman game_engine bone. */
 export function boneJoints(bone: string): [FigureJoint, number][] {

@@ -1,6 +1,8 @@
 import { cellarFloor, deepestFloor } from './region-collision';
 import { isBotHabit } from './bot-manners';
 import { takeAllSteps, type Steps } from './district-standby';
+import { shownTube, type TubeGeneration } from './bot-night';
+import { tubesWorn } from './night-tubes';
 import { validRangeView } from './range-host';
 import type { RangeDrillId } from './range-drills';
 import { namedBotLook } from './bot-looks';
@@ -355,6 +357,8 @@ interface Avatar {
   /** What it was last given to hold, and whether it has fired since it was last posed. */
   gun?: { key: string; held: HeldGun | null }; fired?: boolean;
   rig: CharacterRig; root: THREE.Group; health: THREE.Sprite; label: THREE.Sprite | null; muzzle: THREE.Mesh | null;
+  /** The night vision they put on after dark (night-tubes). */
+  tube: TubeGeneration;
   /** A rooftop sniper's scope catching the light while they aim. */
   glint: THREE.Sprite | null;
   /** A player's spawn shield: a blue rim of light round the figure while it holds. */
@@ -546,7 +550,7 @@ function createAvatar(actor: ArenaActor, figures = false): Avatar {
   const reveal = new THREE.Mesh(revealGeo, revealMat); reveal.position.y = 1; reveal.visible = false; reveal.raycast = noRaycast; reveal.renderOrder = 10; root.add(reveal); resources.push(revealGeo, revealMat);
   const halo = actor.bot ? null : createHalo(resources);
   if (halo) root.add(halo.mesh);
-  return { look, death: null, key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, load: null, shots: actor.shots, stabs: actor.stabs?.count ?? 0, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
+  return { look, death: null, tube: shownTube(actor), key: avatarKey(actor, figures), parachute: parachute.root, reveal, rig, root, health, label, muzzle, glint, halo, load: null, shots: actor.shots, stabs: actor.stabs?.count ?? 0, flash: 0, maxHealth: actor.bot ? getArenaRole(actor.role)?.health ?? Math.max(100, actor.health) : 100, resources,
     alive: actor.alive, lastHealth: actor.health + actor.armor, lastHurt: actor.hurtFrom?.serial ?? 0, lastJolt: actor.jolt?.serial ?? 0, yaw: actor.yaw, pitch: actor.pitch, fireTimer: 0, calm: 0, carry: FIGURE_AT_EASE.carries[hashString(actor.id) % FIGURE_AT_EASE.carries.length], ground: 0, groundTimer: 0, previous: new THREE.Vector3(), velocity: new THREE.Vector3(), unposed: 0, poseSlot: avatarSlot++ & 1, bubble: null, waterStatus: null };
 }
 /** Puts something on a figure: a light thing on its back, a heavy one in front of it between its hands. */
@@ -572,6 +576,8 @@ export function* standInFigureSteps(scene: THREE.Scene, at: THREE.Vector3): Step
         : createAvatar({ ...actor, id: kind, bot: true, role: 'overwatch', faction: kind }, true);
       figure.root.position.copy(at); scene.add(figure.root); figures.push(figure);
       figure.root.traverse(node => { if (node instanceof THREE.Mesh) node.castShadow = true; });
+      // In night vision too, so that dusk does not build its shaders in the middle of a fight.
+      figure.rig.wearTube(3);
       yield 'stand-in figure';
     }
     finished = true;
@@ -1027,7 +1033,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     // The player has no figure of their own, except the body the death camera looks at. Loading in dead has none.
     ownCorpse = !!self && !self.alive && (ownCorpse || selfWasAlive); selfWasAlive = !!self?.alive;
     if (!ownCorpse) ownCorpseShown = false;
-    let figuresAdded = false; const gunsBefore = options.guns?.size; options.guns?.work();
+    let figuresAdded = false, tubesLeft = 1; const gunsBefore = options.guns?.size; options.guns?.work();
     const figures = !options.reducedEffects?.();
     let figuresLeft = options.figuresPerFrame ?? Infinity, shownActors = snapshot?.actors ?? [];
     if (self && shownActors.filter(actor => !avatars.has(actor.id)).length > figuresLeft) {
@@ -1047,6 +1053,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
       if (!avatar) { avatar = createAvatar(actor, figures); avatars.set(actor.id, avatar); scene.add(avatar.root); avatar.root.position.set(actor.x, actor.y - 1.75, actor.z); avatar.previous.copy(avatar.root.position); figuresAdded = true; }
       if (actor.id === session.id && !avatar.rig.down) { setAvatarDown(avatar, true); avatar.root.position.y = actor.swimming ? actor.y - 1.75 : actor.ground ?? groundBelow(actor.x, actor.z, actor.y); avatar.previous.copy(avatar.root.position); }
       animateAvatar(avatar, shown, dt);
+      // One a frame: the first with each head has to be fitted.
+      if (tubesLeft && avatar.rig.wearTube(tubesDown ? avatar.tube : 0)) { tubesLeft--; figuresAdded = true; }
       if (!shown.alive && avatar.root.visible && actor.id !== session.id && !spares.has(actor.id) && !bodies.some(body => body.id === actor.id) && figuresLeft-- > 0) {
         const spare = createAvatar(actor, figures); spare.alive = false; setAvatarDown(spare, true); spare.root.visible = false;
         spares.set(actor.id, spare); scene.add(spare.root); figuresAdded = true;
@@ -1300,9 +1308,10 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (remote) { void remote.lastAnswer().then(began => { if (!began && !disposed) refused?.(); }); return true; }
     return event;
   }
-  let told = '';
-  /** What the hour and weather on this screen do to the bots. Only a host has bots to tell, and only a change is worth telling. */
+  let told = '', tubesDown = false;
+  /** What the hour and weather on this screen do to the bots, and whether those with night vision are seen in it. Only a host has bots to tell, and only a change is worth telling. */
   function setConditions(darkness: number, weather: WeatherId) {
+    tubesDown = tubesWorn(darkness, tubesDown);
     const dark = Math.round(darkness * 20) / 20, now = `${dark} ${weather}`;
     if (!simulation || disposed || now === told) return;
     told = now; simulation.setConditions({ darkness: dark, weather });

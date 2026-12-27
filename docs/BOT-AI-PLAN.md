@@ -366,8 +366,14 @@ Both sides follow the same rules, in every mode. Aim, health and damage never ch
 weather its screen shows (`setConditions`), also when the match runs in the worker; until it does, it is a clear day, which is
 what tests get.
 
-Not done: nothing shows on a soldier that he has a tube, though Black Kite's veterans already wear the helmet with the mount for
-one. Street lamps and the player's torch do not give anybody away, and helicopters are spotted as by day.
+After dark a soldier is seen wearing what he sees by (`src/game/night-tubes.ts`; the owner approved the look on 2026-12-27): a
+fat olive tube over one eye, an olive goggle with one lens in the middle, or a tan pair, with a faint glow on the face behind.
+Helmets carry it on a mount, everything else on a head strap, and sunglasses come off for it. By day it is put away. It is looks
+only: it cannot be hit. A star playing under a borrowed name wears what an ordinary bot of his rank would, so that it does not
+give him away. Pictures of every kind: `scripts/fixtures/night-tubes.html`.
+
+Not done: it is not drawn beyond 28 m, where soldiers use their far models, nor on reduced effects, which draws no soldier
+models, nor on other players, whose goggles are not sent. Street lamps and the player's torch do not give anybody away, and helicopters are spotted as by day.
 
 ## The gas cylinder
 

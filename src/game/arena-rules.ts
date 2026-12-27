@@ -4675,7 +4675,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   /** The hour and weather where somebody stands. */
   const conditionsAt = (at: ArenaPoint) => at.y - 1.75 < -1.5 && cellarFloor(bounds, at.x, at.z, at.y - 1.75) !== null ? CLEAR_DAY : conditions;
-  const tubeOf = (entry: InternalActor) => botTube({ grade: entry.rank?.grade, talent: entry.talent?.level, elite: !!entry.role && isEliteRole(entry.role.id), commander: !!entry.operator?.commander });
+  const tubeOf = (entry: InternalActor) => botTube({ grade: entry.rank?.grade ?? entry.actor.rank, talent: entry.talent?.level, elite: !!entry.role && isEliteRole(entry.role.id), commander: !!entry.operator?.commander });
   function seesThreat(entry: InternalActor, enemy: InternalActor, range: number, dt: number): boolean {
     if (arenaConditionModifiers(entry.actor.conditions).dazed || !enemy.actor.alive || enemy.reserve) return false;
     // Heavies identify helicopters as hulls, rather than acquiring their crew as distant infantry.
