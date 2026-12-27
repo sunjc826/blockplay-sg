@@ -25,34 +25,60 @@ export const SLEEVE_RADIUS = .055;
 /** The same for a leg at the knee, and how far out its cloth is taken to be where a model has none. */
 export const LEG_RADIUS = .065;
 
-interface Cloth { points: Float32Array; weights: Float32Array; count: number }
+interface Cloth { points: Float32Array; weights: Float32Array; count: number; rows?: { low: number; triangles: number[][] } }
+/** Metres of height a row of triangles covers, for rays that run level. */
+const ROW = .01;
+/** The triangles a level ray at this height can meet, in their own order. A badge is 81 such rays, and a trunk is thousands of triangles. */
+function rowAt(from: Cloth, y: number): readonly number[] {
+  if (!from.rows) {
+    const p = from.points, triangles: number[][] = []; let low = Infinity;
+    for (let i = 1; i < p.length; i += 3) if (p[i] < low) low = p[i];
+    for (let i = 0; i < from.count; i++) {
+      const u = p[i * 9 + 1], v = p[i * 9 + 4], w = p[i * 9 + 7], last = Math.floor((Math.max(u, v, w) - low) / ROW);
+      for (let row = Math.floor((Math.min(u, v, w) - low) / ROW); row <= last; row++) (triangles[row] ??= []).push(i);
+    }
+    from.rows = { low, triangles };
+  }
+  return from.rows.triangles[Math.floor((y - from.rows.low) / ROW)] ?? [];
+}
 const cloths = new WeakMap<FigureTemplate, Map<string, Cloth>>();
 /** The triangles of the suit and vest that belong to one arm or leg, or to the trunk (`worn` is that with the whole of a headscarf over it). */
 function cloth(figure: FigureTemplate, part: 'upperArmL' | 'upperArmR' | 'legL' | 'legR' | 'trunk' | 'worn'): Cloth {
   let parts = cloths.get(figure); if (!parts) cloths.set(figure, parts = new Map());
   const known = parts.get(part); if (known) return known;
-  const points: number[] = [], weights: number[] = [];
   const limb = (part === 'legL' ? ['thighL', 'shinL'] : part === 'legR' ? ['thighR', 'shinR'] : [part]).map(name => FIGURE_JOINTS.indexOf(name as typeof FIGURE_JOINTS[number])).filter(index => index >= 0);
   const arms = FIGURE_JOINTS.map((name, index) => /Arm|forearm|hand/.test(name) ? index : -1).filter(index => index >= 0);
+  const counted = new Uint8Array(JOINTS); (limb.length ? limb : arms).forEach(joint => { counted[joint] = 1; });
+  const pieces: { position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute; blend: Float32Array; corners: number[] }[] = []; let count = 0;
   for (const { kind, geometry } of figure.parts) {
     // The trunk's skin shows at the collar, and a headscarf falls over it: what is laid over the chest lies over those too.
     if (kind !== 'suit' && kind !== 'vest' && !((kind === 'skin' || kind === 'hat') && !limb.length)) continue;
     const position = geometry.getAttribute('position'), index = geometry.index, si = geometry.getAttribute('skinIndex'), sw = geometry.getAttribute('skinWeight');
-    const total = index ? index.count : position.count;
+    const total = index ? index.count : position.count, blend = new Float32Array(position.count * JOINTS), shares = new Float64Array(position.count).fill(NaN), corners: number[] = [];
+    /** How much of a corner is held by the joints that count, its weights read the first time it is met. */
+    const share = (v: number) => {
+      if (shares[v] === shares[v]) return shares[v];
+      for (let k = 0; k < 4; k++) blend[v * JOINTS + si.getComponent(v, k)] += sw.getComponent(v, k);
+      let sum = 0; for (let j = 0; j < JOINTS; j++) if (counted[j]) sum += blend[v * JOINTS + j];
+      return shares[v] = sum;
+    };
     for (let i = 0; i + 2 < total; i += 3) {
+      const p = index ? index.getX(i) : i, q = index ? index.getX(i + 1) : i + 1, r = index ? index.getX(i + 2) : i + 2;
       // Nothing is worn on a leg but at the knee, and reading the weights of a whole suit takes a while.
-      if (limb.length > 1 && [0, 1, 2].every(k => Math.abs(position.getY(index ? index.getX(i + k) : i + k) - FIGURE_REST.kneeY) > .12)) continue;
-      const corners = [0, 1, 2].map(k => index ? index.getX(i + k) : i + k), blend = corners.map(v => {
-        const all = new Float32Array(JOINTS); for (let k = 0; k < 4; k++) all[si.getComponent(v, k)] += sw.getComponent(v, k); return all;
-      });
-      const shares = blend.map(all => (limb.length ? limb : arms).reduce((sum, joint) => sum + all[joint], 0));
-      if (limb.length ? Math.min(...shares) < .15 : Math.max(...shares) > .25) continue;
+      if (limb.length > 1 && Math.abs(position.getY(p) - FIGURE_REST.kneeY) > .12 && Math.abs(position.getY(q) - FIGURE_REST.kneeY) > .12 && Math.abs(position.getY(r) - FIGURE_REST.kneeY) > .12) continue;
+      const u = share(p), v = share(q), w = share(r);
+      if (limb.length ? Math.min(u, v, w) < .15 : Math.max(u, v, w) > .25) continue;
       // A headscarf's fall turns with the head: only its part on the chest is cloth to sew on or lay a sling over.
-      if (kind === 'hat' && part !== 'worn' && Math.min(...blend.map(all => all[CHEST])) < .8) continue;
-      corners.forEach((v, k) => { points.push(position.getX(v), position.getY(v), position.getZ(v)); weights.push(...blend[k]); });
+      if (kind === 'hat' && part !== 'worn' && Math.min(blend[p * JOINTS + CHEST], blend[q * JOINTS + CHEST], blend[r * JOINTS + CHEST]) < .8) continue;
+      corners.push(p, q, r);
     }
+    pieces.push({ position, blend, corners }); count += corners.length / 3;
   }
-  const made = { points: new Float32Array(points), weights: new Float32Array(weights), count: points.length / 9 };
+  const made: Cloth = { points: new Float32Array(count * 9), weights: new Float32Array(count * 3 * JOINTS), count }; let at = 0;
+  for (const { position, blend, corners } of pieces) for (const v of corners) {
+    made.points[at * 3] = position.getX(v); made.points[at * 3 + 1] = position.getY(v); made.points[at * 3 + 2] = position.getZ(v);
+    made.weights.set(blend.subarray(v * JOINTS, (v + 1) * JOINTS), at * JOINTS); at++;
+  }
   parts.set(part, made); return made;
 }
 
@@ -69,8 +95,9 @@ function strike(from: Cloth, origin: THREE.Vector3, direction: THREE.Vector3) {
     }
     return false;
   };
-  for (let i = 0; i < from.count; i++) {
-    if (beside(i)) continue;
+  const row = still[1] ? rowAt(from, origin.y) : null, tries = row ? row.length : from.count;
+  for (let n = 0; n < tries; n++) {
+    const i = row ? row[n] : n; if (beside(i)) continue;
     a.fromArray(p, i * 9); b.fromArray(p, i * 9 + 3); c.fromArray(p, i * 9 + 6);
     if (!ray.intersectTriangle(a, b, c, false, hit)) continue;
     const far = hit.distanceTo(origin); if (far < best) { best = far; face = i; }
