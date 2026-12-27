@@ -133,6 +133,13 @@ const m16ReservistMagazine: InternalPart = { id: 'm16-recall-mag', name: 'Reserv
 const m16WeekendMagazine: InternalPart = { id: 'm16-settlement-mag', name: 'Weekend magazine', description: 'Ten extra rounds in the magazine.', capacity: 10 };
 const m16LongServiceAction: InternalPart = { id: 'm16-senior-action', name: 'Long-service action', description: 'Reduces the delay between shots and softens recoil.', interval: -.02, reload: -.2, recoil: -.003 };
 
+const mp5RedDot: FittedPart = {
+  slot: 'optic', name: 'Tube red dot · 1×', description: 'A short tube on a low mount, with one red dot and no magnification.', stats: { optic: 'reflex' },
+};
+const mp5Torch: FittedPart = {
+  slot: 'rail', name: 'Fore-end torch', description: 'A torch built in under the barrel. It lights up what is in front of you, and shows everybody where you are.', accessories: { rail: 'light' },
+};
+
 const baseCatalog: readonly ShopItem[] = [
   OICW_AMMUNITION,
   ...PROP_BURSTS,
@@ -173,6 +180,38 @@ const baseCatalog: readonly ShopItem[] = [
     build: [{ id: 'm16-exhibit-barrel', name: 'Exhibition barrel', description: 'Brings the display model up to 64 damage.', damage: 32 },
       m16WeekendMagazine,
       { id: 'm16-exhibit-action', name: 'Restored action', description: 'Gives the exhibition model its quick cycle and reload.', interval: -.03, reload: -.3, recoil: -.004 }] },
+  { id: 'mp5-post', name: 'MP5 · Neighbourhood Post', family: 19, config: 'post', category: 'weapon', tier: 'Issued', requiredLevel: 1, price: 0, currency: 'credits',
+    description: 'A 9 mm submachine gun with a solid stock and drum sights. Quick to aim and light to run with, and strong inside a room. It weakens past fifteen metres.',
+    flavorText: 'Two officers, one fan, and a cat that isn’t on the roster.' },
+  { id: 'mp5-ic', name: 'MP5 · IC Please', family: 19, config: 'ic', category: 'weapon', tier: 'Field', requiredLevel: 2, price: 1200, currency: 'credits', accent: '#e9edf0',
+    description: 'Dark blue with a white stripe and a sliding stock. Hits a little harder and fires a little faster.',
+    flavorText: 'Just a routine check. Why are you sweating?',
+    build: [{ id: 'mp5-ic-barrel', name: 'Checked barrel', description: 'Two more points of damage a round.', damage: 2 },
+      { id: 'mp5-ic-bolt', name: 'Tuned bolt', description: 'A shorter wait between rounds.', interval: -.003 }] },
+  { id: 'mp5-roadblock', name: 'MP5 · Roadblock Ahead', family: 19, config: 'roadblock', category: 'weapon', tier: 'Elite', requiredLevel: 7, price: 2400, currency: 'credits', accent: '#ff6a14',
+    description: 'Orange and white bands you can see from across the road, and a torch under the barrel. Three hits drop a standard target up close.',
+    flavorText: 'You saw it too late to turn around.',
+    fitted: [mp5Torch],
+    build: [{ id: 'mp5-roadblock-barrel', name: 'Heavy barrel', description: 'Eight more points of damage a round.', damage: 8 },
+      { id: 'mp5-roadblock-bolt', name: 'Quick bolt', description: 'Fires and reloads sooner.', interval: -.005, reload: -.1 }] },
+  { id: 'mp5-plainclothes', name: 'MP5 · Plainclothes', family: 19, config: 'plainclothes', category: 'weapon', tier: 'Ultra', requiredLevel: 12, price: 380, currency: 'tokens', accent: '#4a4f52',
+    description: 'Black, unmarked and silenced. There is no flash, and others hear it only from much closer in. The round leaves a little slower.',
+    flavorText: 'The uncle reading the same page for two hours.',
+    fitted: [{ slot: 'muzzle', name: 'Built-in silencer', description: 'The barrel sits inside it. No muzzle flash and a much quieter report, and firing draws far less of the fighting to you.', accessories: { muzzle: 'suppressor' }, modifiers: { recoil: .85, velocity: .9 } }],
+    build: [{ id: 'mp5-plainclothes-barrel', name: 'Sealed barrel', description: 'Ten more points of damage a round.', damage: 10 },
+      { id: 'mp5-plainclothes-bolt', name: 'Soft bolt', description: 'Fires sooner, reloads sooner and kicks less.', interval: -.009, reload: -.15, recoil: -.001 }] },
+  { id: 'mp5-kopi', name: 'MP5 · Lim Kopi', family: 19, config: 'kopi', category: 'weapon', tier: 'Legendary', requiredLevel: 18, price: 520, currency: 'tokens', accent: '#c9a063',
+    description: 'Coffee brown with thin gold lines, a red dot sight, and a packet of kopi hanging off the front. Three hits drop a standard target, sooner than Plainclothes does it.',
+    flavorText: 'You’re not in trouble. They only want to talk.',
+    fitted: [mp5RedDot],
+    build: [{ id: 'mp5-kopi-barrel', name: 'Slow-roast barrel', description: 'Sixteen more points of damage a round.', damage: 16 },
+      { id: 'mp5-kopi-bolt', name: 'Gao bolt', description: 'Fires sooner, reloads sooner and kicks less.', interval: -.011, reload: -.2, recoil: -.002 }] },
+  { id: 'mp5-crime', name: 'MP5 · Low Crime Doesn’t Mean No Crime', family: 19, config: 'crime', category: 'weapon', tier: 'Mythic', requiredLevel: 26, price: 720, currency: 'tokens', accent: '#d8b04a', handling: { pairedMagazine: true },
+    description: 'White and blue, with checks down the side, a red dot sight and a torch. Two hits drop a standard target. Two magazines are clamped together: swapping sides is very quick, and changing the pair takes longer.',
+    flavorText: 'You’ve seen the poster. Now meet the reason for it.',
+    fitted: [mp5RedDot, mp5Torch],
+    build: [{ id: 'mp5-crime-barrel', name: 'Poster barrel', description: 'Twenty-four more points of damage a round.', damage: 24 },
+      { id: 'mp5-crime-bolt', name: 'Zero-tolerance bolt', description: 'The fastest bolt fitted to an MP5, with a softer kick.', interval: -.015, reload: -.25, recoil: -.003 }] },
   { id: 'ff-scar-l', source: 'enemy', specialist: true, name: 'Soft Power · Foreign Aid', category: 'weapon', family: 8, build: [{ id: 'ff-scar-l-match-barrel', name: 'Prototype match barrel', description: 'Freedom Force experimental barrel and chamber.', damage: 28 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Freedom Force SCAR-L cargo reward. A fast 5.56 mm assault rifle with a reflex sight. Field use for this life only; keeping it provokes Freedom Force.' },
   { id: 'ff-scar-h', source: 'enemy', specialist: true, name: 'Hard Power · Strings Attached', category: 'weapon', family: 9, build: [{ id: 'ff-scar-h-match-barrel', name: 'Prototype match barrel', description: 'Freedom Force experimental barrel and chamber.', damage: 27 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Freedom Force SCAR-H cargo reward. A harder-hitting 7.62 mm battle rifle with a 2× optic and twenty-round magazine. Field use for this life only; keeping it provokes Freedom Force.' },
   { id: 'ff-longwatch', source: 'enemy', specialist: true, name: 'Smart Power · Targeted Assistance', category: 'weapon', family: 10, build: [{ id: 'ff-longwatch-match-barrel', name: 'Prototype match barrel', description: 'Freedom Force experimental barrel and chamber.', damage: 25 }], tier: 'Mythic', price: 0, currency: 'credits', description: 'Freedom Force precision rifle cargo reward. Semi-automatic 7.62 mm fire from a twenty-round magazine, with a variable 2×/4× scope (4× default). Fast, flat-flying rounds, tight aimed groups, reduced recoil and a quick follow-up shot reward precision. Field use for this life only; keeping it provokes Freedom Force.' },
@@ -338,7 +377,7 @@ export const issuedItems = ARMORY_CATALOG.filter(item => item.price === 0 && !is
 /** Families the exchange sells; enemy-issue platforms have no shop page. */
 export const isShopFamily = (family: number) => ARMORY_CATALOG.some(item => item.category === 'weapon' && item.family === family && !isEnemyIssue(item));
 /** Display order only. Family numbers also identify saves and network equipment. */
-export const SHOP_PLATFORMS = [0, 18, 1, 2, 3, 4].map(family => ({ family, name: FPS_WEAPONS[family].name }));
+export const SHOP_PLATFORMS = [0, 18, 19, 1, 2, 3, 4].map(family => ({ family, name: FPS_WEAPONS[family].name }));
 /** Legacy stock cap used when refunding counted supplies. */
 export const CONSUMABLE_LIMIT = 9;
 

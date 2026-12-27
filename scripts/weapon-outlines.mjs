@@ -5,6 +5,8 @@ import fs from 'node:fs/promises';
 const origin = process.env.FPS_APP_ORIGIN || 'http://127.0.0.1:5175';
 const chrome = process.env.FPS_CHROME_ORIGIN || 'http://127.0.0.1:9224';
 const output = new URL('../public/images/weapon-outlines/', import.meta.url);
+// --missing makes only the outlines not there yet.
+const missing = process.argv.includes('--missing'), there = new Set(await fs.readdir(output).catch(() => []));
 await fs.mkdir(output, { recursive: true });
 const tab = await (await fetch(`${chrome}/json/new?${encodeURIComponent(`${origin}/connection-check.html`)}`, { method: 'PUT' })).json();
 const ws = new WebSocket(tab.webSocketDebuggerUrl);
@@ -33,6 +35,7 @@ try {
   await new Promise(resolve => setTimeout(resolve, 1000));
   const families = await evaluate(`(async()=>{window.studioModule=await import('/scripts/weapon-outline-studio.ts');window.studio=studioModule.createStudio();return studioModule.families})()`);
   for (const { family, id: weapon } of families) {
+    if (missing && there.has(`${weapon}.webp`)) continue;
     const data = await evaluate(`studio.render(${family})`);
     await fs.writeFile(new URL(`${weapon}.webp`, output), Buffer.from(data, 'base64'));
     console.log(`${weapon}.webp`);

@@ -17,7 +17,15 @@ const CIS_BAND = [{ kind: 'falloff', near: 55, far: 140, minScale: .75 }, { kind
 const slowed = (metresPerSecond: number, scale: number) => ({ ...muzzleBallistics(metresPerSecond), velocity: Math.round(muzzleBallistics(metresPerSecond).velocity * scale) });
 const m16 = { aimFov: HIP_FOV, optic: 'iron', ballistics: muzzleBallistics(970), recoilRecovery: 1.25, mobility: 1.02,
   traits: [{ kind: 'falloff', near: 40, far: 110, minScale: .65 }, { kind: 'precision', multiplier: 2 }] };
+const mp5 = { capacity: 30, recoilRecovery: 1.3, mobility: 1.08, aimFov: HIP_FOV, optic: 'iron', ballistics: muzzleBallistics(650),
+  traits: [{ kind: 'falloff', near: 15, far: 45, minScale: .35 }, { kind: 'precision', multiplier: 1.5 }] };
 const EXPECTED = {
+  'mp5-post': { ...mp5, damage: 26, interval: .075, reload: 1.7, recoil: .012 },
+  'mp5-ic': { ...mp5, damage: 28, interval: .072, reload: 1.7, recoil: .012 },
+  'mp5-roadblock': { ...mp5, damage: 34, interval: .07, reload: 1.6, recoil: .012 },
+  'mp5-plainclothes': { ...mp5, damage: 36, interval: .066, reload: 1.55, recoil: .00935, ballistics: slowed(650, .9) },
+  'mp5-kopi': { ...mp5, damage: 42, interval: .064, reload: 1.5, recoil: .01, optic: 'reflex' },
+  'mp5-crime': { ...mp5, damage: 50, interval: .06, reload: 1.45, recoil: .009, optic: 'reflex' },
   'sar-three': { damage: 58, capacity: 30, interval: .1, reload: 1.8, recoil: .009, recoilRecovery: 1.65, mobility: 1, aimFov: magnifiedFov(1.5), optic: 'integrated', ballistics: muzzleBallistics(970), traits: [SAR_BAND, { kind: 'precision', multiplier: 1.6 }, { kind: 'falloff', near: 55, far: 140, minScale: .82 }, { kind: 'precision', multiplier: 2.2 }] },
   'ult-parade': { damage: 58, capacity: 75, interval: .064, reload: 2.5, recoil: .010, recoilRecovery: 1.68, mobility: 1, aimFov: HIP_FOV, optic: 'reflex', ballistics: muzzleBallistics(970), traits: [ULT_BAND, { kind: 'precision', multiplier: 1.5 }, { kind: 'falloff', near: 34, far: 84, minScale: .64 }, { kind: 'precision', multiplier: 2 }] },
   'ult-one-drum': { damage: 62, capacity: 100, interval: .06, reload: 3.15, recoil: .008, recoilRecovery: 1.8, mobility: 1, aimFov: HIP_FOV, optic: 'reflex', ballistics: muzzleBallistics(970), traits: [ULT_BAND, { kind: 'precision', multiplier: 1.5 }, { kind: 'falloff', near: 38, far: 90, minScale: .68 }, { kind: 'precision', multiplier: 2.1 }] },

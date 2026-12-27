@@ -7,6 +7,8 @@ const chrome = process.env.FPS_CHROME_ORIGIN || 'http://127.0.0.1:9224';
 const output = new URL('../public/images/armory/', import.meta.url);
 // Optional comma-separated item IDs for a bounded refresh of changed models.
 const items = process.argv.find(arg => arg.startsWith('--items='))?.slice(8).split(',');
+// Or --missing: only the pictures not there yet, for a new gun or finish.
+const missing = process.argv.includes('--missing'), there = new Set(await fs.readdir(output).catch(() => []));
 await fs.mkdir(output, { recursive: true });
 const tab = await (await fetch(`${chrome}/json/new?${encodeURIComponent(`${origin}/connection-check.html`)}`, { method: 'PUT' })).json();
 const ws = new WebSocket(tab.webSocketDebuggerUrl);
@@ -37,6 +39,7 @@ try {
   let saved = 0;
   for (const [index, file] of files.entries()) {
     if (items && !items.some(item => file === `${item}.webp` || file.startsWith(`${item}-`))) continue;
+    if (missing && there.has(file)) continue;
     const data = await evaluate(`studio.render(${index})`);
     await fs.writeFile(new URL(file, output), Buffer.from(data, 'base64'));
     saved++; console.log(`${index + 1}/${files.length} ${file}`);

@@ -36,6 +36,7 @@ export interface GunshotTone {
 /** The recorded group for a calibre: 9 mm is the pistol, 5.56 the rifles, 7.62 the GPMGs, 12.7 the heavy guns. */
 export function gunshotSample(calibre: number, weaponId?: string): { near: SfxGroup; far: SfxGroup } {
   if (weaponId === 'm16-inspired') return { near: 'm16-shot', far: 'm16-distant' };
+  if (weaponId === 'mp5-inspired') return { near: 'mp5-shot', far: 'mp5-distant' };
   if (calibre === 10.36) return { near: 'proxy-intervention-shot', far: 'distant-heavy' };
   if (calibre === 20) return { near: 'proxy-launcher-shot', far: 'distant-heavy' };
   if (calibre >= 12) return { near: 'hmg-127', far: 'distant-heavy' };

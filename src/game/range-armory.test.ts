@@ -21,7 +21,7 @@ describe('range armoury contents', () => {
   it('hangs every issued and every captured weapon once, without the launcher mode', () => {
     const captured = ARMORY_CATALOG.filter(item => item.category === 'weapon' && isEnemyIssue(item) && !item.id.endsWith('-launcher')).map(item => item.id);
     expect(new Set(wallIds).size).toBe(wallIds.length);
-    expect([...wallIds].sort()).toEqual([...captured, ...DEFAULT_VARIANTS.slice(0, 5)].sort());
+    expect([...wallIds].sort()).toEqual([...captured, ...DEFAULT_VARIANTS.slice(0, 5), 'mp5-post'].sort());
     expect(wallIds).not.toContain('ff-oicw-launcher'); expect(wallIds).not.toContain('cc-qts11-launcher');
     expect(RANGE_WALL_ROWS.find(row => row.label === 'COLLECTIVE CORPS CARGO')!.items.map(item => item.id)).toEqual(expect.arrayContaining(['sar-proxy-prototype', 'cc-gatekeeper', 'cc-network', 'cc-qts11']));
   });

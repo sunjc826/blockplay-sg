@@ -453,6 +453,55 @@
         "take": "reload-m16-release-1",
         "seconds": 0.2
       }
+    ],
+    "mp5-shot": [
+      {
+        "file": "mp5-shot-1-d18935ce41.mp3",
+        "take": "mp5-shot-1",
+        "seconds": 0.245
+      }
+    ],
+    "mp5-distant": [
+      {
+        "file": "mp5-distant-1-39bbe39b05.mp3",
+        "take": "mp5-distant-1",
+        "seconds": 0.6
+      }
+    ],
+    "reload-mp5-out": [
+      {
+        "file": "reload-mp5-out-1-5c340906a5.mp3",
+        "take": "reload-mp5-out-1",
+        "seconds": 0.149
+      }
+    ],
+    "reload-mp5-in": [
+      {
+        "file": "reload-mp5-in-1-ea6796b1cf.mp3",
+        "take": "reload-mp5-in-1",
+        "seconds": 0.18
+      }
+    ],
+    "reload-mp5-seat": [
+      {
+        "file": "reload-mp5-seat-1-64f573450c.mp3",
+        "take": "reload-mp5-seat-1",
+        "seconds": 0.12
+      }
+    ],
+    "reload-mp5-back": [
+      {
+        "file": "reload-mp5-back-1-dc33d80a0b.mp3",
+        "take": "reload-mp5-back-1",
+        "seconds": 0.19
+      }
+    ],
+    "reload-mp5-release": [
+      {
+        "file": "reload-mp5-release-1-618a70ab49.mp3",
+        "take": "reload-mp5-release-1",
+        "seconds": 0.2
+      }
     ]
   }
 }

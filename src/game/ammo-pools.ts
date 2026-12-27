@@ -1,5 +1,5 @@
 import { createLoadout, fullLoad, type AmmoSpec, type WeaponSpec, type WeaponState } from './fps-rules';
-import { addReserveMagazines, doubleStackMagazine, frontMagazineSlot, rearMagazineSlot, magazineGroup, magazineOf, magazinePouch, magazineSlotFits, magazineSlotOrder, inventoryPouches, restoreMagazine, rigSlotCount, type MagazineInventory, type MagazineSpec } from './magazine-inventory';
+import { addReserveMagazines, doubleStackMagazine, frontMagazineSlot, rearMagazineSlot, magazineGroup, magazineOf, magazinePouch, magazineSlotFits, magazineSlotOrder, inventoryPouches, pistolMagazine, restoreMagazine, rigSlotCount, type MagazineInventory, type MagazineSpec } from './magazine-inventory';
 import { carrierKind, restoreCarrier, startingCarrier } from './reserve-carrier';
 import { launcherOf } from './weapon-modes';
 
@@ -18,7 +18,7 @@ function emptyInventory(specs: readonly PoolSpec[], carried: readonly number[]):
 /** One physical carrying budget, including when two weapons share magazines. */
 export function startingMagazineInventory(specs: readonly PoolSpec[], carried: readonly number[]): MagazineInventory {
   const inventory = emptyInventory(specs, carried), limit = rigSlotCount(specs), { slots } = inventory;
-  const pistol = carried.find(i => specs[i].caliberMm === 9), mains = carried.filter(i => i !== pistol);
+  const pistol = carried.find(i => pistolMagazine(specs[i])), mains = carried.filter(i => i !== pistol);
   const mainPositions = limit - (pistol === undefined ? 0 : 2);
   // Bulkier feeds start with three containers; rifles start with four. Extra
   // guns divide this allocation, while upgraded rigs add real side pouches.

@@ -179,7 +179,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   }
   // Belt-fed guns use the right hand on their right-side handle. Other guns
   // retain their support-hand pose, including the SAR's top lever.
-  const grip = pistol ? { x: .011, y: .022, turn: 0 } : side === 'top' ? { x: -.052, y: .004, turn: 1.77 } : { x: .035, y: .01, turn: -1.2 };
+  const grip = pistol ? { x: .011, y: .022, turn: 0 } : side === 'top' ? { x: -.052, y: .004, turn: 1.77 } : side === 'left' ? { x: -.036, y: -.012, turn: -1.2 } : { x: .035, y: .01, turn: -1.2 };
   if (index >= 3 && !authoredControl) control.position.set(index === 4 ? .095 : .063, FPS_WEAPONS[index].sightHeight - .07, .04);
   const cover = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-cover`) : undefined;
   const belt = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-belt`) : undefined;
@@ -285,7 +285,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       if (flick.active) {
         const hand = rightCharges ? right : left, home = rightCharges ? rightHome : support;
         const homeRotation = rightCharges ? rightRotation : supportRotation;
-        const outward = pistol || side === 'top' ? -1 : 1;
+        const outward = pistol || side !== 'right' ? -1 : 1;
         flickStart.set(control.position.x + grip.x, control.position.y + grip.y, controlZ + .01 + strokeLength);
         // Jerk back from the rear stop as the fingers open; no forward escort of
         // the handle. The lateral/upward clearance keeps the hand off the gun.

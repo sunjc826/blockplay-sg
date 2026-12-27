@@ -221,12 +221,13 @@ import { magazineAmmoState } from './magazine-ammo';
 import { aimedSightViewFov, createScopeRenderer, getWeaponSight, magnifiedSightWeight, scopeScreenScale, setSightNightVision } from './weapon-optics';
 import { DEFLECT_LINE } from './armor-inserts';
 import { muzzleSocket, railEmitters } from './weapon-accessory-models';
+import { poseMP5Pair } from './mp5-model';
 import { accessorySpreadScale, hasLaser, hasLight, type MuzzleDevice, type RailDevice } from './weapon-accessories';
 import { createRailEffects, laserShotLine, railDeviceAim } from './weapon-rail-effects';
 import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { separateInstancedMaterials } from './instanced-materials';
 import { createOpticReflectionRenderer } from './weapon-reflections';
-import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_BEATS, READY_SECONDS, readyMotion, reloadSoundContact, reloadStage, smoothStep } from './fps-weapon-motion';
+import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_BEATS, READY_SECONDS, readyMotion, reloadSoundContact, reloadStage, smoothStep, OWN_RELOAD_SOUNDS } from './fps-weapon-motion';
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
 import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp } from './fps-sprint';
@@ -1848,9 +1849,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       reloadGate = armReloadGate(trigger, sprintIntent); pullBuffer = 0;
       radioCall('reload');
       arenaRuntime?.reload(hud.weapon, specs[hud.weapon].capacity); ads = false; touchAim = false; actualAim = false;
-      // A resumed M16 reload begins partway through a gesture whose sound may already have played.
+      // A resumed M16 or MP5 reload begins partway through a gesture whose sound may already have played.
       const spec = specs[hud.weapon], state = loadout[hud.weapon], empty = emptyReload[hud.weapon];
-      previousReloadRemaining = spec.id === 'm16-inspired' || spec.handling?.earlyBelt
+      previousReloadRemaining = OWN_RELOAD_SOUNDS.has(spec.id) || spec.handling?.earlyBelt
         ? 1 - reloadAnimationProgress(spec, 1 - state.reloadRemaining / reloadDuration(spec, empty, state), empty) : 1;
       publish();
     }
@@ -3588,6 +3589,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const motion = readyProgress === undefined
       ? weaponReloadMotion(specs[hud.weapon].feed === 'belt' ? beltProgress : progress ?? 0, emptyReload[hud.weapon], specs[hud.weapon], reloadStyle)
       : readyMotion(readyProgress, handleSide(specs[hud.weapon].id));
+      poseMP5Pair(weapons[hud.weapon], state.pairReverse === true);
     const energy = readyProgress === undefined
       ? reloadEnergy(specs[hud.weapon].feed === 'belt' ? beltProgress : progress ?? 0, emptyReload[hud.weapon], specs[hud.weapon], reloadStyle)
       : readyEnergy(readyProgress, specs[hud.weapon]);

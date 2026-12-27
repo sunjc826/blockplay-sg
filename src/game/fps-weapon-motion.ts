@@ -65,10 +65,11 @@ const tacticalKeys: readonly Key[] = [...magazineChange,
 const CHARGE = { reach: .94, back: 1.04, release: 1.16, home: 1.19 } as const;
 /**
  * Where the charging handle is worked: from the right side (the machine guns,
- * Ultimax, P30), or on top under the optic bridge, like a FAMAS (SAR 21).
+ * Ultimax, P30), on top under the optic bridge, like a FAMAS (SAR 21), or from
+ * the left, out along the fore-end (MP5).
  */
-export type HandleSide = 'right' | 'top';
-export const handleSide = (weaponId: string): HandleSide => weaponId === 'sar21-inspired' ? 'top' : 'right';
+export type HandleSide = 'right' | 'top' | 'left';
+export const handleSide = (weaponId: string): HandleSide => weaponId === 'sar21-inspired' ? 'top' : weaponId === 'mp5-inspired' ? 'left' : 'right';
 // A right-side handle: the gun rolls the other way from the magazine change,
 // towards the centre, to turn its right side up.
 const rightKeys: readonly Key[] = [...magazineChange,
@@ -90,7 +91,7 @@ const topKeys: readonly Key[] = [...magazineChange,
   [1.30, -.03, .04, -.02, -.03, .02, -.04, 0],
   [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
 ];
-// The original top handle: the gun keeps the magazine change's cant and turns its
+// The original top handle, and any on the left: the gun keeps the magazine change's cant and turns its
 // muzzle in, laying the receiver top and the left side open to the reaching hand.
 const originalTopKeys: readonly Key[] = [...magazineChange,
   [CHARGE.reach, -.05, .10, -.01, .06, .30, -.50, 0],
@@ -116,7 +117,7 @@ function samplePose(keys: readonly Key[], t: number) {
   return a.slice(1).map((value, i) => value + (b[i + 1] - value) * s);
 }
 export function reloadMotion(progress: number, empty = false, side: HandleSide = 'right', style: ReloadStyle = 'improved') {
-  const p = Math.max(0, Math.min(1, progress)), t = p * reloadLength(empty), keys = !empty ? tacticalKeys : side !== 'top' ? rightKeys : style === 'original' ? originalTopKeys : topKeys;
+  const p = Math.max(0, Math.min(1, progress)), t = p * reloadLength(empty), keys = !empty ? tacticalKeys : side === 'right' ? rightKeys : side === 'left' || style === 'original' ? originalTopKeys : topKeys;
   const v = samplePose(keys, t);
   return { x: v[0], y: v[1], z: v[2], pitch: v[3], yaw: v[4], roll: v[5], magazineDrop: t >= .16 && t <= .34
       ? (t < .205 ? .015 * smoothStep((t - .16) / .045) : t < .275 ? .015 + .315 * smoothStep((t - .205) / .07) : .33 - .03 * smoothStep((t - .275) / .065)) : v[6],
@@ -287,9 +288,11 @@ export function reloadStage(remaining: number, empty = false, insertStart = MAG_
   return t < CHARGE.reach ? 'SEAT MAG' : t < CHARGE.release ? 'BOLT BACK' : t < 1.28 ? 'CHAMBER' : 'READY';
 }
 
+/** Guns whose reload recordings were made for each movement, so they start on it rather than on the stage's name. */
+export const OWN_RELOAD_SOUNDS: ReadonlySet<string> = new Set(['m16-inspired', 'mp5-inspired']);
 /** Only emit a cue when the animation crosses into a new action. */
 export function reloadSoundContact(previous: number, remaining: number, empty: boolean, weaponId: string, fromPouch: boolean) {
-  const insertStart = weaponId === 'm16-inspired' && fromPouch ? POUCH_INSERT_START : MAG_IN_START;
+  const insertStart = OWN_RELOAD_SOUNDS.has(weaponId) && fromPouch ? POUCH_INSERT_START : MAG_IN_START;
   const stage = reloadStage(remaining, empty, insertStart);
   return stage === reloadStage(previous, empty, insertStart) ? '' : stage;
 }

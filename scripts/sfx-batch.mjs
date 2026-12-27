@@ -67,7 +67,16 @@ export const M16_CUES = {
   'reload-m16-back': { seconds: .5, max: .19, prompt: 'M16 game reload foley, only the handle pull: a narrow metallic rasp rising to a light spring stop. One short close movement starting immediately.' },
   'reload-m16-release': { seconds: .5, max: .20, prompt: 'M16 game reload foley, only the final closure: a sharp steel chak with a brief pitched spring twang dying behind it. One compact gesture, immediate onset.' },
 };
-SOUNDS.push(...Object.entries(M16_CUES).map(([id, cue]) => ({
+export const MP5_CUES = {
+  'mp5-shot': { seconds: .8, max: .26, prompt: 'One isolated 9mm submachine gun report for a video game, close and dry. A tight snappy POP right at the start, rounder and softer than a rifle, with a light quick metallic clack of the bolt just behind it. Very short tail. Single shot, no burst, echo, impact or shell landing.' },
+  'mp5-distant': { seconds: 1, max: .6, prompt: 'One isolated distant 9mm submachine gun shot across a housing estate: a small dull pop with one soft short wash off the blocks behind it. One distinct onset. Quiet background, no second shot, voices or impact.' },
+  'reload-mp5-out': { seconds: .5, max: .18, prompt: 'Submachine gun game reload foley, only the magazine leaving: a small paddle latch click and a light curved steel magazine sliding out. One immediate close gesture.' },
+  'reload-mp5-in': { seconds: .5, max: .18, prompt: 'Submachine gun game reload foley, only the magazine going in: a short light steel slide rising into a clean click. Close, immediate onset.' },
+  'reload-mp5-seat': { seconds: .5, max: .12, prompt: 'Submachine gun game reload foley, just one palm tap on the base of a thin steel magazine. A short dry tock. Immediate onset.' },
+  'reload-mp5-back': { seconds: .5, max: .19, prompt: 'Submachine gun game reload foley, only the cocking handle being pulled back along its tube: a quick smooth metallic zip ending in a notch click. One short close movement starting immediately.' },
+  'reload-mp5-release': { seconds: .5, max: .20, prompt: 'Submachine gun game reload foley, only the cocking handle being slapped down: a palm slap and the bolt snapping forward in one bright steel clack. One compact gesture, immediate onset.' },
+};
+SOUNDS.push(...Object.entries({ ...M16_CUES, ...MP5_CUES }).map(([id, cue]) => ({
   id, takes: 1, seconds: cue.seconds, model: 'eleven_text_to_sound_v3',
   prompt: cue.prompt + ' Dry isolated video game sound effect. No music, voice, ambience or other actions.',
 })));

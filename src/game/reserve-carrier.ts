@@ -1,5 +1,5 @@
 import type { WeaponState } from './fps-rules';
-import { addReserveMagazines, availableMagazineSlots, magazineOf, restoreMagazine, type MagazineSpec, type RigMagazine } from './magazine-inventory';
+import { addReserveMagazines, availableMagazineSlots, magazineOf, pistolMagazine, restoreMagazine, type MagazineSpec, type RigMagazine } from './magazine-inventory';
 
 export type ReserveCarrierKind = 'pack' | 'maid';
 export interface ReserveCarrier { kind: ReserveCarrierKind; magazines: RigMagazine[] }
@@ -17,7 +17,7 @@ export function startingCarrier(specs: readonly CarrierSpec[], carried: readonly
   for (const i of carried) {
     const mag = magazineOf(specs[i], i);
     if (seen.has(mag.group)) continue; seen.add(mag.group);
-    for (let n = 0; n < (mag.caliberMm === 9 ? 1 : 4); n++) pattern.push(mag);
+    for (let n = 0; n < (pistolMagazine(mag) ? 1 : 4); n++) pattern.push(mag);
   }
   let room: number = CARRIER_CAPACITY[kind];
   while (pattern.some(mag => carrierSlotCost(mag) <= room)) {

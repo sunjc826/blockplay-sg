@@ -4,6 +4,8 @@ import type { WeaponSpec, WeaponState, WeaponFeed } from './fps-rules';
 
 export interface RigMagazine {
   group: string; capacity: number; family: number; caliberMm: number; feed: WeaponFeed;
+  /** Set where the calibre and feed are not enough: an MP5's magazine does not go in a P30. */
+  magazinePattern?: string;
 }
 export interface MagazineInventory { carrier?: ReserveCarrier; slots: (RigMagazine | null)[]; heldSlots?: number[]; pouchCount?: number }
 // Each block retains nine front addresses followed by nine rear addresses.
@@ -35,12 +37,14 @@ export function availableMagazineSlots(state: WeaponState, mag = state.reserveMa
   return magazineSlotOrder(inventory).filter(slot => inventory.slots[slot] === null &&
     !inventory.heldSlots?.some(held => magazinePouch(held) === magazinePouch(slot)) && magazineSlotFits(inventory, slot, mag));
 }
-export type MagazineSpec = Pick<WeaponSpec, 'capacity' | 'caliberMm'> & Partial<Pick<WeaponSpec, 'feed' | 'rigSlots'>>;
-export const magazineGroup = (spec: MagazineSpec) => `${spec.caliberMm.toFixed(2)}:${spec.feed ?? 'magazine'}`;
+export type MagazineSpec = Pick<WeaponSpec, 'capacity' | 'caliberMm'> & Partial<Pick<WeaponSpec, 'feed' | 'rigSlots' | 'magazinePattern'>>;
+export const magazineGroup = (spec: MagazineSpec) => `${spec.caliberMm.toFixed(2)}:${spec.feed ?? 'magazine'}${spec.magazinePattern ? `:${spec.magazinePattern}` : ''}`;
 export const rigSlotCount = (specs: readonly MagazineSpec[]) => Math.max(6, Math.min(MAX_RIG_POUCHES, Math.floor(specs.find(s => Number.isFinite(s.rigSlots))?.rigSlots ?? 6)));
 export const magazineCapacity = (state: WeaponState, spec: Pick<WeaponSpec, 'capacity'>) => state.loadedCapacity ?? spec.capacity;
 export const magazineOf = (spec: MagazineSpec, family: number): RigMagazine => ({ group: magazineGroup(spec), capacity: spec.capacity,
-  family, caliberMm: spec.caliberMm, feed: spec.feed ?? 'magazine' });
+  family, caliberMm: spec.caliberMm, feed: spec.feed ?? 'magazine', ...(spec.magazinePattern ? { magazinePattern: spec.magazinePattern } : {}) });
+/** The pistol's own magazine, among the 9 mm ones: carried in pairs behind the main gun's. */
+export const pistolMagazine = (mag: Pick<MagazineSpec, 'caliberMm' | 'magazinePattern'>) => mag.caliberMm === 9 && !mag.magazinePattern;
 export function spareMagazines(state: WeaponState) {
   return state.magazineInventory?.slots.filter(mag => mag?.group === state.magazineGroup).length ?? 0;
 }
@@ -81,6 +85,6 @@ export function restoreMagazine(value: unknown): RigMagazine | null {
   if (!value || typeof value !== 'object') return null;
   const mag = value as RigMagazine;
   if (!Number.isInteger(mag.capacity) || mag.capacity < 1 || mag.capacity > 200 || !validWeaponIndex(mag.family) ||
-    ![5.56, 5.8, 7.62, 9, 10.36, 12.7, 20].includes(mag.caliberMm) || !['magazine', 'drum', 'belt'].includes(mag.feed) || mag.group !== magazineGroup(mag)) return null;
-  return { group: mag.group, capacity: mag.capacity, family: mag.family, caliberMm: mag.caliberMm, feed: mag.feed };
+    ![5.56, 5.8, 7.62, 9, 10.36, 12.7, 20].includes(mag.caliberMm) || !['magazine', 'drum', 'belt'].includes(mag.feed) || ![undefined, 'mp5'].includes(mag.magazinePattern) || mag.group !== magazineGroup(mag)) return null;
+  return { group: mag.group, capacity: mag.capacity, family: mag.family, caliberMm: mag.caliberMm, feed: mag.feed, ...(mag.magazinePattern ? { magazinePattern: mag.magazinePattern } : {}) };
 }

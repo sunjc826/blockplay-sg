@@ -339,6 +339,9 @@ the batches cost 219 credits on 2026-11-05 (7,414 to 7,633).
 - Pass group IDs to `pnpm sfx:publish` to publish only those groups, preserving
   the existing clips and manifest entries (for example `pnpm sfx:publish
   impact-metal impact-concrete`). This requires an existing manifest.
+- The MP5 has seven clips of its own, like the M16: near and distant shots and five
+  reload movements (`MP5_CUES`, 2026-12-27, one v3 take each). They were checked by
+  waveform only and nobody has confirmed them by ear. The seat clip is a double tap.
 - The impact batch adds 16 v2 takes of 0.7 seconds each. Generation receipts
   and raw audio stay in the ignored cache; no API key ships with the soundpack.
   Impact clips trim to 1 ms before the first sample at 90% of peak, removing

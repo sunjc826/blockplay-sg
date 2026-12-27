@@ -3,6 +3,7 @@ const WEAPON_RANGES: Readonly<Record<string, number>> = {
   'sar21-inspired': 300,
   'ultimax-inspired': 300,
   'p30-inspired': 180,
+  'mp5-inspired': 200,
   'mag-inspired': 400,
   'cis50-inspired': 400,
   'xm8-inspired': 300,

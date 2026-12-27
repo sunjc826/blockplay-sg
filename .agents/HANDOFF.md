@@ -23351,3 +23351,14 @@ a crown shows through the gaps there as it does to the eye.
 
 - The pads stood off the shin and floated when the knee bent. They are now sewn to the trousers with the badges (`sewnPad` and the
   `leg` spot in `src/game/figure-sewing.ts`), which also saves four draws a soldier. Review page: `scripts/fixtures/knee-pads.html`.
+
+## 2026-12-27: The MP5, a submachine gun
+
+- Family 19, six police-themed versions, the plain one free to everybody; approved from a mockup. `docs/ARMORY.md`, "The MP5".
+  One model wears all six (`src/game/mp5-model.ts`), dressed by `dressWeapon`. Review page: `scripts/fixtures/mp5.html`.
+- It has its own magazines (`magazinePattern`), so "9 mm" no longer means "the pistol": ask `pistolMagazine`.
+- Seven recorded sounds, checked by waveform but not yet by ear. Bots do not carry it yet.
+- `armory-thumbnails.mjs` and `weapon-outlines.mjs` take `--missing`, to make only the pictures a new gun or finish lacks.
+- Next: the weapon ladder in War games, everyone for themselves. The owner's rules: P30, MP5, SAR 21 or M16, Ultimax, FN MAG,
+  .50, then the knife; two kills a gun and one with the knife; a knife kill knocks the victim back a step; each player uses the
+  versions they own, on purpose.

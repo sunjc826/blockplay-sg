@@ -14,7 +14,7 @@ import { FPS_WEAPONS, type WeaponFeed, type WeaponSpec } from './fps-rules';
  * preview and the viewmodel, and the shop prints the same plan as words beside
  * the stat each part paid for.
  */
-export type HardwareKind = 'barrel' | 'gas' | 'magazine' | 'freefloat' | 'bipod' | 'buffer' | 'suppressor' | 'compensator' | 'laser' | 'light' | 'laser-light' | 'brace' | 'sling';
+export type HardwareKind = 'barrel' | 'gas' | 'magazine' | 'freefloat' | 'bipod' | 'buffer' | 'suppressor' | 'compensator' | 'laser' | 'light' | 'laser-light' | 'brace' | 'sling' | 'livery';
 export interface WeaponHardware {
   kind: HardwareKind;
   /** The part responsible, by catalog id, or `fitted:<slot>` for installed hardware. */
@@ -44,6 +44,14 @@ export interface WeaponHardware {
  * weapon already on the shelf.
  */
 const REFERENCE = { barrel: .7, gas: .2, magazine: .4, recoil: .4 };
+/** An MP5's versions differ in their stock, trim and colours, which are modelled whole (mp5-model) rather than bolted on. */
+const MP5_LOOK: Readonly<Record<string, { label: string; visual: string } | undefined>> = {
+  ic: { label: 'Dark blue', visual: 'dark blue furniture, a white stripe and a sliding stock' },
+  roadblock: { label: 'Reflective bands', visual: 'orange and white bands round the fore-end' },
+  plainclothes: { label: 'No markings', visual: 'plain black with the stock pushed in' },
+  kopi: { label: 'Kopi packet', visual: 'coffee brown furniture, gold lines and a packet of kopi on a string' },
+  crime: { label: 'Police checks', visual: 'white and blue with a chequered fore-end, small lamps and two clamped magazines' },
+};
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 /** Fitted hardware is named for what it is, and the name is what it looks like. */
 const FITTED_LOOK: readonly (readonly [RegExp, HardwareKind])[] = [[/bipod/i, 'bipod'], [/free.?float/i, 'freefloat']];
@@ -66,7 +74,7 @@ function magazineVisual(weight: number, drum: boolean) {
 }
 type FixedKind = Exclude<HardwareKind, 'barrel' | 'magazine'>;
 const LABEL: Record<FixedKind, string> = { gas: 'Gas system', freefloat: 'Free-float nut', bipod: 'Bipod', buffer: 'Buffer pad',
-  suppressor: 'Suppressor', compensator: 'Compensator', laser: 'Laser', light: 'Weapon light', 'laser-light': 'Laser-light', brace: 'Folding brace', sling: 'Canvas sling' };
+  suppressor: 'Suppressor', compensator: 'Compensator', laser: 'Laser', light: 'Weapon light', 'laser-light': 'Laser-light', brace: 'Folding brace', sling: 'Canvas sling', livery: 'Own colours' };
 const VISUAL: Record<FixedKind, string> = {
   gas: 'a gas block and regulator above the barrel',
   freefloat: 'a barrel nut with daylight between barrel and handguard',
@@ -78,10 +86,13 @@ const VISUAL: Record<FixedKind, string> = {
   light: 'a torch clamped to the handguard, its lens forward',
   'laser-light': 'a laser-light housing under the dust cover',
   sling: 'a loop of olive webbing beneath the rifle with a brass slide buckle',
+  livery: 'its own colours and trim',
   brace: 'a folding brace out of the backstrap to a shoulder pad',
 };
 
 function fromBuild(part: InternalPart, base: WeaponSpec, drum: boolean): WeaponHardware | null {
+  // Everything a quicker or harder-hitting MP5 has is inside its fore-end and receiver; the version's look is the model's own.
+  if (base.id === 'mp5-inspired') return null;
   const shared = { part: part.id, name: part.name, extended: false, lightened: false };
   // Order matters where a part does two things at once: the lightened Ultimax
   // barrel also quickens the cycle, and it is still a barrel.
@@ -134,7 +145,9 @@ export function weaponHardware(variantId: string): WeaponHardware[] {
   const drum = base.feed === 'drum';
   // A fitted can or compensator is the muzzle, so a match barrel stops behind it without a brake of its own.
   const muzzle = item.fitted?.some(part => part.accessories?.muzzle);
+  const look = item.family === FPS_WEAPONS.findIndex(weapon => weapon.id === 'mp5-inspired') ? MP5_LOOK[item.config ?? ''] : undefined;
   return [
+    ...(look ? [{ kind: 'livery' as const, part: `config:${item.config}`, name: item.name, weight: 0, extended: false, lightened: false, ...look }] : []),
     ...(item.build ?? []).map(part => fromBuild(part, base, drum)).map(entry =>
       muzzle && entry?.kind === 'barrel' && entry.extended ? { ...entry, visual: 'a long fluted match barrel ending at the fitted muzzle device' } : entry),
     ...(item.fitted ?? []).map(fromFitted),

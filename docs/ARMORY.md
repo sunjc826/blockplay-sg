@@ -15,22 +15,24 @@ The [upper-tier weapon design brief](WEAPON-VARIANT-DESIGNS.md) lists nine excha
 | Level | Newly purchasable equipment |
 | --- | --- |
 | 1 | Issued weapons/finish/rig, no inserts, soft armor |
-| 2 | Steady Lah, Route March, jungle/urban/Ugly jumper/Candy cane/Mandarin orange/Pineapple tart/Ketupat/Kueh lapis/HDB block/Old playground/Murukku/Marigold garland/Jack-o’-lantern/Old bones skins, enhanced LBS, ceramic plates |
+| 2 | Steady Lah, Route March, MP5 IC Please, jungle/urban/Ugly jumper/Candy cane/Mandarin orange/Pineapple tart/Ketupat/Kueh lapis/HDB block/Old playground/Murukku/Marigold garland/Jack-o’-lantern/Old bones skins, enhanced LBS, ceramic plates |
 | 3 | Garang, P30 Blur Like Sotong, Ultimax Jalan Jalan, gold, Gift wrap, Red packet, Songket, Miss Joaquim, Kanchipuram silk and Black widow skins; the six festival grenade skins |
 | 4 | Orchid, Orchard light-up, Firecracker, Pelita, Ninth of August, Peacock and Pontianak skins, Sentinel rig, Aegis ceramic inserts |
 | 5 | Encik’s Favourite, SAR 21 Sharpshooter |
 | 6 | Own Time, Own Target, Ultimax Kongsi |
-| 7 | Fort Siloso |
+| 7 | Fort Siloso, MP5 Roadblock Ahead |
 | 8 | P30 Kopi O Kosong, P30 Lights Out (Ultra), Pineapple · Ong Lai inserts |
 | 9 | Ultimax Lights Up (Ultra) |
 | 10 | FN MAG Tumpang, Pathfinder rig (Ultra) |
-| 12 | SAR 21 Night Owl (Legendary), Steel · Lao Jiao inserts |
+| 12 | SAR 21 Night Owl (Legendary), MP5 Plainclothes (Ultra), Steel · Lao Jiao inserts |
 | 14 | FN MAG Chope, P30 Chiong Ah (Legendary), Aegis II · Strider inserts (Ultra) |
 | 15 | P30 Kiasu Hunter (Ultra) |
 | 16 | P30 Bo Bo CANNOT |
+| 18 | MP5 Lim Kopi (Legendary) |
 | 20 | P30 Atas Race Gun (Mythic) |
 | 22 | CIS 50MG Tuas Shift, SAR 21 Two Eyes Open (Mythic), Composite · Tahan inserts (Ultra), Expedition rig (Legendary) |
 | 24 | FN MAG Jaga Corner |
+| 26 | MP5 Low Crime (Mythic) |
 | 28 | FN MAG Lepak Position, Composite · Guardian inserts (Legendary) |
 | 30 | Durian · Mao Shan Wang inserts (Legendary), Encik’s 10-pack (Legendary) |
 | 32 | CIS 50MG Merlion Roar |
@@ -291,6 +293,33 @@ left out: the outrank model assumes every round lands, so a slower gun always
 reads as worse than the issued one, whatever it gains in accuracy. It needs a
 rate switch on one gun, or an outrank model that counts accuracy.
 
+## The MP5
+
+The submachine gun (family 19, since 2026-12-27) is free to everybody in its plain
+version and goes in the main slot. It is the lightest main gun to run with and the
+quickest to bring up, fires fast, and is weak past fifteen metres. The owner chose the
+police theme and approved the looks from a mockup; none carries a real police crest.
+
+| Version | Tier | Level | Price | Damage | Interval | What it wears |
+| --- | --- | --- | --- | --- | --- | --- |
+| Neighbourhood Post | Issued | 1 | free | 26 | .075 s | Plain black, solid stock, worn edges |
+| IC Please | Field | 2 | 1,200 CR | 28 | .072 s | Dark blue, white stripe, sliding stock |
+| Roadblock Ahead | Elite | 7 | 2,400 CR | 34 | .070 s | Orange and white bands, torch |
+| Plainclothes | Ultra | 12 | 380 TK | 36 | .066 s | Unmarked black, built-in silencer |
+| Lim Kopi | Legendary | 18 | 520 TK | 42 | .064 s | Coffee brown and gold, red dot, a packet of kopi |
+| Low Crime Doesn't Mean No Crime | Mythic | 26 | 720 TK | 50 | .060 s | White and blue checks, lamps, red dot, torch, two clamped magazines |
+
+- **One model wears all six** (`mp5-model.ts`). Parts that only some versions have sit in
+  groups tagged with `configs`; `applyMP5Edition` shows one version's set in its colours
+  and is called first by `dressWeapon`, so a finish goes on over it. The shop item's
+  `config` names the version. Review page: `scripts/fixtures/mp5.html`.
+- **Its magazines are its own.** It fires the P30's 9 mm, so loose 9 mm feeds both, but
+  `magazinePattern` keeps an MP5 magazine out of a pistol. Code that wants "the pistol's
+  magazine" asks `pistolMagazine`, not the calibre.
+- **The round leaves at the P30's speed** (650 on the table below), not a real MP5's 400,
+  so that the longer gun is never slower than the pistol.
+- Its cocking handle is worked by the left hand, from the left (`handleSide`).
+
 ## How a weapon is built
 
 There is a hardware build behind every weapon; only the finished weapon is
@@ -494,6 +523,7 @@ picks exactly one.
 | SAR 21 · Sharpshooter | 60 m | 150 m | 80% | 2.4x |
 | Ultimax · Sai Kang | 14 m | 45 m | 40% | 1.5x |
 | Ultimax · Fort Siloso | 24 m | 70 m | 60% | 1.9x |
+| MP5, every version | 15 m | 45 m | 35% | 1.5x |
 
 Drill targets sit 12.0-30.3 units from the spawn, so the rifle's band does not
 bite inside the range while the support weapon's does. Both paid variants are
@@ -577,7 +607,7 @@ the live coordinates of unidentified or hidden players.
 | MG4 | 925 | 509 | .20 s |
 | CIS 50MG | 890 | 490 | .20 s |
 | FN MAG | 840 | 462 | .22 s |
-| P30 | 360 | 198 | .51 s |
+| P30, MP5 | 650 (tuned; really about 360 and 400) | 358 | .28 s |
 | SAR 21 · Own Time, Own Target | 1130 | 622 | .16 s |
 | SAR 21 · Sharpshooter | 1150 | 633 | .16 s |
 | XM8 · Sharpshooter | 1160 | 638 | .16 s |
@@ -889,9 +919,9 @@ magazine in each gun. A single drum/belt main starts with three spare containers
 rig upgrades add positions. A second main divides the main's allocation rather
 than adding an invisible reserve. Damage and reload durations are unchanged.
 
-Compatibility follows six gameplay groups: 5.56 rifle magazines (SAR, box-fed
+Compatibility follows seven gameplay groups: 5.56 rifle magazines (SAR, box-fed
 XM8/G36 variants, Ultimax Kongsi); 5.56 drums (other Ultimax variants, XM8 Automatic
-Rifle, MG36); MG4 5.56 belt boxes; P30 9 mm magazines; FN MAG 7.62 belt boxes;
+Rifle, MG36); MG4 5.56 belt boxes; P30 9 mm magazines; MP5 9 mm magazines; FN MAG 7.62 belt boxes;
 CIS 50MG 12.7 belt boxes. Containers in a group are interchangeable and hold what
 the gun loading them holds: a magazine from a 36-round SAR 21 gives an XM8 30 rounds.
 

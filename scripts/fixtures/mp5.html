@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><title>MP5</title><style>body{margin:0;background:#20272c;font:600 22px system-ui;color:#fff}canvas{display:block}.l{position:absolute;padding:4px 12px}.l small{display:block;font-weight:400;font-size:16px;color:#b9c6cd;margin-top:2px}</style></head><body>
+<!-- The MP5's six versions (src/game/mp5-model). ?view=side (default) | left | front, or in the hands: hip | aim | reload&at=0..1 (&empty, &close&fov=30 to look nearer)   ?only=0,3   ?cols=2   ?w=900 (pixels a picture) -->
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MP5_EDITIONS } from '/src/game/mp5-model.ts';
+import { ARMORY_CATALOG } from '/src/game/armory-catalog.ts';
+import { createProfile, equip, resolveLoadout } from '/src/game/armory-state.ts';
+import { dressWeapon } from '/src/game/armory-visuals.ts';
+import { createWeaponHandling } from '/src/game/fps-viewmodel.ts';
+import { loadHandModel } from '/src/game/hand-model.ts';
+import { buildServiceWeapon } from '/src/game/service-weapon-models.ts';
+await loadHandModel();
+const FAMILY=19,held=v=>['hip','aim','reload'].includes(v);
+const dressed=n=>{const id=ARMORY_CATALOG.find(i=>i.family===FAMILY&&i.config===MP5_EDITIONS[n]).id,p=createProfile(),gun=buildServiceWeapon('mp5-inspired');dressWeapon(gun,resolveLoadout(equip({...p,xp:1e7,owned:[...p.owned,id]},id,FAMILY)).weapons[FAMILY]);return gun;};
+const NAMES=[['MP5 · Neighbourhood Post','Issued, free'],['MP5 · IC Please','Field'],['MP5 · Roadblock Ahead','Elite'],['MP5 · Plainclothes','Ultra, silenced'],['MP5 · Lim Kopi','Legendary'],["MP5 · Low Crime Doesn't Mean No Crime",'Mythic']];
+const q=new URLSearchParams(location.search),view=q.get('view')??'side',pick=(q.get('only')??'0,1,2,3,4,5').split(',').map(Number),cols=Number(q.get('cols')??2),W=Number(q.get('w')??900),H=Math.round(W*.52),rows=Math.ceil(pick.length/cols);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W*cols,H*rows);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.setScissorTest(true);renderer.setClearColor('#39444b');document.body.append(renderer.domElement);
+const env=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+pick.forEach((n,i)=>{const scene=new THREE.Scene();scene.environment=env;scene.environmentIntensity=.55;const gun=dressed(n);scene.add(gun,new THREE.HemisphereLight('#dce8ff','#4c4b38',1.6));
+  const key=new THREE.DirectionalLight('#fff1d9',3.4);key.position.set(view==='left'?-2:2,3,1.5);scene.add(key);const rim=new THREE.DirectionalLight('#88c4e0',1.6);rim.position.set(-2,1,-2);scene.add(rim);
+  const box=new THREE.Box3().setFromObject(gun),mid=box.getCenter(new THREE.Vector3()),c=new THREE.PerspectiveCamera(view==='sight'?40:22,W/H,.01,20);
+  if(held(view)){scene.background=new THREE.Color('#83969e');const h=createWeaponHandling(gun,FAMILY);h.update(view==='reload'?Number(q.get('at')??.4):null,q.has('empty'));const rig=new THREE.Group();scene.remove(gun);rig.add(gun);scene.add(rig);rig.position.set(...(view==='aim'?[0,-h.aimHeight,h.aimDepth]:[.2,-.32,-.78]));c.fov=Number(q.get('fov')??54);c.position.set(0,0,0);c.rotation.set(0,0,0);if(q.has('close')){c.lookAt(.17,-.2,-.85);}c.updateProjectionMatrix();}else{const d=[Math.cos,Math.sin],yaw=view==='front'?-.95:view==='left'?Math.PI+.28:-.28,far=1.62;mid.y=.128;c.position.set(mid.x+Math.cos(yaw)*far,mid.y+.26,mid.z+Math.sin(yaw)*far);c.lookAt(mid);}
+  const x=i%cols*W,y=(rows-1-Math.floor(i/cols))*H;renderer.setViewport(x,y,W,H);renderer.setScissor(x,y,W,H);renderer.render(scene,c);
+  const l=document.createElement('div');l.className='l';l.innerHTML=`${NAMES[n][0]}<small>${NAMES[n][1]}</small>`;l.style.left=i%cols*W+14+'px';l.style.top=Math.floor(i/cols)*H+12+'px';document.body.append(l);});
+window.ready=true;
+</script></body></html>

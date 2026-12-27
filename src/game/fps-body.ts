@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { itemById, tierRank } from './armory-catalog';
 import type { ResolvedLoadout } from './armory-state';
 import type { WeaponState } from './fps-rules';
-import { doubleStackMagazine, magazinePouch, frontMagazineSlot, rearMagazineSlot, isRearMagazineSlot, type RigMagazine } from './magazine-inventory';
+import { doubleStackMagazine, magazinePouch, frontMagazineSlot, rearMagazineSlot, isRearMagazineSlot, type RigMagazine, pistolMagazine } from './magazine-inventory';
 import { startingMagazineInventory } from './ammo-pools';
 import { arenaCharacterLook } from './character-looks';
 import { createCharacterRig, type CharacterDrive } from './character-rig';
@@ -31,7 +31,7 @@ const PLATE_COLORS: Record<string, string> = {
 
 type ReserveContainer = 'magazine' | 'sniper-magazine' | 'pistol-magazine' | 'drum' | 'ammo-box';
 const SNIPER_POUCH_DEPTH = 1.25;
-const containerKind = (mag: RigMagazine): ReserveContainer => doubleStackMagazine(mag) ? 'sniper-magazine' : mag.feed === 'belt' ? 'ammo-box' : mag.feed === 'drum' ? 'drum' : mag.caliberMm === 9 ? 'pistol-magazine' : 'magazine';
+const containerKind = (mag: RigMagazine): ReserveContainer => doubleStackMagazine(mag) ? 'sniper-magazine' : mag.feed === 'belt' ? 'ammo-box' : mag.feed === 'drum' ? 'drum' : pistolMagazine(mag) ? 'pistol-magazine' : 'magazine';
 function positionMagazine(model: THREE.Group, kind: ReserveContainer, mag: RigMagazine, rear: boolean) {
   // Grow the pouch outward: its second magazine must not sink into the vest.
   model.position.set(0, rear ? .012 : 0, kind === 'sniper-magazine' ? (rear ? -.03 : -.062) : 0);

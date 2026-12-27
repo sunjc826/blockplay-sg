@@ -114,10 +114,12 @@ export const recoveryRate = (rating: number) =>
 
 /** Fixed arcade recoil paths in multiples of the resolved variant's recoil rating.
  * Negative yaw moves right on screen. The M16 starts straight, then pulls to
- * one side for several shots before swinging back. */
+ * one side for several shots before swinging back. The MP5 shivers from side to
+ * side and barely wanders. */
 const SAR_PATTERN = [0, .08, -.05, .22, .34, .16, -.18, -.36, -.26, .06, .28, .30] as const;
 const PATTERNS: Readonly<Partial<Record<number, readonly number[]>>> = {
   1: [0, -.12, .18, .30, .14, -.20, -.34, -.22, .10, .32, .24, -.10],
+  19: [0, .05, -.06, .10, -.12, .16, .20, .08, -.14, -.22, -.16, .06],
   18: [0, 0, -.25, -.46, -.58, -.54, -.38, .12, .39, .48, .35, .16],
 };
 /**

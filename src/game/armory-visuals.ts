@@ -12,11 +12,13 @@ import { applyEnemyWeaponConfig } from './enemy-weapon-models';
 import { fitMagazineAmmo } from './magazine-ammo';
 import { effectStyleForWeapon } from './fps-effect-styles';
 import { applyWeaponSurface } from './weapon-surface';
+import { applyMP5Edition, paintMP5 } from './mp5-model';
 import { festiveTexture, FESTIVE_PATTERNS, printedGeometry } from './festive-patterns';
 
 /** Each preview owns its materials. Restore originals before disposing the source GLB. */
 export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
   root.userData.wetSurface = true;
+  const config = itemById(weapon.equipment.variant)?.config, removeEdition = applyMP5Edition(root, config);
   const skin = itemById(weapon.equipment.skin), originals: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
   const materials: THREE.Material[] = [], copies = new Map<THREE.Material, THREE.Material>();
   let texture: THREE.CanvasTexture | undefined;
@@ -44,7 +46,7 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
     const dressed = (Array.isArray(object.material) ? object.material : [object.material]).map(source => {
       // One dressed copy per authored material, so parts that shared a material still do.
       const shared = copies.get(source); if (shared) return shared;
-      const m = source.clone() as THREE.MeshStandardMaterial; materials.push(m); copies.set(source, m);
+      const m = source.clone() as THREE.MeshStandardMaterial; materials.push(m); copies.set(source, m); paintMP5(root, m, config);
       if (/olive|polymer/i.test(source.name) && texture) { m.map = texture; m.color.set('#ffffff'); m.roughness = print?.roughness ?? (skin?.id === 'skin-gold' ? .32 : .72); m.metalness = print?.metalness ?? (skin?.id === 'skin-gold' ? .65 : .08); }
       if (!texture && weapon.equipment.variant === 'xm8-standard-bearer' && /polymer/i.test(source.name)) m.color.set('#b8bcb6');
       if (/machined|raised/i.test(source.name) && weapon.accent) { m.color.set(weapon.accent); m.metalness = .55; }
@@ -66,7 +68,7 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
   root.userData.bipodRevision = (root.userData.bipodRevision ?? 0) + 1;
   if (bipod) { bipod.userData.foldTime = weapon.handling?.foldTime; root.add(bipod); }
   // Platforms authored with several configurations show the one this variant is.
-  const removeConfig = applyEnemyWeaponConfig(root, weapon.id, itemById(weapon.equipment.variant)?.config);
+  const removeConfig = applyEnemyWeaponConfig(root, weapon.id, config);
   const removeOptic = fitWeaponOptic(root, weapon);
   // The variant's own hardware, which is what separates one tier from the next.
   const removeHardware = fitWeaponHardware(root, weapon);
@@ -81,7 +83,7 @@ export function dressWeapon(root: THREE.Object3D, weapon: EquippedWeapon) {
     removeOptic(); removeHardware(); removeAccessories(); removeConfig();
     if (bipod) { bipod.removeFromParent(); disposeModel(bipod); }
     if (originalBipod && bipodParent) bipodParent.add(originalBipod);
-    originals.forEach(([object, material]) => object.material = material);
+    originals.forEach(([object, material]) => object.material = material); removeEdition();
     printed.forEach(([object, geometry]) => { object.geometry.dispose(); object.geometry = geometry; });
     materials.forEach(m => m.dispose()); texture?.dispose(); accessories.removeFromParent(); disposeModel(accessories);
   };

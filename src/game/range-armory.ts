@@ -17,7 +17,8 @@ import { isLauncherMode, launcherOf, physicalWeaponFamilies } from './weapon-mod
  */
 
 const weapons = ARMORY_CATALOG.filter(item => item.category === 'weapon');
-const issued = DEFAULT_VARIANTS.slice(0, 5).map(id => itemById(id)!);
+/** The guns everybody has for nothing. */
+const issued = DEFAULT_VARIANTS.map(id => itemById(id)!).filter(item => item.price === 0 && !isEnemyIssue(item));
 /** A launcher is a mode of its rifle rather than a weapon to pick up. */
 const captured = weapons.filter(item => isEnemyIssue(item) && !isLauncherMode(item.family!));
 const platform = (family: number) => captured.filter(item => item.family === family);

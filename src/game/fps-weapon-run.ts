@@ -14,6 +14,7 @@ const carries: Readonly<Record<string, RunCarry>> = {
   'cc-gatekeeper': { pose: [-.045, -.070, .080, -.14, .46, .35], sway: rifleSway, mass: 3.5 },
   'xm8-inspired': { pose: [-.032, -.080, .065, -.20, .35, .27], sway: [.028, .016, .012, .030, .035, .045], mass: 3.4 },
   'm16-inspired': { pose: [-.046, -.078, .045, -.17, .49, .32], sway: rifleSway, mass: 3.3 },
+  'mp5-inspired': { pose: [-.034, -.080, .070, -.19, .40, .32], sway: [.028, .017, .013, .032, .036, .046], mass: 2.5 },
   'g36-inspired': { pose: [-.045, -.075, .055, -.18, .48, .34], sway: rifleSway, mass: 3.6 },
   'ff-scar-l': { pose: [-.040, -.070, .060, -.17, .44, .30], sway: rifleSway, mass: 3.6 },
   'ff-scar-h': { pose: [-.050, -.090, .050, -.19, .48, .28], sway: [.020, .013, .009, .022, .026, .034], mass: 4.2 },

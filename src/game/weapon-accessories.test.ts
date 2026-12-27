@@ -226,7 +226,7 @@ describe('the kitted tiers', () => {
       expect(item.build?.length || item.fitted?.length, item.id).toBeGreaterThan(0);
       expect(item.currency, item.id).toBe('tokens');
     }
-    expect(of('Mythic').map(item => item.id).sort()).toEqual(['cis50-port', 'm16-museum', 'mag-full-shift', 'p30-atas', 'sar-twoeyes', 'ult-one-drum']);
+    expect(of('Mythic').map(item => item.id).sort()).toEqual(['cis50-port', 'm16-museum', 'mag-full-shift', 'mp5-crime', 'p30-atas', 'sar-twoeyes', 'ult-one-drum']);
   });
   it('unlocks a higher tier later than the tier below it, on average', () => {
     const level = (tier: string) => of(tier).reduce((sum, item) => sum + (item.requiredLevel ?? 1), 0) / of(tier).length;

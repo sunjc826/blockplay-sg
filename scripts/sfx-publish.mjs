@@ -6,7 +6,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { cacheDirectory, M16_CUES, takes } from './sfx-batch.mjs';
+import { cacheDirectory, M16_CUES, MP5_CUES, takes } from './sfx-batch.mjs';
+const GUN_CUES = { ...M16_CUES, ...MP5_CUES };
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const run = promisify(execFile);
@@ -21,7 +22,7 @@ const ffmpeg = process.env.FFMPEG ?? path.join(root, 'promo/node_modules/ffmpeg-
  * sequences the publisher slices into single footfalls. Pruned by ear on the audition page.
  */
 export const PICKS = {
-  ...Object.fromEntries(Object.keys(M16_CUES).map(id => [id, [id + '-1']])),
+  ...Object.fromEntries(Object.keys(GUN_CUES).map(id => [id, [id + '-1']])),
   // v3 shots have the sharper onset. Near-silent v2 takes and v3 takes that fire a burst instead of one round are left out.
   'pistol-9': ['pistol-9-2', 'pistol-9-v3-2', 'pistol-9-v3-3'],
   // A shot whose peak comes more than ~10 ms after its onset is heard as late (rifle-556-2 at 83 ms, rifle-556-v3-1
@@ -126,8 +127,8 @@ if (process.argv.includes('--analyse')) {
     for (const id of ids) {
       const take = takes.find(t => t.id === id); if (!take) throw Error(`${group}: unknown take ${id}`);
       const source = await decode(path.join(cacheDirectory, id + '.mp3'));
-      for (const clip of STEPS.has(group) ? footfalls(source) : [shape(source, group.startsWith('impact-') || group === 'bullet-pass' || group === 'm16-shot',
-        group === 'bullet-pass' ? .035 : group === 'bullet-air' ? .09 : M16_CUES[group]?.max ?? Infinity, group === 'bullet-pass' ? .003 : .015, group === 'bullet-pass')]) {
+      for (const clip of STEPS.has(group) ? footfalls(source) : [shape(source, group.startsWith('impact-') || group === 'bullet-pass' || group === 'm16-shot' || group === 'mp5-shot',
+        group === 'bullet-pass' ? .035 : group === 'bullet-air' ? .09 : GUN_CUES[group]?.max ?? Infinity, group === 'bullet-pass' ? .003 : .015, group === 'bullet-pass')]) {
         const n = groups[group].length + 1, digest = createHash('sha256').update(Buffer.from(clip.buffer)).digest('hex').slice(0, 10);
         const file = `${group}-${n}-${digest}.mp3`;
         await encode(clip, path.join(publicDirectory, file));
