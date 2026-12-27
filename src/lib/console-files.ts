@@ -334,7 +334,8 @@ export function createConsoleFiles(host: FilesHost) {
         };
         if (given.length < 2) {
           const target = absolute(given[0] ?? '.'), node = at(target, () => resolveNode(root, target));
-          const entries = node.kind === 'dir' ? Object.entries(node.entries()) : [[baseName(target), node] as [string, FsNode]];
+          // A file goes by the path typed, as a real ls has it, so `ls /maps/bishan | xargs cat` finds it again.
+          const entries = node.kind === 'dir' ? Object.entries(node.entries()) : [[given[0], node] as [string, FsNode]];
           if (!entries.length) { if (target === '/game') context.print('No game is running. Start one first, for example: play world bishan', 'warn'); return; }
           context.print(listing(entries)); return;
         }

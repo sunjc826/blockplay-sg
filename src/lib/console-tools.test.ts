@@ -51,6 +51,13 @@ describe('pipes', () => {
     expect(await run('echo hi | tee out.txt; cat out.txt')).toBe('hi\nhi');
     expect(await run('ls | grep -e txt | xargs rm; ls')).toBe('autoexec.cfg*');
   });
+  it('lists a file by the path typed, so what reads the list can find it from anywhere', async () => {
+    expect(await run('ls /maps/marina-bay')).toBe('/maps/marina-bay*');
+    expect(await run('ls /maps/marina-bay | cat')).toBe('/maps/marina-bay');
+    expect(await run('ls /maps/marina-bay | xargs cat')).toBe(await run('cat /maps/marina-bay'));
+    expect(await run('ls /maps/b* | xargs cat')).toBe(await run('cat /maps/b*'));
+    expect(await run('cd /maps; ls marina-bay | xargs cat')).toBe(await run('cat /maps/marina-bay'));
+  });
   it('completes a command after a |', () => {
     expect(completeConsole('ls / | gre')).toEqual({ value: 'ls / | grep ', options: [] });
   });
