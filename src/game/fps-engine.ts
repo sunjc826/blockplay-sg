@@ -5,6 +5,7 @@ import { observeBotHabits } from './bot-habits';
 import { createDamageCount, type DamageItem } from './damage-bill';
 import { saveMatchMemory, soreLobby } from './bot-memory';
 import { createBotRecorder, reportBotMatch, saveBotMatch } from './bot-records';
+import { recordGunFrame, saveGunRecords } from './gun-records';
 import { applyRatingChange, createRatingRecorder, getPlayerRating, savePlayerRating, type RatingChange } from './player-rating';
 import { isCrudeChat } from './bot-characters';
 import { restoreUtility, spendUtility, utilityCapacity, utilityChannel, utilityCharges, utilityNextIn, utilityRecharge, validUtilityTimers, type UtilityTimers } from './utility-recharge';
@@ -510,6 +511,8 @@ export interface FpsEngineOptions { armoryProfile?: () => ArmoryProfile; surface
   encik?: () => EncikAddress;
   /** A match's simulation worker stopped mid-match. The match cannot go on; the caller starts it again (the worker is not tried twice). */
   onSimulationLost?: () => void;
+  /** Whether what happens now counts towards the player's gun records. Asked every frame; cheats can be turned on part-way. */
+  keepsRecords?: () => boolean;
   /** Shown on the start card once loaded: why this game is starting again. */
   notice?: string;
   /** At the start of each frame that will be drawn, before anything of it is: when the next district is built. */
@@ -1513,6 +1516,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const castStops = new Set<() => void>();
   function stopCastAudio() { castStops.forEach(stop => stop()); }
   function pause() {
+    saveGunRecords();
     stopCastAudio();
     cancelStreak();
     if (hud.phase === 'playing') playMenuSound('click');
@@ -4717,6 +4721,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (frame.snapshot) dropFallenKit(frame.snapshot.actors, frame.feed);
     const deathFrame = { elapsed: frame.snapshot?.elapsed ?? hud.elapsed, earned: hud.earned, actors: frame.snapshot?.actors ?? [], hit: frame.hit, feed: frame.feed };
     if (frame.self) deathTracker.observe(frame.self, previousSelf, deathFrame);
+    // Each gun's own record. As with pay, bots that cannot shoot back do not count, nor does a game with cheats.
+    if (frame.self && !sparring && !onRange && options.keepsRecords?.() !== false) {
+      recordGunFrame({ self: frame.self, previous: previousSelf, gun: specs[frame.self.weapon]?.equipment.variant, actors: deathFrame.actors, hit: frame.hit, feed: frame.feed });
+      if (previousSelf?.alive && !frame.self.alive || frame.snapshot?.finished) saveGunRecords();
+    }
     if (frame.self) {
       if (vehicles.active) hud.shots = frame.self.shots;
       if (!onRange) hud.hits = frame.self.kills; hud.health = frame.self.health; hud.secondWind = frame.self.secondWind; hud.armor = frame.self.armor;
@@ -6531,7 +6540,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       options.onRentalTime?.(0);
       rememberVisit();
       facilityVisuals?.dispose(); installedStructures.dispose(); objectiveBeacons?.dispose();
-      disposed = true; releaseShadersOfThisGame(); yield 'put away'; pendingCapture?.(); simStarting?.dispose(); rangeFigures?.dispose(); pilot.reset(); strategicPlanner?.reset(); encikAudio.dispose(); cancelAnimationFrame(frame); observer.disconnect(); unsubscribeGraphics(); clearInput();
+      disposed = true; saveGunRecords(); releaseShadersOfThisGame(); yield 'put away'; pendingCapture?.(); simStarting?.dispose(); rangeFigures?.dispose(); pilot.reset(); strategicPlanner?.reset(); encikAudio.dispose(); cancelAnimationFrame(frame); observer.disconnect(); unsubscribeGraphics(); clearInput();
       if (!options.surface && document.pointerLockElement === canvas) document.exitPointerLock();
       unlisten();
       // First, so every mesh has its own material back before anything else restores or disposes them.

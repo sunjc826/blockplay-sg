@@ -23,6 +23,8 @@ from knowing this game, not from reading every trope's own page. [What was read]
 | Last stand, and other scripted or mass events | **Not yet.** Fights here grow out of what the bots decide, and each of these bots costs a lot more to run than the simple ones such modes are built on. |
 | A secret in every district | **Not yet.** First, more weapons to fight over, so that more of the map matters: [Weapons worth crossing the map for](#weapons-worth-crossing-the-map-for). |
 | Night and weather for bots (2026-12-27) | **Yes**, by what each one wears: the better bots have night vision. [Built](BOT-AI-PLAN.md#night-weather-and-night-vision). |
+| More props (2026-12-28) | **Yes**: car alarms, hydrants, drinks machines, durian piles and roller shutters. |
+| Shooting out the lights (2026-12-28) | **Later**, with the redesign of the open world. |
 | The open world as it is | The map is too big for a simple mode of capturing zones, and much of it goes unused. |
 
 "Not yet" means the game has not grown to fit the idea, not that the idea is bad. What each one is waiting for is under
@@ -431,7 +433,7 @@ This area is the fullest already, so there is little to add. The [armoury roadma
 | Quick Melee | **A knife. Agreed**, for players and bots. There is no close attack today, so an empty magazine face to face has no answer. | Reload and arm animations | Medium |
 | Lethal Joke Item | **A slipper** you can throw. Hardly hurts, and the kill feed never lets them forget it. | Grenade throwing | Medium |
 | Sound-Coded | **A different click for the last five rounds**, so you hear it coming. | Weapon sounds | Small |
-| Weapon records | **Kills and distance kept for each gun**, shown when you inspect it. | The inspect view | Small |
+| Weapon records | **Kills and distance kept for each gun**, shown when you inspect it. **Built, 2026-12-28** ([Each gun's record](ARMORY.md#each-guns-record)). | The inspect view | Small |
 | Rocket Jump, Recoil Boost | **Extinguishers and blasts that push you** where you could not jump. Private matches first. | The host's movement rules | Medium |
 
 ## Not yet

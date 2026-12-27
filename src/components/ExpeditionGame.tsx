@@ -131,7 +131,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         onVendorPurchase, arrivalClear: (to, state) => standby.current?.arrivalClear(to, state),
       },
       onConsume,
-      onRentalTime: elapsed => rentalCallback.current?.(elapsed), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current?.(id, bounty); },
+      onRentalTime: elapsed => rentalCallback.current?.(elapsed), keepsRecords: () => !cheatsWithholdRewards(), onElimination: (id, bounty) => { if (!cheatsWithholdRewards()) eliminationCallback.current?.(id, bounty); },
       onFullscreen: () => { void fullscreenAction.current(); },
       beforeFrame: () => {
         // What a district remembers of a visit is written as it is let go, so the way back is not built before then.

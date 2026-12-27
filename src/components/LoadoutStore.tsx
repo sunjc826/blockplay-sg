@@ -10,6 +10,7 @@ import { fittedVariantSpec, isSupplyCarried, previewLoadout, resolveLoadout, typ
 import { EXTRA_SLOT_ID, SIDEARM_FAMILY, isMainWeapon, restoreCarrySlots } from '../game/armory-slots';
 import { deploymentRentals, itemFitsSlot, loadoutEquipError, packedSupplyCount, skinWearer, slotItem, slotLabel, targetLabel, targetPlace, weaponSlot, type LoadoutSlot, type LoadoutTarget } from '../game/loadout-store';
 import { hasItemAccess, rentalTimeLeft, WEAPON_TERMS, weaponTermPrice, weaponTermSavings, type WeaponTerm } from '../game/weapon-rentals';
+import { emptyGunRecord, gunAccuracy, gunHeadshotShare, useGunRecords } from '../game/gun-records';
 import { FPS_WEAPONS } from '../game/fps-rules';
 import { equipmentMovement } from '../game/fps-encumbrance';
 import { bipodDescription } from '../game/weapon-support';
@@ -284,6 +285,7 @@ export default function LoadoutStore({ store: sourceStore, nav, headerAction, on
         <div className="loadout-item-preview"><ArmoryPreview item={item} weapon={dossierWeapon(item, profile, ui.family)} vehicle={ui.vehicle} /></div>
         <div className="loadout-item-buy loadout-stack">{buy}<p>{item.description}</p></div>
       </div>
+      {item.category === 'weapon' && <GunRecordPanel id={item.id} />}
       <LoadoutComparison item={item} profile={profile} target={ui} />
       <LoadoutSpecifications item={item} profile={profile} target={ui} />
     </section>;
@@ -350,6 +352,17 @@ function Locker({ profile, heading, onOpen }: { profile: ArmoryProfile; heading:
       </section>;
     })}
   </section>;
+}
+
+/** What the player has done with this gun. */
+function GunRecordPanel({ id }: { id: string }) {
+  const record = useGunRecords()[id] ?? emptyGunRecord(), accuracy = gunAccuracy(record), heads = gunHeadshotShare(record);
+  return <section className="gun-record" aria-label="Your record with this gun"><h3>Your record</h3><dl>
+    <div><dt>Kills</dt><dd>{record.kills.toLocaleString('en')}</dd></div>
+    <div><dt>Headshots</dt><dd>{record.headshots.toLocaleString('en')}{heads !== null && <small>{heads}%</small>}</dd></div>
+    <div><dt>Longest kill</dt><dd>{record.longest ? `${record.longest} m` : '–'}</dd></div>
+    <div><dt>Accuracy</dt><dd>{accuracy === null ? '–' : `${accuracy}%`}</dd></div>
+  </dl></section>;
 }
 
 function dossierWeapon(item: ShopItem, profile: ArmoryStore['profile'], family: number): EquippedWeapon {

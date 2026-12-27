@@ -23427,3 +23427,11 @@ a crown shows through the gaps there as it does to the eye.
 - The filled gun pictures in `public/images/weapon-icons/` come from `scripts/weapon-outlines.mjs --solid`. A new gun needs one, and a
   test says so. The feed's words are unchanged, since the console, bot records and voices read them.
 - On a phone held sideways the feed moved from over the ammunition to under the minimap.
+
+## 2026-12-28: A record for every gun
+
+- The owner asked for this as a standard thing to have. `src/game/gun-records.ts` counts kills, headshots, the longest kill, and rounds
+  fired and landed for each gun in the catalog. Shown on the gun's page in the Store and Inventory, and in the weapon panel while
+  inspecting. Rules and what does not count: `docs/ARMORY.md`, "Each gun's record".
+- Next: car alarms, hydrants, drinks machines, durian piles and roller shutters, which the owner agreed to. A mockup from photographs
+  comes first. Shooting out lights waits for the redesign of the open world.

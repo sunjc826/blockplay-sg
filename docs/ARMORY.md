@@ -96,6 +96,14 @@ row for weapon skins in general. The car and the helicopter each have a row in t
 covers the skin on as many guns, or on both vehicles, as you like. Grenade skins are one set for the frag, smoke and stun together,
 so they keep a single row.
 
+### Each gun's record
+
+A gun's page says what you have done with it: kills, headshots, longest kill and accuracy. Inspecting the gun in play (K) shows the
+kills and the longest one. Every gun in the catalog keeps its own, so two builds of the SAR 21 are counted apart. Matches and the open
+world count; the range, training, passive bots and games with cheats do not. A kill goes to the gun that fired, which the host names
+in the kill feed, and grenades, the knife, vehicles and an under-barrel launcher count for no gun. It is kept in the browser and carried
+by an account (`src/game/gun-records.ts`).
+
 ## Choosing the next respawn loadout
 
 Open **Choose next respawn loadout** from the Open World pause menu or the

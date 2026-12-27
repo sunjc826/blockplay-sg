@@ -5,6 +5,7 @@ import { tapProps } from './touch-tap';
 import type { FpsHud } from '../game/fps-engine';
 import { RELOAD_POINTS, reloadShare, type WeaponSpec } from '../game/fps-rules';
 import { itemById, tierRank } from '../game/armory-catalog';
+import { useGunRecords } from '../game/gun-records';
 import { MAG_IN_START, reloadStage } from '../game/fps-weapon-motion';
 import { fillFraction, magazineDisplay } from '../game/hud-motion';
 import { useReducedMotion } from '../game/use-reduced-motion';
@@ -24,6 +25,7 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
   // Elite and up wear their rarity beside the name, so a Mythic reads as one mid-fight too.
   const tier = itemById(weapon.equipment?.variant ?? '')?.tier, rare = tier && tierRank(tier) >= tierRank('Elite') ? tier : null;
   const magnified = (weapon.optic === 'integrated' || weapon.optic === 'precision') && !hud.canted;
+  const record = useGunRecords()[weapon.equipment?.variant ?? ''];
   const reloading = hud.reloading > 0, stage = reloadStage(hud.reloading, hud.reloadEmpty);
   // Truthful digits, except through a reload — see `hud-motion.ts`.
   // The digits are the magazine; a chambered round shows beside them as +1.
@@ -55,7 +57,7 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
   const hint = (text: string) => <span className="fps-hud-hint">{text}</span>;
   const prompt = grenade ? <>{grenade.pinned ? 'GRENADE PINNED' : 'GRENADE READY'}{hint(grenade.pinned ? ' · RELEASE FIRE TO THROW · HOLD AIM TO LOB' : ' · HOLD FIRE TO COOK · RELEASE TO THROW')}</>
     : using ? <>{using.verb}{hint(' · FIRE OR SPRINT TO STOP')}</> : reloading ? `${hud.reloadEmpty ? 'EMPTY' : 'TACTICAL'} RELOAD · ${stage}`
-    : hud.inspecting ? <>INSPECTING{hint(' · FIRE OR AIM TO READY')}</>
+    : hud.inspecting ? <span data-gun-record>{(record?.kills ?? 0).toLocaleString('en')} {record?.kills === 1 ? 'KILL' : 'KILLS'}{!!record?.longest && ` · LONGEST ${record.longest} M`}</span>
     : resume ? <>{hud.magazineOut ? 'NO MAGAZINE · ' : ''}{hint('R · ')}RESUME RELOAD · {resume}%</>
     : hud.magazine === 0 ? <>EMPTY{hint(' · PRESS R')}</>
     : !hud.roundReady ? <>{hud.magazineOut ? 'NO MAGAZINE' : 'CHAMBER EMPTY'}{hint(' · PRESS R')}</>

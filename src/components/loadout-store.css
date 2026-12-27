@@ -72,6 +72,9 @@
 .loadout-comparison small.better{color:#a8d8a6}
 .loadout-comparison small.worse{color:#f1b395}
 .loadout-specifications{border-top:1px solid var(--ls-line);padding-top:20px}
+.gun-record h3{margin:0 0 10px}.gun-record dl{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:0;border:1px solid var(--ls-line);border-radius:8px;overflow:hidden;background:var(--ls-line)}
+.gun-record dl>div{padding:13px 16px;background:var(--ls-panel)}.gun-record dt{font-size:13px;opacity:.75}.gun-record dd{margin:4px 0 0;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.gun-record dd small{margin-left:7px;font-size:13px;font-weight:500;opacity:.75}
+@media(max-width:760px){.gun-record dl{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.loadout-comparison th,.loadout-comparison td{padding:10px 4px}}
 
 /* Item page: name, status, price and the action sit beside the preview when there is room. */
