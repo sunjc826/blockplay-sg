@@ -58,10 +58,12 @@ export function matchLinkUrl(origin: string, match: ArenaMatch, settings: FullMa
   if (!path) return undefined;
   const url = new URL(path, origin), query = url.searchParams;
   if (match.mode === 'free-for-all') { query.set('bots', String(settings.bots)); query.set('squad', settings.squad); }
+  // On the ladder everybody carries the same class of gun, so there is no squad to choose.
+  if (match.mode === 'weapon-ladder') query.set('bots', String(settings.bots));
   query.set('ai', settings.difficulty);
   query.set('foe', side(settings.lobby.enemy));
   // Free for All has no side of the player's: every bot is a foe.
-  if (match.mode !== 'free-for-all') query.set('ally', side(settings.lobby.friendly));
+  if (match.mode !== 'free-for-all' && match.mode !== 'weapon-ladder') query.set('ally', side(settings.lobby.friendly));
   query.set('chat', settings.chat);
   return url.toString();
 }
@@ -69,11 +71,11 @@ export function matchLinkUrl(origin: string, match: ArenaMatch, settings: FullMa
 /** What a link's query sets for a match, or nothing when it sets nothing. */
 export function readMatchLink(search: string, match: ArenaMatch): MatchLinkSettings | undefined {
   const query = new URLSearchParams(search), settings: MatchLinkSettings = {};
-  if (match.mode === 'free-for-all') {
+  if (match.mode === 'free-for-all' || match.mode === 'weapon-ladder') {
     const bots = Number(query.get('bots') ?? NaN);
     if (query.has('bots') && Number.isInteger(bots)) settings.bots = Math.max(0, Math.min(mostLinkBots(match), bots));
     const squad = query.get('squad');
-    if ((MATCH_LINK_SQUADS as readonly (string | null)[]).includes(squad)) settings.squad = squad as MatchLinkSquad;
+    if (match.mode === 'free-for-all' && (MATCH_LINK_SQUADS as readonly (string | null)[]).includes(squad)) settings.squad = squad as MatchLinkSquad;
   }
   const ai = query.get('ai');
   if (ai === 'easy' || ai === 'normal' || ai === 'hard') settings.difficulty = normalizeBotDifficulty(ai);

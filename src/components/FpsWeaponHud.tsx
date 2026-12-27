@@ -15,7 +15,7 @@ import FpsVitals from './FpsVitals';
 import { useViewFrame } from './view-frame';
 import './fps-weapon-hud.css';
 
-export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickRecovery, onPickGrenade, onInspect, onToggleMode, onScopeZoom, touch = false }: { hud: FpsHud; weapon: WeaponSpec & { equipment?: { variant: string } }; canFight: boolean; onUtility?: (kind: UtilityGroup) => void; onPickRecovery?: () => void; onPickGrenade?: () => void; onInspect?: () => void; onToggleMode?: () => void; onScopeZoom?: (direction: number) => void; touch?: boolean }) {
+export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickRecovery, onPickGrenade, onInspect, onToggleMode, onScopeZoom, touch = false, knifeOnly = false }: { /** There is a knife in hand and no gun to go back to. */ knifeOnly?: boolean; hud: FpsHud; weapon: WeaponSpec & { equipment?: { variant: string } }; canFight: boolean; onUtility?: (kind: UtilityGroup) => void; onPickRecovery?: () => void; onPickGrenade?: () => void; onInspect?: () => void; onToggleMode?: () => void; onScopeZoom?: (direction: number) => void; touch?: boolean }) {
   // A phone on its side has no height for the belt over the ammo under the weapon
   // slider, so the belt docks along the bottom between the two thumbs instead.
   const docked = useMediaQuery(SHORT_SCREEN) && touch;
@@ -87,9 +87,9 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
       <div className="fps-combat-readouts">
         <FpsVitals hud={hud} />
         <div className={`fps-ammo ${!hud.roundReady && !reloading ? 'is-empty' : ''}`}>
-          <span>{rare && <em className="fps-tier" data-tier={rare.toLowerCase()}>{rare}</em>}{grenade?.name ?? weapon.name} <small>{hud.aiming ? 'ADS' : weapon.fireMode?.toUpperCase() ?? 'AUTO'}</small></span>
-          {grenade ? <strong>{grenade.pinned ? Math.max(0, grenade.fuse - grenade.cooked).toFixed(1) : 'READY'}<small>{grenade.pinned ? ' s' : grenade.under ? ' LOB' : ' THROW'}</small></strong> : <strong ref={ammoDigits} key={`${hud.weapon}-${hud.shots}`}>{rounds.toString().padStart(2, '0')}{hud.chambered && <em className="fps-chamber" aria-label="one in the chamber">+1</em>}<small title={`${weapon.caliberMm} mm compatible spare magazines`}> · {hud.spareMagazines ?? 0} MAGS</small></strong>}
-          {prompt ? <p>{prompt}</p> : <p className="fps-ammo-detail fps-hud-hint">R RELOAD · DISCARDS UNUSED ROUNDS · Q / RMB AIM{onInspect && hud.vehicle === 'on-foot' && !touch && ' · K INSPECT'}</p>}
+          <span>{rare && !knifeOnly && <em className="fps-tier" data-tier={rare.toLowerCase()}>{rare}</em>}{knifeOnly ? 'Knife' : grenade?.name ?? weapon.name} {!knifeOnly && <small>{hud.aiming ? 'ADS' : weapon.fireMode?.toUpperCase() ?? 'AUTO'}</small>}</span>
+          {knifeOnly ? <strong><small>FIRE TO STAB</small></strong> : grenade ? <strong>{grenade.pinned ? Math.max(0, grenade.fuse - grenade.cooked).toFixed(1) : 'READY'}<small>{grenade.pinned ? ' s' : grenade.under ? ' LOB' : ' THROW'}</small></strong> : <strong ref={ammoDigits} key={`${hud.weapon}-${hud.shots}`}>{rounds.toString().padStart(2, '0')}{hud.chambered && <em className="fps-chamber" aria-label="one in the chamber">+1</em>}<small title={`${weapon.caliberMm} mm compatible spare magazines`}> · {hud.spareMagazines ?? 0} MAGS</small></strong>}
+          {knifeOnly ? null : prompt ? <p>{prompt}</p> : <p className="fps-ammo-detail fps-hud-hint">R RELOAD · DISCARDS UNUSED ROUNDS · Q / RMB AIM{onInspect && hud.vehicle === 'on-foot' && !touch && ' · K INSPECT'}</p>}
           {(hud.rail || hud.offsetDot) && <p className="fps-ammo-detail" data-accessories>
             {hud.rail && hud.rail.kind !== 'light' && <>{hint('B ')}LASER {(hud.rail.laserOn ?? hud.rail.on) ? 'ON' : 'OFF'}</>}
             {hud.rail?.kind === 'laser-light' && ' · '}

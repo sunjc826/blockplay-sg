@@ -23362,3 +23362,16 @@ a crown shows through the gaps there as it does to the eye.
 - Next: the weapon ladder in War games, everyone for themselves. The owner's rules: P30, MP5, SAR 21 or M16, Ultimax, FN MAG,
   .50, then the knife; two kills a gun and one with the knife; a knife kill knocks the victim back a step; each player uses the
   versions they own, on purpose.
+
+## 2026-12-27: Weapon ladder
+
+- A War games mode, everybody for themselves, on every Free for All arena: two kills with each gun, then one with the knife. Rules
+  in `src/game/weapon-ladder.ts`, described in `docs/MATCHES-MENUS.md`, "Weapon ladder". The host marks it `environment.ladder`; a
+  gun is handed over with the pickup receipt (`takeLadderGun` in `fps-engine.ts`). "Choose your guns" replaces the loadout picker.
+- Bots by themselves finish in two to six minutes. Whoever gives a bot a gun must also set `entry.allowedWeapons`, or the host
+  refuses every shot without a word; the whole-match test in `weapon-ladder.test.ts` watches for it.
+- Encik's lines for it (`ladder-start`, `ladder-win`) are words only, not recorded.
+- Noticed, not changed: Free for All on a large arena says 16 players but the host never makes more than 6 bots (`mostBots` in
+  `arena-rules.ts`; online rooms start with 3). The ladder does fill a large arena. The owner has been told.
+- Noticed, not changed: `server/cast-map-brief.test.ts` expects Changi without its station.
+- When running tests by name, add `--exclude '.claude/**'`: other agents' worktrees hold copies of every test.

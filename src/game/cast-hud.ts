@@ -59,7 +59,7 @@ function matchReadout(h:FpsHud,c:Context):HudReadout['match'] {
   const awards = !h.mapExpanded && !h.scoreboardHeld && h.phase === 'playing'
     ? a.score?.events.filter(e => e.actor === self.id && a.elapsed-e.at <= SCORE_RULES.popupSeconds).slice(-3)
       .map(e => e.parts.map(([kind,points]) => SCORE_EVENTS[kind].label+' +'+points).join(' · ')) : undefined;
-  return {awards:lines(awards ?? [],3),placement:h.streakPlacement ? STREAKS[h.streakPlacement].name : undefined,mode:hill ? 'hardpoint' : stock ? 'stock-take' : teams ? 'team-deathmatch' : 'free-for-all',rank:ranked.findIndex(p => p.id === self.id)+1,
+  return {awards:lines(awards ?? [],3),placement:h.streakPlacement ? STREAKS[h.streakPlacement].name : undefined,mode:hill ? 'hardpoint' : stock ? 'stock-take' : teams ? 'team-deathmatch' : a.freeForAll?.ladder ? 'weapon-ladder' : 'free-for-all',rank:ranked.findIndex(p => p.id === self.id)+1,
     hold:hill ? n(self.controlSeconds ?? 0) : undefined,kills:self.kills,deaths:self.deaths,assists:a.score?.players[self.id]?.assists ?? 0,team:self.team,
     alpha:teams?.scores.alpha,bravo:teams?.scores.bravo,winner:a.finished && a.winner ? name(a.winner) : undefined,
     hill:hill ? hudText([c.activeSite ?? hill.active,hill.contested ? 'contested' : hill.owner ?? 'unclaimed',Math.ceil(hill.remaining)+'s',hill.next && 'next '+(c.nextSite ?? hill.next)].filter(Boolean).join(' · ')) : undefined,

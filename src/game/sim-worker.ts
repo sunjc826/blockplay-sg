@@ -29,7 +29,7 @@ import type { WorldZoneId } from './world-zones';
 /** Which map the simulation stands in; the worker builds its own copy from this alone. */
 export type SimWorldSpec =
   | { kind: 'expedition'; zone: WorldZoneId; spawn?: Parameters<typeof buildExpeditionDistrict>[1] }
-  | { kind: 'team-deathmatch' | 'hardpoint' | 'free-for-all' | 'stock-take'; area: string }
+  | { kind: 'team-deathmatch' | 'hardpoint' | 'free-for-all' | 'stock-take' | 'weapon-ladder'; area: string }
   /** A free-for-all across a whole district with its vehicles: the LAN and public default. */
   | { kind: 'district'; zone: WorldZoneId };
 export interface SimWorkerInit { type: 'init'; world: SimWorldSpec; self: string;
@@ -58,7 +58,7 @@ function stand(spec: SimWorldSpec) {
     for (const stamp of world.stamps) stamp.visible = false;
     return { world, rules: undefined, follow: () => {} };
   }
-  const world = spec.kind === 'hardpoint' ? buildHardpointWorld(spec.area) : spec.kind === 'team-deathmatch' ? buildTeamDeathmatchWorld(spec.area) : spec.kind === 'stock-take' ? buildStockTakeWorld(spec.area) : buildFreeForAllWorld(spec.area);
+  const world = spec.kind === 'hardpoint' ? buildHardpointWorld(spec.area) : spec.kind === 'team-deathmatch' ? buildTeamDeathmatchWorld(spec.area) : spec.kind === 'stock-take' ? buildStockTakeWorld(spec.area) : buildFreeForAllWorld(spec.area, spec.kind === 'weapon-ladder');
   for (const stamp of world.stamps) stamp.visible = false;
   // The simulation moves a staged part's colliders itself; this moves what stands in the scene, which is what sight and rounds meet.
   const events = world.environment.levolution?.events ?? [], stage = events.length ? createStageView(world, events, false) : null;

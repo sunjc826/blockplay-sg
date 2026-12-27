@@ -105,6 +105,7 @@ import { grenadePayloads, grenadeSet, grenadeSmokeBetween, type LiveGrenade, typ
 import { createGrenadeViewmodel } from './grenade-models';
 import { THROWABLE_BLASTS, THROWABLE_CONFETTI } from './festive-throwables';
 import { KNIFE, knifeStroke } from './knife';
+import { ladderStep, LADDER_STEPS } from './weapon-ladder';
 import { advanceGesture, createGestureHold, createGestureViewmodel, startGesture } from './gesture-viewmodel';
 import type { GestureId } from './gestures';
 import { advanceKnife, createKnifeHold, createKnifeViewmodel, KNIFE_STROKE, startKnifeStroke } from './knife-viewmodel';
@@ -540,7 +541,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const teamMatch=!!tdm || !!hardpoint || !!stockTake;
   /** The arena of a match between two sides. */
   const teamArea = tdmArea(hardpoint?.area.id ?? tdm?.area ?? stockTake?.area ?? '');
-  const ffa = !expedition && options.arena?.match?.mode==='free-for-all' && options.arena.match.area ? ffaArea(options.arena.match.area) : undefined;
+  const ladder = !expedition && options.arena?.match?.mode === 'weapon-ladder';
+  const ffa = !expedition && (options.arena?.match?.mode==='free-for-all' || ladder) && options.arena?.match?.area ? ffaArea(options.arena.match.area) : undefined;
   const boundedMatch=teamMatch || !!ffa;
   const freeForAll = !expedition && (!!options.arena || sparring) && !teamMatch;
   const region = expedition?.zone ?? (teamArea?.region ?? ffa?.region ?? options.region) ?? 'marina-bay';
@@ -550,7 +552,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const practiceRange = !expedition && !options.arena && !options.tutorial && !sparring;
   /** Alone on the match host with dummies to shoot at: a practice range, or the recruit course. */
   const onRange = practiceRange || !!options.tutorial;
-  const startMeter = () => meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : practiceRange || sparring ? 'training' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : stockTake ? 'stock-take' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
+  const startMeter = () => meterPlay(options.tutorial ? 'tutorial' : expedition ? 'world' : practiceRange || sparring ? 'training' : tdm ? 'tdm' : hardpoint ? 'hardpoint' : stockTake ? 'stock-take' : ladder ? 'ladder' : options.arena ? 'ffa' : 'training', region, !!options.arena && options.arena.session.role !== 'solo');
   let usage = engaged ? startMeter() : undefined;
   let drillMode: RangeDrillId = practiceRange && validRangeDrill(options.rangeDrill) ? options.rangeDrill : 'classic';
   /** What the match host was told to stand up (range-host.ts), once the place is built. It says how the dummies are. */
@@ -572,12 +574,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   // Sun shadows follow the camera (fps-sun-shadows) and stay off on software renderers.
   if (engaged) { renderer.shadowMap.enabled = false; renderer.autoClear = false; }
   const canvas = renderer.domElement; canvas.tabIndex = 0;
-  const label = `${expedition ? getWorldZone(expedition.zone).name + ' expedition' : district.label + (hardpoint?' Hardpoint':tdm ? ' Team Deathmatch' : stockTake ? ' Stock take' : freeForAll ? ' Free for All' : ' range')}. WASD to move, mouse to look, click to fire.`;
+  const label = `${expedition ? getWorldZone(expedition.zone).name + ' expedition' : district.label + (hardpoint?' Hardpoint':tdm ? ' Team Deathmatch' : stockTake ? ' Stock take' : ladder ? ' Weapon ladder' : freeForAll ? ' Free for All' : ' range')}. WASD to move, mouse to look, click to fire.`;
   if (engaged) canvas.setAttribute('aria-label', label);
   // Settings › Advanced › Background simulation: the worker starts building its own copy of the map here, before
   // the engine builds the drawn one, so the two builds run side by side and loading waits for neither twice.
   const simWorld: import('./sim-worker').SimWorldSpec | undefined = expedition ? { kind: 'expedition', zone: expedition.zone, spawn: expedition.spawn } : !options.arena ? undefined
-    : hardpoint ? { kind: 'hardpoint', area: hardpoint.area.id } : tdm ? { kind: 'team-deathmatch', area: tdm.area } : stockTake ? { kind: 'stock-take', area: stockTake.area } : ffa ? { kind: 'free-for-all', area: ffa.id }
+    : hardpoint ? { kind: 'hardpoint', area: hardpoint.area.id } : tdm ? { kind: 'team-deathmatch', area: tdm.area } : stockTake ? { kind: 'stock-take', area: stockTake.area } : ffa ? { kind: ladder ? 'weapon-ladder' : 'free-for-all', area: ffa.id }
     // The whole-district free-for-all (the LAN and public default), when nothing but the district itself shapes its rules.
     : freeForAll && !options.tutorial && !options.arena.environment ? { kind: 'district', zone: region } : undefined;
   // An expedition is given its solo session below.
@@ -585,7 +587,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const simStarting = simWorld && options.arena?.session.role !== 'guest' && simThreadForMatch() === 'worker' ? prepareWorkerSimulation(simWorld, !!standby) : undefined;
   running.push(() => simStarting?.dispose());
   const zoneWorld = options.tutorial ? buildTutorialWorld() : hardpoint ? buildHardpointWorld(hardpoint.area.id) : tdm ? buildTeamDeathmatchWorld(tdm.area) : stockTake ? buildStockTakeWorld(stockTake.area)
-    : ffa ? buildFreeForAllWorld(ffa.id) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring, ...(standby ? { farShore: 'wait' } : {}) });
+    : ffa ? buildFreeForAllWorld(ffa.id, ladder) : yield* districtWorldSteps(region, expedition?.spawn, { barricades: freeForAll && !sparring, ...(standby ? { farShore: 'wait' } : {}) });
   // Each match draws for itself whether its bots include a named star or a dud (bot-talent).
   if (boundedMatch && options.arena) options = {...options,arena:{...options.arena,environment:{...zoneWorld.environment,story:matchStory(options.arena.match!),lobby:{roll:Math.random(),...getBotLobbySettings(),...soreLobby(options.arena.session.id),...options.arena.lobby}}}};
   if (sparring || onRange) {
@@ -1101,6 +1103,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const withLooted = (held: Readonly<Record<string, number>>) => {
     const belt = { ...held };
     for (const id of Object.keys(looted)) belt[id] = 1;
+    // Nothing to throw on the ladder, where a kill has to be made with the gun in hand.
+    if (ladder) for (const id of Object.keys(belt)) if (itemById(id)?.grenade) delete belt[id];
     return belt;
   };
   let supplies = rangeTravel?.checkpoint?.rangeSupplies ? { ...equipment.supplies, ...heldSupplies(rangeTravel.checkpoint.rangeSupplies) } : withLooted(equipment.supplies);
@@ -2006,7 +2010,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (gestureGoing && !gesture.id) { gestureGoing = false; sat = null; }
     advanceGesture(gesture, gestureGoing, dt);
   }
-  function putKnifeAway() { if (knifeOut) { knifeOut = false; publish(); } knifeKeyAt = null; }
+  /** On the ladder's last step the knife is all there is, so it stays out. */
+  const onlyKnife = () => ladder && !!ladderStep(hud.arenaSelf?.ladder).knife;
+  function putKnifeAway() { if (onlyKnife()) return; if (knifeOut) { knifeOut = false; publish(); } knifeKeyAt = null; }
   /** Where a jab would go from, and whether one now would be from behind: the host's own rule, on what this screen shows. */
   const knifeEye = () => ({ x: position.x, y: vertical + eyeHeight(), z: position.z });
   function knifeAim() { return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); }
@@ -2028,6 +2034,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     jab(); if (!knifeOut) knifeKeyAt = performance.now();
   }
   function stepKnife(dt: number) {
+    if (onlyKnife() && !knifeOut && knifeAllowed()) { stopReload(); ads = touchAim = false; knifeOut = true; publish(); }
     if (!knifeAllowed()) { if (knifeOut || knife.stroke) { knifeOut = false; knife.stroke = null; publish(); } knifeKeyAt = knifeLands = null; }
     if (knifeKeyAt !== null && performance.now() - knifeKeyAt >= KNIFE.hold * 1000) { knifeKeyAt = null; stopReload(); ads = touchAim = false; knifeOut = true; publish(); }
     knifeWait = Math.max(0, knifeWait - dt); knifeGun = Math.max(0, knifeGun - dt);
@@ -2268,7 +2275,26 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.lootNotice = `${itemById(receipt.catalogId)!.name} recovered · ${Math.ceil(hud.armor)} armor`; lootNoticeTime = 3;
     updateExpeditionPrompts();
   }
+  /** The next gun of the ladder, or the one to start a life with: full, and in place of whatever was in hand. */
+  function takeLadderGun(receipt: MatchWeaponPickup) {
+    pickupSeen = receipt.serial;
+    const item = itemById(receipt.catalogId)!, family = item.family!, step = ladderStep(hud.arenaSelf?.ladder), next = copyProfile(fieldProfile);
+    next.owned = [...new Set([...next.owned, item.id])];
+    next.guns.forEach((gun, i) => { gun.variant = receipt.variants[i]; });
+    // The kit's own two guns stay in the profile for the match's end; only the ladder's is carried.
+    fieldProfile = next; equipment = { ...resolveLoadout(next, { deferRentalExpiry: true }), carriedFamilies: [family] }; specs = equipment.weapons;
+    loadout = createPooledLoadout(specs, equipment.carriedFamilies);
+    weaponSwitch = null; stopInspect(); reloadAudio.clear(); supplyUse = null;
+    burstLeft = 0; pullBuffer = 0; ads = touchAim = false; resetWeaponRecoil();
+    wearEquipment(); options.onLoadout?.(equipment);
+    knifeOut = !!step.knife && knifeAllowed();
+    if (step.knife) pickupHands.cancel(); else pickupHands.start(item, specs[family]);
+    pickupSound('combat-pickup-weapon');
+    hud.lootNotice = step.knife ? 'Knife only · one kill wins it' : `${LADDER_STEPS.indexOf(step) + 1} of ${LADDER_STEPS.length} · ${item.name}`; lootNoticeTime = 3;
+    updateExpeditionPrompts();
+  }
   function applyMatchPickup(receipt: MatchWeaponPickup) {
+    if (receipt.ladder) { takeLadderGun(receipt); return; }
     pickupSeen = receipt.serial;
     const previousSpecs = specs, previousCarry = equipment.carriedFamilies;
     const next = copyProfile(fieldProfile), physical = physicalWeaponFamilies(receipt.carried), family = itemById(receipt.catalogId)!.family!;
@@ -5631,13 +5657,15 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       stepFood();
       wasSprinting = sprinting;
       stepCarrying(realDt); stepGesture(realDt); stepKnife(realDt); hud.knife = knifeAllowed() ? knifeOut : null;
-      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !gestureBusy() && !carryBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (!vehicles.active || vehicles.canUseFirearm) shoot(); }
+      if ((trigger || burstLeft > 0 || pullBuffer > 0) && fireReady && !knifeBusy() && !onlyKnife() && !gestureBusy() && !carryBusy() && !supplyUse && !reserveTransferProgress && !grenadeHeld && !grenadeAfter && !arenaConditionModifiers(conditions).frozen && hud.phase === 'playing') { if (!vehicles.active || vehicles.canUseFirearm) shoot(); }
       pullBuffer = Math.max(0, pullBuffer - realDt);
     } else { endSlide(slide); advanceRecoil(kick, realDt); applyAimPush(); carry.set(0, 0, 0); updateCameras(dt, false, false); }
     updateAmbientSky(realDt);
     updateCombatEvents(realDt);
     stepGrenadePlayer(realDt);
     updateCombatVisuals(realDt);
+    // A step takes as long as it takes: the gun it is climbed with never runs dry.
+    if (ladder && hud.phase === 'playing' && loadout[hud.weapon].reserve <= 0) resupplyEquipment(loadout, specs, equipment.carriedFamilies, supplies, { ammunition: true, supplies: {} }, carrierAccessible());
     if (expedition || matchDrops) { updateExpeditionPrompts(); lootNoticeTime = Math.max(0, lootNoticeTime - realDt); if (!lootNoticeTime) hud.lootNotice = ''; }
     hurtTime = Math.max(0, hurtTime - dt); hud.hurt = hurtTime > 0;
     if (deathScene) { deathScene.age += realDt; if (expedition && deathScene.age >= DEATH_WINDOW_SECONDS) endDeathScene(); }

@@ -1,7 +1,7 @@
 import MatchSummary from './MatchSummary';
 import { connectArenaMatch } from '../game/arena-match-session';
 import { connectRoomPresence, type RoomPresence } from '../game/room-presence';
-import { DEFAULT_ARENA_MATCH, type ArenaMatch } from '../game/arena-match';
+import { DEFAULT_ARENA_MATCH, matchRules, tdmArea, type ArenaMatch } from '../game/arena-match';
 import type { MatchSquad } from './MatchBotSettings';
 import { requestLeave, useNavigationGuard } from '../lib/navigation-guard';
 import { useEffect, useRef, useState } from 'react';
@@ -84,7 +84,7 @@ export default function PublicLobby({ match, current, onLaunch, onBack, backLabe
     try { await navigator.share({ title: 'Join my Blockplay room', url: invite.toString() }); }
     catch (failure) { if (!(failure instanceof Error && failure.name === 'AbortError')) await copy(); }
   };
-  const launch = () => { if (!session || !connected || !resolved) return; onLaunch(session, session.role !== 'guest' ? 3 : 0, 'mixed', resolved); };
+  const launch = () => { if (!session || !connected || !resolved) return; onLaunch(session, session.role === 'guest' ? 0 : resolved.mode === 'weapon-ladder' ? matchRules(tdmArea(resolved.area)).ffaBots : 3, 'mixed', resolved); };
 
   return <section ref={root} className={`lan-lobby public-lobby ${session ? 'has-room' : ''}`} aria-label="Public multiplayer lobby">
     <nav className="lobby-navigation" aria-label="Multiplayer"><button className="play-nav-back" onClick={onBack}><ArrowLeft size={16} /> {backLabel}</button></nav>

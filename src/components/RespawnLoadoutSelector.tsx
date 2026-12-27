@@ -8,12 +8,14 @@ import { hasItemAccess, rentalTimeLeft } from '../game/weapon-rentals';
 import { armoryThumbnailFile } from '../game/armory-thumbnails';
 import { orderStreaks, type StreakId, type StreakMode } from '../game/match-streaks';
 import { StreakLoadoutSection, streakTitle, type StreakFieldEntry } from './MatchStreaks';
+import { LADDER_STEPS, ladderFamily } from '../game/weapon-ladder';
 import './respawn-loadout.css';
 
 /** The match's streak rewards, chosen in the locker beside the weapons. */
 export interface LockerStreaks { mode: StreakMode; loadout: StreakId[]; locked: boolean; field?: StreakFieldEntry[]; onSave: (ids: StreakId[]) => void }
 
-export default function RespawnLoadoutSelector({ inventory, selected, onSave, onClose, deployment = false, streaks }: {
+export default function RespawnLoadoutSelector({ inventory, selected, onSave, onClose, deployment = false, streaks, ladder = false }: {
+  /** A weapon ladder: which version of every step's gun to climb with, in place of what to carry. */ ladder?: boolean;
   deployment?: boolean; streaks?: LockerStreaks; inventory: ArmoryProfile; selected: ArmoryProfile;
   onSave: (selection: RespawnLoadoutSelection) => Promise<boolean>; onClose: () => void;
 }) {
@@ -60,6 +62,26 @@ export default function RespawnLoadoutSelector({ inventory, selected, onSave, on
     })}</div>}
     {family !== null && !hasItemAccess(ready, draft.variants[family]) && <p role="alert">Rental expired. Choose an available weapon.</p>}
   </section>;
+  /** One step of the ladder: every version of its gun they own, of either rifle where there are two. */
+  const rung = (step: typeof LADDER_STEPS[number], index: number) => {
+    const using = ladderFamily(step, [draft.carry.main, ...draft.carry.extra === null ? [] : [draft.carry.extra]]);
+    const choose = (family: number, id: string) => { setError(''); setDraft(current => {
+      const variants = [...current.variants], carry = { ...current.carry }; variants[family] = id;
+      // Of two rifles, the ladder uses the one they carry.
+      if (step.families.length > 1) {
+        if (step.families.includes(carry.main) || family !== step.families[0]) carry.main = family;
+        if (carry.extra !== null && step.families.includes(carry.extra)) carry.extra = null;
+      }
+      return { carry, variants };
+    }); };
+    return <section className="loadout-choice" key={step.id}><h3>{index + 1} · {step.name}</h3>
+      <div className="loadout-variants" role="group" aria-label={`${step.name} version`}>{availableWeapons.filter(item => step.families.includes(item.family!)).map(item => <button type="button" disabled={busy} key={item.id} data-ai-action={'variant-' + item.id} data-ai-kind="equip"
+        data-loadout-variant={item.id} aria-pressed={item.family === using && draft.variants[using] === item.id} onClick={() => choose(item.family!, item.id)}>
+        <img src={`${import.meta.env.BASE_URL}images/armory/${armoryThumbnailFile(item, item.family!)}`} alt="" width={480} height={240} />
+        <strong>{item.name}</strong><span>{fittedVariantSpec(item)!.damage} DMG · {fittedVariantSpec(item)!.capacity} rounds</span>
+        <small>{ready.owned.includes(item.id) ? 'Issued' : rentalTimeLeft(ready.rentals[item.id])}</small>
+      </button>)}</div></section>;
+  };
   return <div data-ai-screen="loadout" data-ai-title="Deployment locker" ref={root} className="respawn-loadout-screen" role="dialog" aria-modal="true" aria-labelledby="loadout-screen-title" onKeyDown={event => {
     if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
     if (event.key !== 'Tab') return;
@@ -68,14 +90,16 @@ export default function RespawnLoadoutSelector({ inventory, selected, onSave, on
     if (event.shiftKey && (document.activeElement === first || document.activeElement === heading.current)) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   }}>
-    <div className="respawn-loadout-panel"><header><span>DEPLOYMENT LOCKER</span><h2 ref={heading} tabIndex={-1} id="loadout-screen-title">{deployment?'Choose your starting loadout':'Choose your next loadout'}</h2>
-      <p>{deployment?(streaks?`These weapons and ${streakTitle(streaks.mode).toLowerCase()} are what you enter the match with.`:'These weapons are equipped when you enter the match.'):'Queued weapons arrive on your next respawn. Your current life keeps its gear. The fight and respawn timer continue.'}</p>
+    <div className="respawn-loadout-panel"><header><span>DEPLOYMENT LOCKER</span><h2 ref={heading} tabIndex={-1} id="loadout-screen-title">{ladder?'Choose your guns for the ladder':deployment?'Choose your starting loadout':'Choose your next loadout'}</h2>
+      <p>{ladder?`Everybody climbs the same steps. You climb them with these${deployment?'.':', from your next respawn.'}`:deployment?(streaks?`These weapons and ${streakTitle(streaks.mode).toLowerCase()} are what you enter the match with.`:'These weapons are equipped when you enter the match.'):'Queued weapons arrive on your next respawn. Your current life keeps its gear. The fight and respawn timer continue.'}</p>
       <button type="button" data-ai-action="close-loadout" data-ai-kind="navigate" aria-label="Close loadout selector" onClick={onClose}>Close</button></header>
       <div className="respawn-loadout-columns">
+        {ladder ? LADDER_STEPS.filter(step => !step.knife).map(rung) : <>
         {slot('Main weapon', draft.carry.main, 'main')}
         {hasItemAccess(ready, EXTRA_SLOT_ID) ? slot('Extra main', draft.carry.extra, 'extra') : <section className="loadout-choice loadout-slot-locked"><h3>Extra main</h3><p>Rent the extra main slot in the Store to carry a second main weapon.</p></section>}
         {slot('Sidearm', SIDEARM_FAMILY)}
         {streaks && <StreakLoadoutSection mode={streaks.mode} draft={rewards} locked={streaks.locked} busy={busy} field={streaks.field} onDraft={ids => { setRewards(ids); setError(''); }} />}
+        </>}
       </div>
       <footer><div><p>{error || (!valid ? 'Select available weapons in each carried slot.' : short > 0 ? `${streakTitle(streaks!.mode)}: choose ${short} more.` : 'Only issued weapons and active rentals from your locker are shown.')}</p><small>Your Store loadout stays saved. These choices last for this session.{streaks && ` ${streakTitle(streaks.mode)} are remembered for this mode.`}</small></div>
         <button type="button" onClick={onClose}>Cancel</button><button type="button" data-ai-action="save-loadout" data-ai-kind="equip" data-testid="queue-loadout" disabled={busy || !valid || short > 0} onClick={async () => {

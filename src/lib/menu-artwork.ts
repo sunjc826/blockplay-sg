@@ -11,6 +11,7 @@ export const MODE_ARTWORK: Partial<Record<Route, string>> = {
   'not-a-drill-hardpoint': 'mode-hardpoint', 'host-not-a-drill-hardpoint': 'mode-hardpoint',
   hardpoint: 'mode-hardpoint', 'host-hardpoint': 'mode-hardpoint',
   'stock-take': 'mode-stock-take', 'host-stock-take': 'mode-stock-take',
+  'weapon-ladder': 'mode-weapon-ladder', 'host-weapon-ladder': 'mode-weapon-ladder',
   'free-for-all': 'mode-free-for-all', 'host-free-for-all': 'mode-free-for-all',
 };
 

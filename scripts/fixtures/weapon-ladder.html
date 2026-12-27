@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Weapon ladder</title><style>body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<!-- The menu picture for the weapon ladder: the game's own guns laid on the rungs of a ladder, in the order they are climbed.
+     Photographed at 1024 x 1536 into public/images/menu/mode-weapon-ladder.jpg. -->
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createProfile, equip, resolveLoadout } from '/src/game/armory-state.ts';
+import { ARMORY_CATALOG } from '/src/game/armory-catalog.ts';
+import { dressWeapon } from '/src/game/armory-visuals.ts';
+import { FPS_WEAPONS } from '/src/game/fps-rules.ts';
+import { buildServiceWeapon } from '/src/game/service-weapon-models.ts';
+import { buildKnifeModel } from '/src/game/knife-viewmodel.ts';
+const W=1024,H=1536,renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W,H);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b1114');scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.22;
+const GAP=.4,FIRST=.32,WIDE=.94,guns=[[2,'p30-issued',1.5],[19,'mp5-post',1.12],[0,'sar-issued',.95],[1,'ult-issued',.86],[3,'mag-issued',.76],[4,'cis50-tuas',.62]];
+const wood=new THREE.MeshStandardMaterial({color:'#8a6640',roughness:.78}),wall=new THREE.MeshStandardMaterial({color:'#39464a',roughness:.95});
+const put=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);return o;};
+put(new THREE.PlaneGeometry(8,8),wall,0,2,-.32);
+for(const x of [-WIDE/2,WIDE/2])put(new THREE.BoxGeometry(.055,4.2,.1),wood,x,1.7,-.06);
+for(let i=0;i<8;i++)put(new THREE.CylinderGeometry(.022,.022,WIDE+.03,14),wood,0,FIRST-.055+i*GAP,-.05).rotation.z=Math.PI/2;
+for(const [i,[family,id,scale]] of guns.entries()){
+  const spec=FPS_WEAPONS[family],gun=buildServiceWeapon(spec.id)??(await new GLTFLoader().loadAsync(`/models/field-kit/${spec.id}.glb`)).scene,p=createProfile();
+  if(!ARMORY_CATALOG.some(x=>x.id===id))throw new Error(id);
+  dressWeapon(gun,resolveLoadout(equip({...p,xp:1e7,owned:[...new Set([...p.owned,id])]},id,family)).weapons[family]);
+  const turn=new THREE.Group();turn.add(gun);turn.rotation.y=Math.PI/2+.1;turn.scale.setScalar(scale);turn.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(turn),mid=box.getCenter(new THREE.Vector3());
+  turn.position.set(-mid.x,FIRST+i*GAP-.055-mid.y,.03-mid.z);turn.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});scene.add(turn);
+}
+const knife=buildKnifeModel().root;knife.scale.setScalar(2.6);knife.rotation.z=Math.PI/2;knife.position.set(.18,FIRST+6*GAP-.055,.03);knife.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(knife);
+const spot=(color,power,from,to,angle)=>{const l=new THREE.SpotLight(color,power,0,angle,.75,1.6);l.position.set(...from);l.target.position.set(...to);l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0004;l.shadow.normalBias=.01;scene.add(l,l.target);};
+spot('#ffc27a',34,[1.3,4.4,2.3],[0,2.15,0],.52);spot('#8fd0dc',13,[-2.4,2.3,1.6],[0,1.7,0],.62);scene.add(new THREE.HemisphereLight('#a9c4cc','#1a1c18',.42));
+const c=new THREE.PerspectiveCamera(30,W/H,.05,30);c.position.set(-.3,1.25,5.15);c.lookAt(0,1.5,0);
+renderer.render(scene,c);
+// The menu's words go over the lower part.
+const out=document.createElement('canvas');out.width=W;out.height=H;const x=out.getContext('2d');x.drawImage(renderer.domElement,0,0,W,H);
+const shade=x.createLinearGradient(0,H*.52,0,H);shade.addColorStop(0,'#080d1000');shade.addColorStop(.45,'#080d1090');shade.addColorStop(1,'#080d10f2');x.fillStyle=shade;x.fillRect(0,0,W,H);
+renderer.domElement.replaceWith(out);window.ready=true;
+</script></body></html>

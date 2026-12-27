@@ -44,7 +44,7 @@ function ArenaPlan({ area, mode, story }: { area: ArenaAreaId; mode: ArenaMatch[
     {arena.patrols.map((point, index) => <circle key={index} cx={point.x} cy={point.z} r={1.1 * unit} fill="#f0eedf" opacity=".28" />)}
     {sites.map(site => <circle key={site.id} cx={site.x} cy={site.z} r={4.5 * unit} fill="#f0ce8c40" stroke="#f0ce8c" strokeWidth={1.2 * unit} />)}
     {stores && (['alpha', 'bravo'] as const).map(team => <rect key={team} x={stores[team].x - 4 * unit} y={stores[team].z - 4 * unit} width={8 * unit} height={8 * unit} fill={`${EXERCISE_HUD_COLORS[team]}55`} stroke={EXERCISE_HUD_COLORS[team]} strokeWidth={1.2 * unit} />)}
-    {mode !== 'free-for-all' && (['alpha', 'bravo'] as const).map(team => arena.spawns[team].map((spawn, index) => <circle key={`${team}${index}`} cx={spawn.x} cy={spawn.z} r={2.4 * unit} fill={story === 'war-games' ? EXERCISE_HUD_COLORS[team] : team === 'alpha' ? '#9fd58a' : '#8fb4ea'} />))}
+    {mode !== 'free-for-all' && mode !== 'weapon-ladder' && (['alpha', 'bravo'] as const).map(team => arena.spawns[team].map((spawn, index) => <circle key={`${team}${index}`} cx={spawn.x} cy={spawn.z} r={2.4 * unit} fill={story === 'war-games' ? EXERCISE_HUD_COLORS[team] : team === 'alpha' ? '#9fd58a' : '#8fb4ea'} />))}
   </svg>;
 }
 

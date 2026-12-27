@@ -22,6 +22,11 @@ export function applyRespawnLoadout(inventory: ArmoryProfile, selection: unknown
     if (!item || item.category !== 'weapon' || item.family !== family || !hasItemAccess(ready, item.id)) return null;
     ready.guns[family] = { ...ready.guns[family], variant: item.id };
   }
+  // The rest are not carried, but the weapon ladder climbs through them. One that is no longer theirs is left as it was.
+  raw.variants.forEach((id, family) => {
+    const item = typeof id === 'string' ? itemById(id) : undefined;
+    if (item?.category === 'weapon' && item.family === family && hasItemAccess(ready, item.id)) ready.guns[family] = { ...ready.guns[family], variant: item.id };
+  });
   ready.carry = { main, extra };
   return ready;
 }

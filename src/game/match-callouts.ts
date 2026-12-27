@@ -11,15 +11,18 @@ import { TDM_RULES, TEAM_NAMES, matchRules, tdmArea, type ArenaTeam } from './ar
 import { HARDPOINT_RULES, SMITH_CONTROL_SITES } from './hardpoint';
 import { stockRules, STOCK_RULES } from './stock-take';
 import { sidesOf } from './match-sides';
+import { LADDER_RULES, ladderClimbed } from './weapon-ladder';
 import { STREAKS, type StreakId } from './match-streaks';
 import { MATCH_LINES, type MatchCallEvent } from './match-callout-lines';
 
 export { MATCH_LINES, type MatchCallEvent };
-export type MatchMode = 'tdm' | 'ffa' | 'hardpoint' | 'stock-take';
+export type MatchMode = 'tdm' | 'ffa' | 'hardpoint' | 'stock-take' | 'ladder';
+/** Everybody for themselves. */
+const alone = (mode: MatchMode) => mode === 'ffa' || mode === 'ladder';
 
 const PRIORITY: Partial<Record<MatchCallEvent, number>> = {
   'win': 10, 'loss': 10, 'draw': 10, 'ffa-win': 10, 'ffa-podium': 10, 'ffa-loss': 10,
-  'tdm-start': 8, 'ffa-start': 8, 'hp-start': 8, 'stock-start': 8, 'streak-enemy-strike': 8, 'streak-enemy-hunter': 8, 'streak-enemy-barrage': 8, 'streak-enemy-gunship': 8,
+  'tdm-start': 8, 'ffa-start': 8, 'hp-start': 8, 'stock-start': 8, 'ladder-start': 8, 'ladder-win': 10, 'streak-enemy-strike': 8, 'streak-enemy-hunter': 8, 'streak-enemy-barrage': 8, 'streak-enemy-gunship': 8,
   'overtime': 9, 'commander-inbound': 8,
   'hp-lost': 7, 'near-loss': 7,
   'hp-online': 6, 'one-minute': 6, 'near-win': 6, 'hp-next-market': 6, 'hp-next-east': 6, 'hp-next-south': 6,
@@ -35,31 +38,31 @@ const COOLDOWN: Partial<Record<MatchCallEvent, number>> = {
 };
 const matchCooldown = (event: MatchCallEvent) => COOLDOWN[event] ?? (event.startsWith('streak-enemy') ? 10 : 0);
 
-export function matchMode(snapshot: Pick<ArenaSnapshot, 'hardpoint' | 'teamDeathmatch' | 'stockTake' | 'streaks'> | null | undefined): MatchMode | null {
+export function matchMode(snapshot: Pick<ArenaSnapshot, 'hardpoint' | 'teamDeathmatch' | 'stockTake' | 'streaks' | 'freeForAll'> | null | undefined): MatchMode | null {
   if (!snapshot) return null;
-  return snapshot.hardpoint ? 'hardpoint' : snapshot.teamDeathmatch ? 'tdm' : snapshot.stockTake ? 'stock-take' : snapshot.streaks ? 'ffa' : null;
+  return snapshot.hardpoint ? 'hardpoint' : snapshot.teamDeathmatch ? 'tdm' : snapshot.stockTake ? 'stock-take' : snapshot.freeForAll?.ladder ? 'ladder' : snapshot.streaks ? 'ffa' : null;
 }
-const START: Record<MatchMode, MatchCallEvent> = { tdm: 'tdm-start', ffa: 'ffa-start', hardpoint: 'hp-start', 'stock-take': 'stock-start' };
+const START: Record<MatchMode, MatchCallEvent> = { tdm: 'tdm-start', ffa: 'ffa-start', hardpoint: 'hp-start', 'stock-take': 'stock-start', ladder: 'ladder-start' };
 export const matchStartEvent = (mode: MatchMode): MatchCallEvent => START[mode];
 
-const MATCH_DURATION: Record<MatchMode, number> = { tdm: TDM_RULES.duration, ffa: ARENA_DURATION, hardpoint: HARDPOINT_RULES.duration, 'stock-take': STOCK_RULES.duration };
-const MATCH_LIMIT: Record<MatchMode, number> = { tdm: TDM_RULES.scoreLimit, ffa: ARENA_KILL_LIMIT, hardpoint: HARDPOINT_RULES.scoreLimit, 'stock-take': STOCK_RULES.scoreLimit };
-/** How close to the limit counts as "nearly there": a few kills, 25 seconds of control, or one heavy item. */
-const NEAR: Record<MatchMode, number> = { tdm: 5, ffa: 3, hardpoint: 25, 'stock-take': 2 };
+const MATCH_DURATION: Record<MatchMode, number> = { tdm: TDM_RULES.duration, ffa: ARENA_DURATION, hardpoint: HARDPOINT_RULES.duration, 'stock-take': STOCK_RULES.duration, ladder: LADDER_RULES.duration };
+const MATCH_LIMIT: Record<MatchMode, number> = { tdm: TDM_RULES.scoreLimit, ffa: ARENA_KILL_LIMIT, hardpoint: HARDPOINT_RULES.scoreLimit, 'stock-take': STOCK_RULES.scoreLimit, ladder: LADDER_RULES.total };
+/** How close to the limit counts as "nearly there": a few kills, 25 seconds of control, one heavy item, or being on the knife. */
+const NEAR: Record<MatchMode, number> = { tdm: 5, ffa: 3, hardpoint: 25, 'stock-take': 2, ladder: 1 };
 const DESTRUCTIBLE = new Set<StreakId>(['recon', 'jammer', 'interceptor', 'sentry', 'gunship']);
 const SITE_IDS = new Set(SMITH_CONTROL_SITES.map(site => site.id));
 const other = (team: ArenaTeam): ArenaTeam => team === 'alpha' ? 'bravo' : 'alpha';
 /** Same order the host ranks a free-for-all by. */
-const ranked = (actors: readonly ArenaActor[]) => [...actors].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+const ranked = (actors: readonly ArenaActor[]) => [...actors].sort((a, b) => ladderClimbed(b.ladder) - ladderClimbed(a.ladder) || b.kills - a.kills || a.deaths - b.deaths);
 
 /** The final call for a finished match, from the listener's side. */
 export function matchResultEvent(snapshot: ArenaSnapshot, selfId: string): MatchCallEvent | null {
   const mode = matchMode(snapshot), self = snapshot.actors.find(a => a.id === selfId);
   if (!mode || !self || !snapshot.finished) return null;
   if (snapshot.winner === 'Draw') return 'draw';
-  if (mode === 'ffa') {
+  if (alone(mode)) {
     const place = ranked(snapshot.actors).findIndex(a => a.id === selfId);
-    return place === 0 ? 'ffa-win' : place >= 0 && place < 3 ? 'ffa-podium' : 'ffa-loss';
+    return place === 0 ? mode === 'ladder' ? 'ladder-win' : 'ffa-win' : place >= 0 && place < 3 ? 'ffa-podium' : 'ffa-loss';
   }
   if (!self.team) return null;
   return snapshot.winner === TEAM_NAMES[self.team] ? 'win' : 'loss';
@@ -90,7 +93,7 @@ export function createMatchAnnouncer() {
       if (snapshot.tick < tick || finished && !snapshot.finished) reset();
       tick = snapshot.tick;
       const self = snapshot.actors.find(a => a.id === selfId);
-      if (!self || (mode !== 'ffa' && !self.team)) return [];
+      if (!self || (!alone(mode) && !self.team)) return [];
       const out: MatchCallEvent[] = [];
       // A reward Encik has no lines for passes without comment.
       const say = (event: MatchCallEvent) => { if (primed && Object.hasOwn(MATCH_LINES, event)) out.push(event); };
@@ -98,16 +101,17 @@ export function createMatchAnnouncer() {
 
       // Score race: who leads, and whether anyone is about to hit the limit.
       let ours: number, theirs: number;
-      if (mode === 'ffa') {
-        ours = self.kills; theirs = Math.max(0, ...snapshot.actors.filter(a => a.id !== selfId).map(a => a.kills));
+      if (alone(mode)) {
+        const tally = (a: ArenaActor) => mode === 'ladder' ? ladderClimbed(a.ladder) : a.kills;
+        ours = tally(self); theirs = Math.max(0, ...snapshot.actors.filter(a => a.id !== selfId).map(tally));
       } else {
         const { scores } = sidesOf(snapshot)!;
         ours = scores[self.team!]; theirs = scores[other(self.team!)];
       }
       const now: Lead = ours > theirs ? 'us' : theirs > ours ? 'them' : 'tied';
       if (now !== lead) {
-        if (now === 'us') say(mode === 'ffa' ? 'ffa-lead' : 'team-lead');
-        else if (now === 'them' && (mode !== 'ffa' || lead === 'us')) say(mode === 'ffa' ? 'ffa-lead-lost' : 'team-behind');
+        if (now === 'us') say(alone(mode) ? 'ffa-lead' : 'team-lead');
+        else if (now === 'them' && (!alone(mode) || lead === 'us')) say(alone(mode) ? 'ffa-lead-lost' : 'team-behind');
         lead = now;
       }
       const sized = matchRules(tdmArea(snapshot.teamDeathmatch?.area ?? snapshot.freeForAll?.area ?? ''));
@@ -139,7 +143,7 @@ export function createMatchAnnouncer() {
         for (const id of mine) if (!ready.has(id)) say(`streak-ready-${id}` as MatchCallEvent);
         ready = mine;
         const owners = new Map(snapshot.actors.map(a => [a.id, a]));
-        const hostile = (owner: string) => owner !== selfId && (mode === 'ffa' || owners.get(owner)?.team !== self.team);
+        const hostile = (owner: string) => owner !== selfId && (alone(mode) || owners.get(owner)?.team !== self.team);
         const current = new Map(streaks.effects.map(e => [e.id, e]));
         for (const effect of streaks.effects) if (!effects.has(effect.id)) {
           if (effect.owner === selfId) say(`streak-up-${effect.kind}` as MatchCallEvent);

@@ -1,6 +1,6 @@
 import ARENA_CATALOG from '../src/game/arena-catalog.json' with { type: 'json' };
 /** The kinds of match a room can be opened for. */
-const MATCH_MODES = ['team-deathmatch', 'hardpoint', 'stock-take', 'free-for-all'];
+const MATCH_MODES = ['team-deathmatch', 'hardpoint', 'stock-take', 'weapon-ladder', 'free-for-all'];
 
 // Test-stage directory and relay. One bounded Durable Object gives the room list
 // and seat reservations a single authority; game simulation remains in the host.

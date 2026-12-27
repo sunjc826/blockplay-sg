@@ -207,7 +207,7 @@ the same saved ones the Settings page edits, so a change in either shows in the
 other.
 
 `play` starts a game. The modes are `world`, `training`, `tdm`, `hardpoint`,
-`stock-take`, `ffa`, `drill-tdm` and `drill-hardpoint`. Open World and Training load a whole district (`play world bishan`); a
+`stock-take`, `ladder`, `ffa`, `drill-tdm` and `drill-hardpoint`. Open World and Training load a whole district (`play world bishan`); a
 match is played in a zone, a fought-over part of a district, and takes the
 district's first unless one is named (`play tdm bishan`,
 `play tdm bishan/shelter-court`). `host` opens the online room for a match the

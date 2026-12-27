@@ -49,7 +49,7 @@ export default function MatchGame({ armory, kind, match, onBack, backLabel, susp
     else if (!voted) linkCarry = undefined;
     voted = false;
     const linked = link && { ...link.bots !== undefined && { botCount: link.bots }, ...link.squad && { composition: link.squad } };
-    setArena({ session, botCount: match.mode === 'free-for-all' && match.area ? matchRules(tdmArea(match.area)).ffaBots : 3, composition: 'mixed', ...carried, ...linked, ...linkCarry, match });
+    setArena({ session, botCount: (match.mode === 'free-for-all' || match.mode === 'weapon-ladder') && match.area ? matchRules(tdmArea(match.area)).ffaBots : 3, composition: 'mixed', ...carried, ...linked, ...linkCarry, match });
     setInMatch(true);
     return () => session.close();
   }, [kind, match]);

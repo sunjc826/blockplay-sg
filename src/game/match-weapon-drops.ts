@@ -24,7 +24,8 @@ export function rollCentralWeapon(random = Math.random) {
 }
 export interface MatchWeaponDrop { id: string; catalogId: string; x: number; y: number; z: number; expires: number; claim?: { by: string; until: number } }
 /** Persistent receipt: later snapshots recover the entire current-life kit. */
-export interface MatchWeaponPickup { serial: number; catalogId: string; carried: number[]; variants: string[]; central?: true }
+export interface MatchWeaponPickup { serial: number; catalogId: string; carried: number[]; variants: string[]; central?: true;
+  /** Handed over by the weapon ladder: this gun and no other. */ ladder?: true }
 export function matchPickupCarry(carried: readonly number[], family: number, active: number) {
   const physical = physicalWeaponFamilies(carried);
   const replaced = physical.includes(family) ? family : family === 2 ? 2
@@ -49,14 +50,14 @@ export function validMatchDrop(v: unknown, elapsed: number, matchDuration: numbe
     // (Sentosa's shallows, Bishan's river bed) and in an underground station.
     && (v.y as number) >= DEEPEST_DROP && (v.y as number) <= 124 && (v.expires as number) > elapsed && (v.expires as number) <= (isCentralDrop(v.id) ? matchDuration : elapsed + MATCH_DROP_LIFETIME);
 }
-export function validMatchPickup(v: unknown): v is MatchWeaponPickup {
-  if (!record(v) || !Number.isSafeInteger(v.serial) || (v.serial as number) <= 0 || !matchWeaponItem(v.catalogId)
+export function validMatchPickup(v: unknown, ladder = false): v is MatchWeaponPickup {
+  if (!record(v) || v.ladder !== (ladder ? true : undefined) || !Number.isSafeInteger(v.serial) || (v.serial as number) <= 0 || !matchWeaponItem(v.catalogId)
     || (v.central !== undefined && (v.central !== true || !isCentralWeapon(v.catalogId)))
-    || !Array.isArray(v.carried) || v.carried.length < 2 || v.carried.length > 5 || !v.carried.every(validWeaponIndex)
-    || new Set(v.carried).size !== v.carried.length || !v.carried.includes(2)
+    || !Array.isArray(v.carried) || v.carried.length < (ladder ? 1 : 2) || v.carried.length > 5 || !v.carried.every(validWeaponIndex)
+    || new Set(v.carried).size !== v.carried.length || !ladder && !v.carried.includes(2)
     || !Array.isArray(v.variants) || v.variants.length !== DEFAULT_VARIANTS.length) return false;
   const physical = physicalWeaponFamilies(v.carried);
-  return physical.length >= 2 && physical.length <= 3 && JSON.stringify(withWeaponModes(physical)) === JSON.stringify(v.carried)
+  return (ladder ? physical.length === 1 : physical.length >= 2 && physical.length <= 3) && JSON.stringify(withWeaponModes(physical)) === JSON.stringify(v.carried)
     && v.variants.every((id, family) => typeof id === 'string' && itemById(id)?.family === family && itemById(id)?.category === 'weapon')
     && v.carried.includes(itemById(v.catalogId as string)!.family!);
 }

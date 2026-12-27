@@ -6,7 +6,7 @@
 
 What a match is about is its *story* (`src/game/match-stories.ts`), kept apart from its mode:
 
-- **War games** is an exercise, the Armed Forces against themselves: Team Deathmatch, Hardpoint, Stock take and Free for All. Both teams wear the forces' uniform and carry the forces' own weapons: the plain SAR 21, Ultimax or FN MAG, an old M16, or one of the better versions, more often the higher the rank (`FORCES_ARMAMENT` in `arena-roles.ts`). They are told apart by a ribbon round the helmet and armbands, blue for Alpha and yellow for Bravo, the colours the scoreboard and the control rings already had. Named bots may be on either side. Players are shared between the teams.
+- **War games** is an exercise, the Armed Forces against themselves: Team Deathmatch, Hardpoint, Stock take, Weapon ladder and Free for All. Both teams wear the forces' uniform and carry the forces' own weapons: the plain SAR 21, Ultimax or FN MAG, an old M16, or one of the better versions, more often the higher the rank (`FORCES_ARMAMENT` in `arena-roles.ts`). They are told apart by a ribbon round the helmet and armbands, blue for Alpha and yellow for Bravo, the colours the scoreboard and the control rings already had. Named bots may be on either side. Players are shared between the teams.
 - **Not a Drill** is the real thing, the Armed Forces against Black Kite: Open World, Team Deathmatch and Hardpoint. Every player is on Alpha, up to four in a room, with every named bot, and nobody holds a grudge against somebody beside them. As many named bots come as in a War games match, all to the one side. Black Kite has people of its own: one or two field operators in a match of four a side, two or three in one of eight, each in an ordinary soldier's place, so the sides stay level in number (docs/BOT-AI-PLAN.md, "Black Kite's operators"). They have an orange diamond on the label and the scoreboard where a star has gold stars. With the named bots turned off on both sides, there are none. Part-way through, one of Black Kite's two commanders drops in by parachute, in the place of a soldier who has just been killed, with a warning, smoke, an aircraft and a name card; killing him is worth three points in Team Deathmatch and ten in Hardpoint, and he comes back after half a minute. He has a gold diamond.
 
 `match.story` is `'not-a-drill'` or absent; absent means War games, so old links, rooms and saved matches are War games. The addresses of War games are the ones the modes always had (`/play/team-deathmatch/…`), and Not a Drill's have its name in them (`/play/not-a-drill/team-deathmatch/…`, `/play/multiplayer/not-a-drill/hardpoint/…`). The host simulation takes the story as `environment.story`; without one, as in the old Solo arena and the range, everything is as it was before. An actor in a War games team match has `exercise`, which the uniform, the kill card and the HUD read. Whether two soldiers look out for each other is `alongside` in `arena-factions.ts`: the uniform alone no longer says so.
@@ -25,9 +25,25 @@ War games only, on every team arena (`src/game/stock-take.ts`). The audit is tom
 
 The numbers are in `STOCK_RULES`. Where each side's stores stand in each arena is in `stock-rooms.ts`: a short run apart, or nothing gets home. `expanded-arenas.test.ts` checks there is room round them and a way there for both sides. A new arena needs an entry.
 
-Solo setup shows the arena, rules, starting loadout and, for Free for All, bot settings. **Load arena** prepares the district and **Start match** begins play once it is ready. Solo matches use a local operator and skip room creation and player-name entry.
+## Weapon ladder
 
-**Copy match link** in a solo match's start and pause menus copies a link that opens the same match for anyone, straight to its ready screen: the arena and mode in the path, and in the query the bots (count and squad, Free for All only), AI difficulty, star and dud bots (`foe`, and `ally` in team modes) and bot chat. Only the equipment is the player's own. A link's settings apply to that match and the ones voted after it, and are never saved over the player's own settings; a value missing from a hand-written link is the player's own. Code: `src/game/match-link.ts`.
+War games only, everybody for themselves, on every Free for All arena (`src/game/weapon-ladder.ts`). Every kill takes you nearer the next gun, and the last kill is with a knife.
+
+- The steps are P30, MP5, SAR 21 or M16, Ultimax, FN MAG, .50 (the CIS 50MG), then the knife. Two kills with each gun and one with the knife: thirteen in all.
+- Everybody climbs the same classes of gun, each with the version they own. That is deliberate: a better armoury is a better climb. The plain version of every gun is free to all, so nobody is without one. Bots have better versions the higher their rank, and keep the same ones all match.
+- The rifle step is the M16 for a player who carries one, and the SAR 21 for everybody else.
+- The next gun arrives full, in the hand, the moment it is earned. Its spare ammunition never runs out.
+- Being killed costs nothing. Being killed with a knife costs a step, back to the start of the one before. A knife kill also counts as a kill for whoever made it, whatever step they are on.
+- The plain .50 has to be fired lying down, as everywhere else. Bots always have one of the two that can be fired standing (Tuas Shift or Merlion Roar).
+- There are no grenades, streak rewards, guns on the ground or crate in the middle, since a kill has to be made with the gun in hand.
+- If nobody has won after 10 minutes, whoever is highest wins; a level pair goes to overtime. Bots by themselves finish in two to six minutes.
+- A large arena is climbed by sixteen, an ordinary one by up to seven.
+
+On the host, `environment.ladder` marks a Free for All as a ladder, `actor.ladder` is somebody's place on it, and a player's gun is handed over with the receipt a picked-up gun uses (`weaponPickup`, with `ladder: true`), so the client needs no message of its own. **Choose your guns** replaces the loadout picker, and shows every version owned for each step.
+
+Solo setup shows the arena, rules, starting loadout and, for Free for All and Weapon ladder, bot settings. **Load arena** prepares the district and **Start match** begins play once it is ready. Solo matches use a local operator and skip room creation and player-name entry.
+
+**Copy match link** in a solo match's start and pause menus copies a link that opens the same match for anyone, straight to its ready screen: the arena and mode in the path, and in the query the bots (count for Free for All and Weapon ladder, squad for Free for All), AI difficulty, star and dud bots (`foe`, and `ally` in team modes) and bot chat. Only the equipment is the player's own. A link's settings apply to that match and the ones voted after it, and are never saved over the player's own settings; a value missing from a hand-written link is the player's own. Code: `src/game/match-link.ts`.
 
 Tutorial and arena entry use the same staged loader as Open World and the live-fire range. It shows the scene, model and graphics stages with a device-based time estimate. For an online match, the loader begins after the host’s arena configuration arrives. The Back control returns to setup or the room while the existing session is kept.
 

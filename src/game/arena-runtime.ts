@@ -19,6 +19,7 @@ import { MAX_MATCH_ARMOR_DROPS, validMatchArmorDrop, validMatchArmorPickup } fro
 import { validScoreSnapshot } from './match-score';
 import { isStreakId, validStreakSnapshot, type StreakId } from './match-streaks';
 import { isCentralWeapon, MAX_MATCH_DROPS, validMatchDrop, validMatchPickup } from './match-weapon-drops';
+import { LADDER_RULES, validLadderPlace } from './weapon-ladder';
 import { STOCK_RULES, isHeavy, isStockKind, stockRules, validStockSnapshot, type StockKind } from './stock-take';
 import { HARDPOINT_RULES, validHardpointSnapshot } from './hardpoint';
 import { OVERTIME, TDM_RULES, matchRules, teamFaction, type HardpointAreaId } from './arena-match';
@@ -146,12 +147,12 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
   if (object(value) && value.merlion !== undefined && !validMerlionState(value.merlion)) return false;
   if (object(value) && value.levolution !== undefined && (!environment?.levolution || !finite(value.elapsed) || !validLevolutionSnapshot(value.levolution, environment.levolution.events, value.elapsed))) return false;
   if (object(value) && value.facilities !== undefined && !validFacilitySnapshot(value.facilities)) return false;
-  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (value.overtime === true ? OVERTIME.seconds : 0) + (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.stockTake ? stockRules(environment.stockTake.area).duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
+  if (!object(value) || value.type !== 'arena-snapshot' || !finite(value.tick) || value.tick < 0 || !finite(value.elapsed) || value.elapsed < 0 || value.elapsed > (value.overtime === true ? OVERTIME.seconds : 0) + (environment?.endless ? 1e9 : environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.stockTake ? stockRules(environment.stockTake.area).duration : environment?.teamDeathmatch ? matchRules(environment.teamDeathmatch).duration : environment?.ladder ? LADDER_RULES.duration : matchRules(environment?.freeForAll).ffaDuration + 1) ||
     typeof value.finished !== 'boolean' || typeof value.winner !== 'string' || value.winner.length > 80 || !Array.isArray(value.actors) || value.actors.length > MAX_ARENA_ACTORS || !Array.isArray(value.feed) || value.feed.length > 8) return false;
   if (object(value) && value.range !== undefined && !validRangeView(value.range, environment?.range)) return false;
   if (object(value) && value.props !== undefined && !validLiveProps(value.props, environment?.liveProps ?? [], value.elapsed as number)) return false;
   const tdm=environment?.teamDeathmatch, teamArea=tdm??environment?.hardpoint?.area??environment?.stockTake?.area;
-  if (environment?.freeForAll ? !object(value.freeForAll) || value.freeForAll.area!==environment.freeForAll.id : value.freeForAll!==undefined) return false;
+  if (environment?.freeForAll ? !object(value.freeForAll) || value.freeForAll.area!==environment.freeForAll.id || value.freeForAll.ladder!==environment.ladder : value.freeForAll!==undefined) return false;
   if(environment?.freeForAll && (value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)) return false;
   if(tdm) {
     const state=value.teamDeathmatch;
@@ -161,7 +162,7 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     if(value.actors.length!==matchRules(teamArea).teamSize*2 || value.facilities || value.vehicles || value.transports || value.heat || value.reinforcementClocks || value.proxies)return false;
     for(const team of ['alpha','bravo'])if(value.actors.filter(a=>object(a)&&a.team===team).length!==matchRules(teamArea).teamSize)return false;
   }
-  const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.stockTake ? stockRules(environment.stockTake.area).duration : tdm ? matchRules(tdm).duration : environment?.freeForAll ? matchRules(environment.freeForAll).ffaDuration : ARENA_DURATION;
+  const matchDuration = environment?.hardpoint ? HARDPOINT_RULES.duration : environment?.stockTake ? stockRules(environment.stockTake.area).duration : tdm ? matchRules(tdm).duration : environment?.ladder ? LADDER_RULES.duration : environment?.freeForAll ? matchRules(environment.freeForAll).ffaDuration : ARENA_DURATION;
   if (value.overtime !== undefined && (value.overtime !== true || environment?.endless || environment?.passive || value.elapsed < matchDuration - 1e-6)) return false;
   if (value.weaponDrops !== undefined && (environment?.endless || !Array.isArray(value.weaponDrops) || value.weaponDrops.length > MAX_MATCH_DROPS
     || !value.weaponDrops.every(d => validMatchDrop(d, value.elapsed as number, matchDuration)
@@ -175,9 +176,9 @@ export function validArenaSnapshot(value: unknown, environment?: ArenaEnvironmen
     || new Set(value.armorDrops.map(d => d.id)).size !== value.armorDrops.length)) return false;
   const ids = new Set<string>();
   for (const actor of value.actors) {
-    if (!object(actor) || (actor.centralAward !== undefined && (environment?.endless || !isCentralWeapon(actor.centralAward))) || (actor.armorPickup !== undefined && (environment?.endless || actor.bot || !validMatchArmorPickup(actor.armorPickup))) || (actor.weaponPickup !== undefined && (environment?.endless || actor.bot || !validMatchPickup(actor.weaponPickup))) || typeof actor.id !== 'string' || actor.id.length > 100 || ids.has(actor.id) || typeof actor.name !== 'string' || actor.name.length > 24 ||
+    if (!object(actor) || (actor.centralAward !== undefined && (environment?.endless || !isCentralWeapon(actor.centralAward))) || (actor.armorPickup !== undefined && (environment?.endless || actor.bot || !validMatchArmorPickup(actor.armorPickup))) || (actor.weaponPickup !== undefined && (environment?.endless || actor.bot || !validMatchPickup(actor.weaponPickup, environment?.ladder))) || typeof actor.id !== 'string' || actor.id.length > 100 || ids.has(actor.id) || typeof actor.name !== 'string' || actor.name.length > 24 ||
       !['x', 'y', 'z', 'yaw', 'pitch', 'health', 'armor', 'kills', 'deaths', 'respawnIn', 'shots', 'weapon'].every(key => finite(actor[key])) ||
-      (environment?.freeForAll ? actor.freeForAll!==true : actor.freeForAll!==undefined) ||
+      (environment?.freeForAll ? actor.freeForAll!==true : actor.freeForAll!==undefined) || (environment?.ladder ? !validLadderPlace(actor.ladder) : actor.ladder!==undefined) ||
       (actor.utilityReadyAt !== undefined && (!object(actor.utilityReadyAt) || Object.entries(actor.utilityReadyAt).some(([key, at]) => !isUtility(key) || !finite(at) || at < 0 || at > Number(value.elapsed) + UTILITY_TIMER_LIMIT + 1))) ||
       (actor.controlSeconds!==undefined && (!environment?.hardpoint || !finite(actor.controlSeconds) || actor.controlSeconds<0 || actor.controlSeconds>HARDPOINT_RULES.duration)) ||
       (teamArea ? !['alpha','bravo'].includes(String(actor.team)) || actor.faction!==teamFaction(actor.team as 'alpha'|'bravo',environment?.story) : actor.team!==undefined) || actor.exercise!==(teamArea && environment?.story==='war-games' ? true : undefined) ||
@@ -613,7 +614,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   // Soldier models: loaded in the background, worn by each figure once they land (built figures on reduced effects).
   if (!options.reducedEffects?.()) void preloadFigureModels();
   const matchArea=(options.environment?.teamDeathmatch??options.environment?.hardpoint?.area??options.environment?.stockTake?.area??options.environment?.freeForAll)?.id;
-  const matchMode=options.environment?.hardpoint?'hardpoint':options.environment?.stockTake?'stock-take':options.environment?.teamDeathmatch?'team-deathmatch':options.environment?.freeForAll?'free-for-all':undefined;
+  const matchMode=options.environment?.hardpoint?'hardpoint':options.environment?.stockTake?'stock-take':options.environment?.teamDeathmatch?'team-deathmatch':options.environment?.ladder?'weapon-ladder':options.environment?.freeForAll?'free-for-all':undefined;
   const matchTale=options.environment?.story;
   let profile = options.session.role === 'solo' && options.environment?.proxies ? restoreFieldProfile(options.profile ?? createProfile(), { deferRentalExpiry: true }) : restoreProfile(JSON.stringify(options.profile ?? createProfile()));
   const inventory = profile;

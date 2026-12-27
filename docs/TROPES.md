@@ -357,7 +357,7 @@ the same thing of them.
 | Trope | Here | Builds on | Size |
 | --- | --- | --- | --- |
 | Capture the Flag | **Take their mascot.** One arena at a time, with something heavy and local to carry, such as a lion dance head. | Team arenas. Needs the bot fix first. | Large |
-| Weapon ladder (Gun Game) | Every kill moves you to the next gun, ending on something silly. Needs no objective and suits the large armoury. | Free for All | Medium |
+| Weapon ladder (Gun Game) | **Built 2026-12-27** (docs/MATCHES-MENUS.md, "Weapon ladder"). Two kills with each class of gun, then one with the knife. Each player climbs with the versions they own, which the owner chose on purpose. | Free for All | Medium |
 | Tiebreaker Round | **Overtime. Agreed.** A level score at the whistle plays on until the next kill wins it, or in Hardpoint until one team holds the station alone. If nobody manages it in a minute, it is a draw. Encik gets to shout. | Matches that end in a draw today | Medium |
 | Escort Mission, done kindly | **Walk the cargo lorry** through a district. It moves only while you are near it, it is tough, and it never wanders off. | Event lorries, road routes | Large |
 | Rescue | **Get somebody out** of a held building to a checkpoint or a helicopter. They can follow orders and are not made of glass. | Squad orders, passengers | Large |

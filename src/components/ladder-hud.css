@@ -1,0 +1,16 @@
+.ladder-status{border-left-color:#f0b35a;grid-template-columns:minmax(0,1fr)}
+.ladder-status[data-knife]{border-left-color:#ff7a63}
+.ladder-steps{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:1px 0;padding:0;list-style:none}
+.ladder-steps li{display:flex;gap:1px;height:6px}
+.ladder-steps i{flex:1;background:#ffffff2e}
+.ladder-steps [data-at=here] i{background:#f0b35a52}
+.ladder-steps i[data-done]{background:#9fd58a}
+.ladder-steps [data-at=here] i[data-done]{background:#f0b35a}
+.ladder-status[data-knife] [data-at=here] i{background:#ff7a63}
+.ladder-status .ladder-detail{font-size:11px}
+.ladder-status .hardpoint-site{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* On a phone on its side the words Encik says go under the panel, which keeps to three lines. */
+@container fps-hud (max-height:560px) and (min-width:521px){
+  .fps-game[data-touch=on] .ladder-status small{display:none}
+  .fps-game[data-touch=on][data-match-mode=weapon-ladder] .fps-subtitles{top:112px}
+}

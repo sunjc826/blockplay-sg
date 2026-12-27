@@ -61,3 +61,11 @@ Asset: `public/images/menu/mode-stock-take.jpg`
 
 Not generated: it is the game's own figures and stores, posed on Smith Street at dusk (2026-12-25), with two warm lights and
 a cool one added and the lower part darkened for the text.
+
+
+### weapon-ladder
+
+Asset: `public/images/menu/mode-weapon-ladder.jpg`
+
+Not generated: the game's own guns and knife on the rungs of a ladder, in the order they are climbed (2026-12-27). Made by
+`scripts/fixtures/weapon-ladder.html`, photographed at 1024 x 1536.

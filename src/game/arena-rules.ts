@@ -20,6 +20,7 @@ import { createLiveProps, type LivePropSite, type LivePropState } from './live-p
 import { isPropBurst } from './grenade-catalog';
 import { BODY, bodySolid, steerPastBodies, stepPastBodies } from './body-blocking';
 import { fromBehind, KNIFE, knifePoint, knifeReach } from './knife';
+import { LADDER_BOT_GUNS, LADDER_RULES, LADDER_START, ladderClimbed, ladderFamily, ladderGun, ladderKill, ladderKnifed, ladderStep, type LadderPlace } from './weapon-ladder';
 import { BULLET_OVERKILL, OVERKILL_TAGS, overkillTier, publishedOverkill } from './overkill';
 import { createVehicleCollisionBuffers } from './vehicle-collision-buffers';
 import { refillAmmo } from './ammo-refill';
@@ -123,6 +124,8 @@ export interface ArenaActor {
   armorPickup?: MatchArmorPickup;
   team?: ArenaTeam;
   freeForAll?: true;
+  /** How far up the weapon ladder. */
+  ladder?: LadderPlace;
   /** In an exercise, both sides of which wear the one uniform: this one has its team's colours tied on. */
   exercise?: true;
   /** Host-carried passenger in an authored building lift. */
@@ -253,7 +256,7 @@ export interface ArenaSnapshot {
   armorDrops?: MatchArmorDrop[];
   hardpoint?: HardpointSnapshot;
   stockTake?: StockSnapshot;
-  freeForAll?: { area: string };
+  freeForAll?: { area: string; /** Fought as a weapon ladder. */ ladder?: true };
   teamDeathmatch?: { area: string; scores: Record<ArenaTeam, number> };
   merlion?: MerlionState;
   proxies?: ProxySnapshot;
@@ -318,6 +321,8 @@ export interface ArenaEnvironment {
   levolution?: { events: readonly ResolvedLevolution[] };
   teamDeathmatch?: TeamDeathmatchArea;
   freeForAll?: FreeForAllArea;
+  /** The Free for All is a weapon ladder (weapon-ladder.ts). */
+  ladder?: true;
   /**
    * What the match is about (arena-match). War games: everybody is the Armed Forces, the two sides apart by their
    * colours. Not a Drill: every player and every named bot is on Alpha, against Black Kite. Left out, players are
@@ -463,6 +468,8 @@ export interface VehicleCrewTransfer {
 }
 interface InternalActor {
   spawnWeapons?: { weapons: ArenaWeapon[]; allowed: number[] };
+  /** On the weapon ladder: the guns a player set out with, which say which rifle is theirs, and a bot's own gun for each step. */
+  brought?: readonly number[]; ladderGuns?: Record<string, ReturnType<typeof chooseArmament>>;
   swimBudget?:number; lastSwimInput?:number; swimmingUntil?:number; swimAiming?:boolean;
   vehicleBoardAfter?: number;
   boatIslandUntil?: number; boatGuard?: number;
@@ -740,6 +747,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const contenders = new Set<string>();
   let dropSerial = 0, pickupSerial = 0;
   const teamArea = environment?.teamDeathmatch ?? environment?.hardpoint?.area ?? environment?.stockTake?.area;
+  const ladder = !!environment?.ladder && !!environment.freeForAll;
+  /** On the last step of the ladder, where there is the knife and nothing else. */
+  const onBlade = (entry: InternalActor) => ladder && !!ladderStep(entry.actor.ladder).knife;
   const story = environment?.story, exercise = teamArea && story === 'war-games' ? true as const : undefined;
   /** On the side of whoever hosts this: their own bots play the same whatever difficulty they set for the others. In an exercise both sides are the Armed Forces, and in a Free for All of them nobody is on it. */
   const onHostSide = (actor: ArenaActor) => actor.faction === PLAYER_FACTION && (story !== 'war-games' || !!teamArea && actor.team === 'alpha');
@@ -754,7 +764,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   const sideScores = () => hardpoint ? hardpoint.scores() : stock ? stock.scores() : teamScores;
   const sideLimit = () => hardpoint ? HARDPOINT_RULES.scoreLimit : stock ? stockLimits.scoreLimit : sized.scoreLimit;
   const sized = matchRules(teamArea ?? environment?.freeForAll), killLimit = environment?.freeForAll ? sized.ffaKillLimit : ARENA_KILL_LIMIT;
-  const duration = hardpoint ? HARDPOINT_RULES.duration : stock ? stockLimits.duration : teamArea ? sized.duration : environment?.freeForAll ? sized.ffaDuration : ARENA_DURATION;
+  const duration = hardpoint ? HARDPOINT_RULES.duration : stock ? stockLimits.duration : teamArea ? sized.duration : ladder ? LADDER_RULES.duration : environment?.freeForAll ? sized.ffaDuration : ARENA_DURATION;
   const bounds: RegionBounds = environment?.bounds ?? MARINA_BOUNDS;
   let swimmer = traversalWorld?.obstacles.some(o=>o.water) ? createSwimmingMovement(traversalWorld) : null;
   let traversal = traversalWorld ? createVerticalMovement({...traversalWorld,surfaces:traversalWorld.surfaces.filter(s=>!s.lift)}) : null;
@@ -949,7 +959,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return false;
   }
   /** How near the match is to being won, 0 to 1. */
-  const matchShare = () => teamArea ? Math.max(sideScores().alpha, sideScores().bravo) / sideLimit() : Math.max(0, ...[...members.values()].map(m => m.actor.kills)) / killLimit;
+  const matchShare = () => teamArea ? Math.max(sideScores().alpha, sideScores().bravo) / sideLimit() : ladder ? Math.max(0, ...[...members.values()].map(m => ladderClimbed(m.actor.ladder))) / LADDER_RULES.total
+    : Math.max(0, ...[...members.values()].map(m => m.actor.kills)) / killLimit;
   /** On its feet with nothing going on: not hurt, not shooting, nobody in sight. A teammate is only ever bothered then. */
   const atEase = (m: InternalActor) => canKnife(m) && !m.actor.carrying && !m.heal && !(elapsed < (m.shieldUntil ?? 0)) && m.actor.health >= m.healthMax * MANNERS.healthy && elapsed - m.lastHurt > MANNERS.unhurt && elapsed - (m.lastFight ?? -Infinity) > MANNERS.calm && elapsed - (m.shotFlash?.at ?? -Infinity) > MANNERS.calm && !preparingPlayers.has(m.actor.id)
     && !(environment?.hardpoint && inControlSite(m.actor, controlAt(elapsed, environment.hardpoint.sites).site));
@@ -1224,7 +1235,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const lead = (scores[team] - scores[other]) / Math.max(1, limit);
       return lead >= BOT_CHAT.margin ? 'leading' : lead <= -BOT_CHAT.margin ? 'trailing' : undefined;
     }
-    const best = Math.max(0, ...[...members.values()].filter(m => m !== entry && !m.reserve).map(m => m.actor.kills)), lead = entry.actor.kills - best;
+    const tally = (m: InternalActor) => ladder ? ladderClimbed(m.actor.ladder) : m.actor.kills;
+    const best = Math.max(0, ...[...members.values()].filter(m => m !== entry && !m.reserve).map(tally)), lead = tally(entry) - best;
     return lead >= BOT_CHAT.kills ? 'leading' : lead <= -BOT_CHAT.kills ? 'trailing' : undefined;
   }
   /** As the match ends, a few of the named have a last word. Typed at once: nothing steps after this. */
@@ -1422,17 +1434,18 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     delete entry.actor.horse;
     if (entry.nextWeapons && !entry.actor.bot) {
       entry.weapons = entry.nextWeapons.weapons; entry.allowedWeapons = entry.nextWeapons.allowed;
-      entry.actor.weapon = entry.allowedWeapons[0]; entry.nextWeapons = undefined;
+      entry.actor.weapon = entry.allowedWeapons[0]; entry.nextWeapons = undefined; entry.brought = entry.allowedWeapons;
     }
     expirePlayerRentals(entry);
     entry.ammo = entry.weapons.map(hostAmmo);
     delete entry.actor.secondWind;
     delete entry.actor.gesture; entry.posing = undefined; entry.gestureDue = entry.greeting = undefined;
     entry.burst = 0; entry.burstFired = 0; entry.heal = undefined; entry.lastHurt = -Infinity; entry.flinch = undefined; entry.pressed = undefined; entry.joltedAt = undefined; entry.stabbedAt = undefined; delete entry.actor.jolt; delete entry.actor.knife; delete entry.actor.stabs; delete entry.actor.healing; entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
+    if (ladder) armLadder(entry);
     // A respawn starts hungry.
     entry.meals = undefined; delete entry.actor.food; delete entry.actor.conditions; delete entry.actor.markedBy;
     entry.grenadeSupplies ??= {}; entry.lastContact = undefined;
-    if (entry.actor.bot && (teamArea || environment?.freeForAll || entry.actor.faction === 'mercenaries') && ['assault', 'tank'].includes(entry.role?.id ?? '')) { entry.actor.grenade = entry.role?.id === 'tank' ? 'grenade-smoke' : 'grenade-frag'; entry.grenadeSupplies[entry.actor.grenade] = 1; } else delete entry.actor.grenade;
+    if (entry.actor.bot && !ladder && (teamArea || environment?.freeForAll || entry.actor.faction === 'mercenaries') && ['assault', 'tank'].includes(entry.role?.id ?? '')) { entry.actor.grenade = entry.role?.id === 'tank' ? 'grenade-smoke' : 'grenade-frag'; entry.grenadeSupplies[entry.actor.grenade] = 1; } else delete entry.actor.grenade;
     entry.velocity = undefined; entry.speed = 0; entry.lastAt = undefined; entry.aimFocus = undefined; entry.turn = undefined;
     entry.spotting = undefined; entry.shotFlash = undefined;
     // Only in a match. Out in a district a squad has ground to take and a boat to catch, and goes the short way.
@@ -1494,9 +1507,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const safeWeapons = sanitizeWeapons(weapons), allowedWeapons = allowedIndexes(safeWeapons, allowed);
     const entry: InternalActor = {
       actor: { id, name: name.trim().slice(0, 24) || 'Player', bot: false, x: 0, y: 1.75, z: 0, yaw: 0, pitch: 0,
-        health: 100, armor: 0, kills: 0, deaths: 0, alive: true, respawnIn: 0, weapon: allowedWeapons[0], prone: false, shots: 0, role: 'player', faction: team ? teamFaction(team, story) : PLAYER_FACTION, ...(team?{team}:{}), ...(exercise?{exercise}:{}), ...(environment?.freeForAll?{freeForAll:true as const}:{}) },
+        health: 100, armor: 0, kills: 0, deaths: 0, alive: true, respawnIn: 0, weapon: allowedWeapons[0], prone: false, shots: 0, role: 'player', faction: team ? teamFaction(team, story) : PLAYER_FACTION, ...(team?{team}:{}), ...(exercise?{exercise}:{}), ...(environment?.freeForAll?{freeForAll:true as const}:{}), ...(ladder?{ladder:{...LADDER_START}}:{}) },
       healthMax: 100, armorMax: Number.isFinite(armor) ? clamp(armor, 0, 150) : 0, absorption: Number.isFinite(absorption) ? clamp(absorption, 0, 0.9) : 0,
-      insert: insertTraits(insert), weapons: safeWeapons, allowedWeapons, ammo: [], playing: true, movementBudget: 2, wasReloading: false, usePlayerSpawn,
+      insert: insertTraits(insert), weapons: safeWeapons, allowedWeapons, ...(ladder ? { brought: allowedWeapons } : {}), ammo: [], playing: true, movementBudget: 2, wasReloading: false, usePlayerSpawn,
       reaction: 1, target: '', strafe: random() < 0.5 ? -1 : 1, patrol: validSpawns[0], patrolTime: 0,
       burst: 0, burstFired: 0, medkits: 0, lastHurt: -Infinity,
     };
@@ -1555,7 +1568,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
   }
   function throwGrenade(id: string, input: ThrowGrenade) {
     const entry = members.get(id);
-    if (!entry || merlion?.state.operator===id || entry.actor.swimming || finished || !entry.actor.alive || !entry.playing || seatOf(vehicles, id) || !validThrowGrenade(input) || distance(input.origin, entry.actor) > 1.5) return false;
+    // On the ladder a kill has to be made with the gun in hand.
+    if (ladder || !entry || merlion?.state.operator===id || entry.actor.swimming || finished || !entry.actor.alive || !entry.playing || seatOf(vehicles, id) || !validThrowGrenade(input) || distance(input.origin, entry.actor) > 1.5) return false;
     if (input.id === OICW_GRENADE || isPropBurst(input.id) || !entry.actor.bot && !utilityCharges(input.id, entry.actor.utilityReadyAt?.[input.id], elapsed)) return false;
     if (arenaConditionModifiers(entry.actor.conditions).frozen && input.cooked < itemById(input.id)!.grenade!.fuse) return false;
     if (elapsed - (entry.lastGrenadeAt ?? -Infinity) < .9 || (entry.grenadeSupplies?.[input.id] ?? 0) <= 0) return false;
@@ -1643,6 +1657,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.weapons = next; entry.ammo.length = next.length;
     entry.allowedWeapons = allowedIndexes(next, allowed ?? entry.allowedWeapons);
     if (!entry.allowedWeapons.includes(entry.actor.weapon)) entry.actor.weapon = entry.allowedWeapons[0]; entry.wasReloading = false;
+    if (ladder) { entry.brought = entry.allowedWeapons; armLadder(entry); }
   }
   // Match entrants choose their kit after terrain loading, before their first input.
   const preparingPlayers = new Set<string>();
@@ -1656,7 +1671,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (!entry || !preparingPlayers.has(id) || !entry.actor.alive || finished) return false;
     setPlayerLoadout(id, entry.armorMax, entry.absorption, weapons, allowed);
     entry.actor.weapon = entry.allowedWeapons[0];
-    entry.nextWeapons = { weapons: entry.weapons, allowed: entry.allowedWeapons };
+    entry.nextWeapons = { weapons: entry.weapons, allowed: [...entry.brought ?? entry.allowedWeapons] };
     return true;
   }
   function queuePlayerWeapons(id: string, weapons: readonly ArenaWeapon[], allowed: readonly number[]) {
@@ -1685,7 +1700,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         if (entry.spawnArmor) entry.spawnArmor = { armorMax: 0, absorption: 0, insert: insertTraits({}) };
         else { entry.armorMax = entry.absorption = entry.actor.armor = 0; wearInsert(entry, insertTraits({})); }
       }
-      if (id === 'slot-extra') {
+      if (id === 'slot-extra' && !ladder) {
         entry.allowedWeapons = withWeaponModes([entry.allowedWeapons[0], 2]);
         if (entry.nextWeapons) entry.nextWeapons.allowed = withWeaponModes([entry.nextWeapons.allowed[0], 2]);
         if (!entry.allowedWeapons.includes(entry.actor.weapon)) entry.actor.weapon = entry.allowedWeapons[0];
@@ -1711,7 +1726,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry.playing && preparingPlayers.delete(id)) entry.shieldUntil = elapsed + (teamArea ? TDM_RULES.shieldSeconds : SPAWN_SHIELD_SECONDS);
     const actor = entry.actor; if (!actor.alive) return;
     if (arenaConditionModifiers(actor.conditions).frozen) { controls.delete(id); return; }
-    if (input.knife === true && canKnife(entry)) { if (!actor.knife) stopReload(entry, actor.weapon); actor.knife = true; } else delete actor.knife;
+    if ((input.knife === true || onBlade(entry)) && canKnife(entry)) { if (!actor.knife) stopReload(entry, actor.weapon); actor.knife = true; } else delete actor.knife;
     // Using a supply shows: the same pose a bot takes to dress a wound.
     if (Number.isFinite(input.supply)) actor.healing = clamp(input.supply!, 0, 1); else delete actor.healing;
     if(merlion?.state.operator===id){
@@ -1843,7 +1858,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     if (entry?.actor.horse?.gallop) return { ...EMPTY_SHOT };
     if (entry?.actor.swimming && !swimmingCanFire(weapon,elapsed<(entry.swimmingUntil??0)?1:0)) return {...EMPTY_SHOT};
     if (!entry || entry.actor.transport && !rifleSeat(entry.actor.aircrew) || (seatOf(vehicles, id)?.seat ?? 2) < 2 || finished || !entry.actor.alive || !entry.playing || !finitePoint(origin) || !finitePoint(direction)) return { ...EMPTY_SHOT };
-    if (entry.actor.knife || elapsed - (entry.stabbedAt ?? -Infinity) < KNIFE.recover - KNIFE.early) return { ...EMPTY_SHOT };
+    if (entry.actor.knife || onBlade(entry) || elapsed - (entry.stabbedAt ?? -Infinity) < KNIFE.recover - KNIFE.early) return { ...EMPTY_SHOT };
     if (arenaConditionModifiers(entry.actor.conditions).frozen || entry.actor.bot&&(entry.actor.conditions?.['water-eyes']?.strength??0)>.8 || merlion?.state.operator===id) return { ...EMPTY_SHOT };
     if (!Number.isInteger(weapon) || weapon !== entry.actor.weapon || !entry.weapons[weapon] || !entry.allowedWeapons.includes(weapon)) return { ...EMPTY_SHOT };
     if (isLauncherMode(weapon) && !entry.allowedWeapons.includes(primaryWeaponFamily(weapon))) return { ...EMPTY_SHOT };
@@ -1894,6 +1909,48 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       best = other; nearest = far;
     }
     return best;
+  }
+  /** Puts the gun of its step in somebody's hands, full, in place of whatever they had. */
+  function armLadder(entry: InternalActor) {
+    const { actor } = entry, step = ladderStep(actor.ladder);
+    stopReload(entry, actor.weapon); entry.wasReloading = false; entry.burst = 0;
+    if (actor.bot) {
+      // The same gun for a step all match, however often it comes back to it.
+      const item = (entry.ladderGuns ??= {})[step.id] ??= chooseArmament({ armament: LADDER_BOT_GUNS[step.id] }, armamentRandom, entry.rank?.kit);
+      entry.spec = fittedVariantSpec(item)!; actor.weapon = item.family; actor.variant = item.id; entry.allowedWeapons = [item.family];
+      entry.weapons[item.family] = sanitizeWeapons([{ ...entry.spec, equipment: { variant: item.id } }])[0];
+      entry.reaction = Math.max(entry.reaction, .5);
+    } else {
+      const family = ladderFamily(step, entry.brought ?? []);
+      actor.weapon = family; entry.allowedWeapons = [family];
+      const variants = DEFAULT_VARIANTS.map((id, i) => entry.weapons[i]?.equipment?.variant ?? id);
+      actor.weaponPickup = { serial: ++pickupSerial, catalogId: variants[family], carried: [family], variants, ladder: true };
+    }
+    entry.ammo[actor.weapon] = hostAmmo(entry.weapons[actor.weapon]);
+    if (step.knife && canKnife(entry)) actor.knife = true; else delete actor.knife;
+  }
+  /** A kill on the ladder: the killer up, and whoever was knifed down one. True for the kill that wins it. */
+  function climb(attacker: InternalActor, victim: InternalActor, knifed: boolean) {
+    const { place, climbed, won } = ladderKill(attacker.actor.ladder!, knifed);
+    attacker.actor.ladder = place;
+    if (knifed) {
+      const from = victim.actor.ladder!; victim.actor.ladder = ladderKnifed(from);
+      if (from.step) announce(`${victim.actor.name} knocked back to ${ladderGun(ladderStep(victim.actor.ladder))}`);
+    }
+    // Somebody who died as their last round landed is given the next gun when they are back.
+    if (climbed && attacker.actor.alive) armLadder(attacker);
+    if (climbed && ladderStep(place).knife) announce(`${attacker.actor.name} is on the knife`);
+    return won;
+  }
+  /** A bot with nothing but a knife: straight at whoever it can see. With nobody in sight it looks for them like any other. */
+  function stepBlade(entry: InternalActor, enemy: InternalActor | undefined): ErrandStep | undefined {
+    const { actor } = entry;
+    if (!canKnife(entry)) { delete actor.knife; return undefined; }
+    actor.knife = true;
+    if (!enemy) return undefined;
+    const dx = enemy.actor.x - actor.x, dz = enemy.actor.z - actor.z, flat = Math.hypot(dx, dz) || 1, ray = { x: dx / flat, y: 0, z: dz / flat };
+    if (knifeReach(actor, ray, enemy.actor) <= KNIFE.reach * .9 && elapsed - (entry.stabbedAt ?? -Infinity) >= KNIFE.interval) stab(actor.id, actor, ray);
+    return { to: { x: enemy.actor.x, y: enemy.actor.y, z: enemy.actor.z }, pace: BOT_PACE.sprint, face: chestOf(enemy.actor) };
   }
   /** One jab of the knife. A teammate only jumps; anybody else loses half their health, or all of it from behind. */
   /** The range dummy a jab would find, if one is nearer than `victim` with nothing solid between. */
@@ -1947,8 +2004,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     entry.navigation = undefined; entry.burst = 0;
   }
   const wantsOut = (entry: InternalActor) => !canKnife(entry) || !!entry.order || !!dangerExit(entry.actor);
+  interface ErrandStep { to: ArenaPoint; pace: number; low?: boolean; face?: ArenaPoint }
   /** One step of what it has set off to do: where to, how fast, and whether it is down on one knee. */
-  function stepErrand(entry: InternalActor, engaged: boolean, dt: number): { to: ArenaPoint; pace: number; low?: boolean; face?: ArenaPoint } | undefined {
+  function stepErrand(entry: InternalActor, engaged: boolean, dt: number): ErrandStep | undefined {
     const errand = entry.errand!, { actor } = entry, whom = members.get(errand.id), here = { x: actor.x, y: actor.y, z: actor.z };
     if (errand.kind === 'loot') {
       const drop = weaponDrops.find(d => d.id === errand.id);
@@ -2120,7 +2178,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if (streaks) {
         const site = environment?.hardpoint ? controlAt(elapsed, environment.hardpoint.sites).site : undefined;
         const defending = !!site && !!attacker && inControlSite(attacker.actor, site), assaulting = !!site && inControlSite(victim.actor, site);
-        if (attacker) streaks.kill(attacker.actor, victim.actor, defending || assaulting, fromStreak);
+        // Nothing is called in on the ladder: the climb is the reward.
+        if (attacker && !ladder) streaks.kill(attacker.actor, victim.actor, defending || assaulting, fromStreak);
         if (score && attacker && attacker !== victim) {
           const due = streaks.state(victim.actor.id), next = due.loadout.find(id => !due.earned.includes(id));
           score.kill(attacker.actor, victim.actor, { now: elapsed, fromStreak, commander: victim === boss?.entry, ...(shotInFlight && !cause && !fromStreak ? shotInFlight : {}),
@@ -2136,6 +2195,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       victim.parachute = undefined; delete victim.actor.parachuting; victim.actor.alive = false; victim.actor.deaths++; victim.actor.respawnIn = stock ? STOCK_RULES.respawn : victim.actor.bot ? ARENA_RESPAWN_SECONDS : playerRespawnSeconds; releaseSeat(victim.actor.id);
       victim.heal = undefined; delete victim.actor.conditions; delete victim.actor.markedBy; delete victim.actor.healing; delete victim.actor.carrying; victim.meals = undefined; delete victim.actor.food;
       if (attacker && attacker !== victim) attacker.actor.kills++;
+      const topped = ladder && !!attacker && attacker !== victim && climb(attacker, victim, cause === 'Knife');
       const takes = attacker?.operator?.takes;
       if (takes && !victim.actor.bot && distance(attacker!.actor, victim.actor) <= takes.within) attacker!.spoils = { x: victim.actor.x, z: victim.actor.z, until: elapsed + takes.for };
       if (factionHeat && isSquad(victim.actor.faction)) factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker));
@@ -2165,7 +2225,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         if(teamScores[attacker.actor.team]>=sized.scoreLimit) {finished=true;winner=teamWinner(teamScores);announce(`${winner} wins · score limit`);}
       }
       if (hardpoint && victim === boss?.entry && attacker?.actor.team && hostile(attacker.actor, victim.actor)) hardpoint.credit(attacker.actor.team, COMMANDER.worth.held);
-      if (!teamArea && attacker && !environment?.endless && !environment?.passive && attacker.actor.kills >= killLimit) { finished = true; winner = attacker.actor.name; }
+      if (ladder ? topped : !teamArea && attacker && !environment?.endless && !environment?.passive && attacker.actor.kills >= killLimit) { finished = true; winner = attacker!.actor.name; }
     } else if (!killed && factionHeat && isSquad(victim.actor.faction) && attacker !== victim && damage > 0) {
       // Taking fire heats a side a little before anyone falls.
       factionHeat.casualty(victim.actor.faction, factionHeat.sectorAt(victim.actor.x, victim.actor.z)?.id ?? null, heatShare(victim, attacker) * HEAT_TUNING.contact * Math.min(1, damage / 100));
@@ -2742,13 +2802,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     dust: (center, heading, reach) => { startEvent({ kind: 'collapse-dust', seed: Math.floor(random() * 0xffffffff) >>> 0, target: center, heading: heading + Math.PI, intensity: 1, reach }); } }) : null;
   const score = streaks ? createMatchScore(streaks.mode, { actors: () => [...members.values()].filter(m => !m.reserve).map(m => m.actor), enemy: streaks.enemy, 
     // Hardpoint rewards stay on kills and hold time: charged any faster, bots left stations unheld on the tight courts.
-    charge: (id, amount) => { if (streaks.mode !== 'hardpoint') streaks.bonus(id, amount); } }) : null;
+    charge: (id, amount) => { if (streaks.mode !== 'hardpoint' && !ladder) streaks.bonus(id, amount); } }) : null;
   function configureStreaks(id: string, loadout: unknown) {
     return !finished && elapsed === 0 && members.has(id) && !!streaks?.configure(id, loadout);
   }
   function activateStreak(id: string, kind: StreakId, target?: ArenaPoint) {
     const entry = members.get(id);
-    if (!streaks || !isStreakId(kind) || !entry?.actor.alive || finished || preparingPlayers.has(id) || !entry.playing || entry.actor.vehicle || entry.actor.transport) return false;
+    if (!streaks || ladder || !isStreakId(kind) || !entry?.actor.alive || finished || preparingPlayers.has(id) || !entry.playing || entry.actor.vehicle || entry.actor.transport) return false;
     const a = entry.actor;
     let at: ArenaPoint;
     if (kind === 'hunter') {
@@ -5139,9 +5199,9 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       distance: horizontal, shelter: tactics.shelter ? Math.hypot(tactics.shelter.x - actor.x, tactics.shelter.z - actor.z) : undefined,
       rusher: tactics.style === 'rusher', comfort: botComfortRange(role), tacticPace: bent.pace });
     // The knife for somebody nearly dead, thought of once for each life of theirs.
-    if (engaged && !committed && !entry.anchor && !riding && !entry.errand && entry.character) considerKnife(entry, enemy, horizontal);
+    if (engaged && !committed && !entry.anchor && !riding && !entry.errand && !onBlade(entry) && entry.character) considerKnife(entry, enemy, horizontal);
     if (entry.spoils && !engaged && !entry.errand && !entry.anchor && !riding && !actor.carrying) considerSpoils(entry);
-    const errand = entry.errand && !riding && !entry.anchor ? stepErrand(entry, engaged, dt) : undefined;
+    const errand = (onBlade(entry) && !riding ? stepBlade(entry, engaged ? enemy : undefined) : undefined) ?? (entry.errand && !riding && !entry.anchor ? stepErrand(entry, engaged, dt) : undefined);
     const strolling = laden || !!mood.stroll && gait.sprinting && !dangerExit(actor);
     const pace = entry.anchor || riding ? 1 : errand ? errand.pace : laden ? BOT_PACE.walk * STOCK_RULES.heavyPace : strolling ? BOT_PACE.walk : gait.pace, sprinting = (errand ? errand.pace === BOT_PACE.sprint : gait.sprinting && !strolling) && !entry.anchor && !riding && !gas;
     if (sprinting) { entry.sprintOut = elapsed + BOT_PACE.raise; if (engaged) { approach = 1; strafe = 0; kneel = false; lying = false; } }
@@ -5832,7 +5892,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       }
       if (finished) break;
     }
-    if (!finished && !environment?.endless && !environment?.passive && elapsed < duration) stepCentralDrop(previousElapsed);
+    if (!finished && !ladder && !environment?.endless && !environment?.passive && elapsed < duration) stepCentralDrop(previousElapsed);
     if (!finished) stepCommander();
     stepNavigation();
     stepBarks(dt);
@@ -5846,13 +5906,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
     if (stock && !finished) stepStock();
     if (!environment?.endless && !environment?.passive && elapsed >= duration && !finished) {
-      const leaders = [...members.values()].map(m => m.actor).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
-      const ahead = teamArea ? teamWinner(sideScores()) : leaders.length > 1 && leaders[0].kills === leaders[1].kills && leaders[0].deaths === leaders[1].deaths ? 'Draw' : leaders[0]?.name ?? 'Draw';
+      const leaders = [...members.values()].map(m => m.actor).sort((a, b) => ladderClimbed(b.ladder) - ladderClimbed(a.ladder) || b.kills - a.kills || a.deaths - b.deaths);
+      const ahead = teamArea ? teamWinner(sideScores()) : leaders.length > 1 && ladderClimbed(leaders[0].ladder) === ladderClimbed(leaders[1].ladder) && leaders[0].kills === leaders[1].kills && leaders[0].deaths === leaders[1].deaths ? 'Draw' : leaders[0]?.name ?? 'Draw';
       if (ahead === 'Draw' && !overtime) {
         overtime = true; hardpoint?.overtime(OVERTIME.seconds);
         // The weapon drop was only ever out until the whistle, and nobody should be running for it now.
         centralDrop = undefined; incomingDrop = undefined; claimStart = undefined; contenders.clear();
-        announce(`Overtime · ${overtimeRule(hardpoint ? 'hardpoint' : stock ? 'stock-take' : teamArea ? 'team-deathmatch' : 'free-for-all')}`);
+        announce(`Overtime · ${overtimeRule(hardpoint ? 'hardpoint' : stock ? 'stock-take' : teamArea ? 'team-deathmatch' : ladder ? 'weapon-ladder' : 'free-for-all')}`);
       } else if (ahead !== 'Draw' || elapsed >= duration + OVERTIME.seconds) {
         finished = true; winner = ahead;
         announce(`${winner === 'Draw' ? 'Draw' : `${winner} wins`} · ${overtime ? 'overtime' : 'time limit'}`);
@@ -5970,6 +6030,8 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         x, y: floorAt({ ...entry.actor, x, z }), z, expires: elapsed + MATCH_DROP_LIFETIME });
       if (armorDrops.length > MAX_MATCH_ARMOR_DROPS) armorDrops.shift();
     }
+    // A gun off the floor would be a way round the ladder.
+    if (ladder) return;
     const family = primaryWeaponFamily(entry.actor.weapon);
     const catalogId = entry.actor.bot ? entry.actor.variant ?? DEFAULT_VARIANTS[family]
       : entry.weapons[family]?.equipment?.variant ?? DEFAULT_VARIANTS[family];
@@ -6092,7 +6154,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     const drops = weaponDrops.filter(d => d.expires > elapsed);
     if (centralDrop && !finished) drops.push(centralDrop);
     const stage = levolution?.snapshot();
-    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(boss?.view ? { commander: { ...boss.view, ...(boss.view.at ? { at: { ...boss.view.at } } : {}) } } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(stock ? { stockTake: stock.snapshot() } : {}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant, ...(m.weapons[m.actor.weapon].equipment!.skin ? { skin: m.weapons[m.actor.weapon].equipment!.skin } : {}) } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
+    return { type: 'arena-snapshot', tick, elapsed, ...(overtime ? { overtime: true as const } : {}), ...(stage ? { levolution: stage } : {}), ...(liveProps?.states.size ? { props: liveProps.snapshot() } : {}), ...(rangeHost ? { range: rangeHost.snapshot(elapsed) } : {}), ...(streaks ? { streaks: streaks.snapshot() } : {}), ...(boss?.view ? { commander: { ...boss.view, ...(boss.view.at ? { at: { ...boss.view.at } } : {}) } } : {}), ...(score ? { score: score.snapshot(elapsed) } : {}), ...(!environment?.endless ? { armorDrops: armorDrops.filter(d => d.expires > elapsed).map(d => ({ ...d })), weaponDrops: drops.slice(-MAX_MATCH_DROPS).map(d => ({ ...d, ...(d.claim ? { claim: { ...d.claim } } : {}) })) } : {}), ...(environment?.freeForAll?{freeForAll:{area:environment.freeForAll.id,...(ladder?{ladder:true as const}:{})}}:{}), ...(environment?.teamDeathmatch?{teamDeathmatch:{area:teamArea!.id,scores:{...teamScores}}}:{}), ...(stock ? { stockTake: stock.snapshot() } : {}), ...(hardpoint?{hardpoint:hardpoint.snapshot(elapsed,[...members.values()].filter(m=>!m.reserve).map(m=>m.actor))}:{}), ...(merlion?{merlion:merlion.snapshot()}:{}), ...(proxies ? { proxies: proxies.snapshot() } : {}), ...(facilities || environment?.navalSites?.length || environment?.paratroopers ? { reinforcementClocks } : {}), ...(facilities ? { facilities: facilities.snapshot() } : {}), grenades: grenadeSystem.live.map(g => ({ ...g, position: { ...g.position }, velocity: { ...g.velocity }, landing: { ...g.landing } })), grenadeEvents: grenadeSystem.events.map(e => ({ ...e, point: { ...e.point } })), actors: [...members.values()].filter(m => !m.reserve).map(m => ({ ...m.actor, ...(!m.actor.bot && m.weapons[m.actor.weapon]?.equipment ? { variant: m.weapons[m.actor.weapon].equipment!.variant, ...(m.weapons[m.actor.weapon].equipment!.skin ? { skin: m.weapons[m.actor.weapon].equipment!.skin } : {}) } : {}), ...(m.actor.armorPickup ? { armorPickup: { ...m.actor.armorPickup } } : {}), ...(m.actor.weaponPickup ? { weaponPickup: structuredClone(m.actor.weaponPickup) } : {}), ...(m.actor.proxyTargets ? { proxyTargets: [...m.actor.proxyTargets] } : {}), ...(m.actor.conditions ? { conditions: structuredClone(m.actor.conditions) } : {}), ...shieldOf(m), ...reinforceOf(m) })), feed: feed.map(event => ({ ...event })), finished, winner, ...(vehicleOptions ? { vehicles: vehicles.map(v => ({ ...v, occupants: [...v.occupants], shotEnd: v.shotEnd ? { ...v.shotEnd } : null })) } : {}),
       ...(events.length ? { events: events.map(e => ({ ...e.descriptor, target: { ...e.descriptor.target }, ...(e.descriptor.origin ? { origin: { ...e.descriptor.origin } } : {}) })) } : {}),
       ...(transports.size ? { transports: [...transports.values()].map(({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ramp }) => ({ event, mode, x, y, z, yaw, health, maxHealth, state, visible, driver, driverAlive, passengers, ...(ramp !== undefined ? { ramp } : {}) })) } : {}),
       ...(raiders.size ? { raiders: [...raiders.values()].map(({ event, kind, x, y, z, yaw, health, maxHealth, state, aim, shots, ammo }) => ({ event, kind, x, y, z, yaw, health, maxHealth, state, aim: aim ? { ...aim } : null, shots, ...(ammo !== undefined ? { ammo } : {}) })) } : {}),
@@ -6125,11 +6187,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     vehicles = vehicleOptions ? VEHICLE_KINDS.filter(kind=>vehicleOptions.spawns[kind]).map(kind => createSharedVehicle(kind, vehicleOptions.spawns[kind]!)) : [];
     if (facilities) for (const v of vehicles) { if(isDragonBoat(v.kind)) continue; const site = facilities.sites.find(s => s.kind === (v.kind === 'car' ? 'garage' : 'helipad')); if (!site || !facilityOperational(site)) v.health = 0; else v.faction = site.owner!; }
     if(teamArea || environment?.freeForAll) for(const entry of members.values())entry.actor.alive=false;
-    for (const entry of members.values()) { entry.actor.kills = 0; delete entry.actor.controlSeconds; delete entry.actor.carrying; entry.actor.deaths = 0; entry.actor.shots = 0; delete entry.actor.merlionSupply; entry.grenadeSupplies = { ...entry.initialGrenades }; entry.lastGrenadeAt = entry.lastMissionAt = undefined; delete entry.actor.utilityReadyAt; spawn(entry); }
+    for (const entry of members.values()) { entry.actor.kills = 0; if (ladder) { entry.actor.ladder = { ...LADDER_START }; entry.ladderGuns = undefined; } delete entry.actor.controlSeconds; delete entry.actor.carrying; entry.actor.deaths = 0; entry.actor.shots = 0; delete entry.actor.merlionSupply; entry.grenadeSupplies = { ...entry.initialGrenades }; entry.lastGrenadeAt = entry.lastMissionAt = undefined; delete entry.actor.utilityReadyAt; spawn(entry); }
     for (const id of preparingPlayers) preparePlayer(id);
     announce('New arena match');
   }
-  let count = teamArea ? 0 : environment?.battlefield ? BATTLEFIELD_POPULATIONS[environment.battlefield.size].mercenaries : Number.isFinite(botCount) ? Math.floor(clamp(botCount, 0, 6)) : 0;
+  /** A ladder in a large arena is climbed by as many as the arena is for. */
+  const mostBots = ladder ? Math.max(6, sized.ffaBots) : 6;
+  let count = teamArea ? 0 : environment?.battlefield ? BATTLEFIELD_POPULATIONS[environment.battlefield.size].mercenaries : Number.isFinite(botCount) ? Math.floor(clamp(botCount, 0, mostBots)) : 0;
   const fixedPopulation = environment?.reinforcements && Number.isFinite(environment.population) ? Math.floor(clamp(environment.population!, count, regularLimit)) : count;
   let enlisted = 0, friendly = 0;
   // The first human, the host, joins the first team, whose bots are signed up first: that side is the friendly one.
@@ -6164,7 +6228,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     // Black Kite's side is signed up second.
     const operator = team === 'bravo' ? kiteCast.get(i - sized.teamSize) : undefined;
     const slot = recruit && factionHeat && (composition === 'mixed' || faction === PLAYER_FACTION) ? heatedRole(faction)
-      : teamArea && team ? teamBotRole(team) : issuedWeapon(faction) ? 'assault' : composition === 'mixed' ? ['assault', 'heavy', 'sniper', 'tank'][i % 4] : composition;
+      : teamArea && team ? teamBotRole(team) : ladder || issuedWeapon(faction) ? 'assault' : composition === 'mixed' ? ['assault', 'heavy', 'sniper', 'tank'][i % 4] : composition;
     const role = getArenaRole(operator?.role ?? slot) ?? getArenaRole('assault')!;
     const armed = operator ? armamentFamilies(operator) : issuedWeapon(faction) ? [forcesFamily(role)] : armamentFamilies(role), weapons = FPS_WEAPONS.map((w, index) => armed.includes(index) ? role.weapon : w);
     // Each spawn puts their rank's title before this. The match's star or dud, if it has one, goes by its own name.
@@ -6183,7 +6247,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     return entry;
   }
   function configureBots(nextCount: number, nextComposition: string) {
-    if (teamArea || environment?.endless || elapsed > 0 || !Number.isInteger(nextCount) || nextCount < 0 || nextCount > 6 || !['mixed', 'assault', 'tank', 'heavy', 'sniper'].includes(nextComposition)) return false;
+    if (teamArea || environment?.endless || elapsed > 0 || !Number.isInteger(nextCount) || nextCount < 0 || nextCount > mostBots || !['mixed', 'assault', 'tank', 'heavy', 'sniper'].includes(nextComposition)) return false;
     for (const [id, entry] of members) if (entry.actor.bot) { streaks?.removePlayer(id); score?.removePlayer(id); releaseSeat(id); members.delete(id); }
     count = nextCount; composition = nextComposition; enlisted = 0;
     for (let i = 0; i < count; i++) enlist();

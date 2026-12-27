@@ -6,6 +6,7 @@
  * need of it.
  */
 import type { ArenaActor } from '../game/arena-rules';
+import { ladderClimbed } from '../game/weapon-ladder';
 import type { FpsEngine, FpsHud } from '../game/fps-engine';
 import type { ConsoleGame } from './console-commands';
 import { FsError, globMatcher, resolveFile, resolveNode, writeFile, type FsDir, type FsNode } from './console-fs';
@@ -235,7 +236,7 @@ export function createConsoleTools({ root, absolute, at, shell, completePath, li
       name: 'top', summary: 'The match by kills: the scoreboard, as a process table.', group: 'System',
       run(_, context) {
         const current = live(), list = actors(); if (!current || !list) { nobody('top', context); return; }
-        const ranked = list.map((actor, index) => [index + 1, actor] as [number, ArenaActor]).sort(([, a], [, b]) => b.kills - a.kills || a.deaths - b.deaths);
+        const ranked = list.map((actor, index) => [index + 1, actor] as [number, ArenaActor]).sort(([, a], [, b]) => ladderClimbed(b.ladder) - ladderClimbed(a.ladder) || b.kills - a.kills || a.deaths - b.deaths);
         context.print(`up ${clock(current.hud.elapsed)} · ${list.length} in the match${list.some(concealed) ? '' : `, ${list.filter(actor => actor.alive).length} standing`}\n${table(ranked.slice(0, 12), current.hud.arenaSelf?.id)}`);
       },
     },
