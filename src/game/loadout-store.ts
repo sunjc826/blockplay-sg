@@ -2,7 +2,8 @@ import { ARMORY_CATALOG, isEnemyIssue, isShopFamily, itemById, type ShopItem } f
 import { equip, isSupplyCarried, purchase, resolveLoadout, selectCarryWeapon, type ArmoryProfile } from './armory-state';
 import { EXTRA_SLOT_ID, SIDEARM_FAMILY, isMainWeapon, restoreCarrySlots } from './armory-slots';
 import { hasItemAccess, type WeaponTerm } from './weapon-rentals';
-import type { MotorVehicleKind } from './vehicle-rules';
+import { FPS_WEAPONS } from './fps-rules';
+import { vehicleName, type MotorVehicleKind } from './vehicle-rules';
 
 export type LoadoutSlot = 'main' | 'extra' | 'sidearm' | 'rig' | 'plate' | 'mobilityAid' | 'vision' | 'supplies' | 'skin' | 'grenadeSkin' | 'vehicleSkin';
 export type LoadoutTarget = { slot: LoadoutSlot; family: number; vehicle: MotorVehicleKind };
@@ -12,6 +13,11 @@ export const LOADOUT_SLOTS: readonly { id: LoadoutSlot; label: string }[] = [
   { id: 'supplies', label: 'Supplies' }, { id: 'skin', label: 'Weapon skins' }, { id: 'grenadeSkin', label: 'Grenade skins' }, { id: 'vehicleSkin', label: 'Vehicle skins' },
 ];
 export const slotLabel = (slot: LoadoutSlot) => LOADOUT_SLOTS.find(s => s.id === slot)!.label;
+/** What wears a finish. Each gun and each vehicle keeps its own, so its skin is always named after it. */
+export const skinWearer = (target: LoadoutTarget) => target.slot === 'skin' ? FPS_WEAPONS[target.family].name : target.slot === 'vehicleSkin' ? vehicleName(target.vehicle) : null;
+export const targetLabel = (target: LoadoutTarget) => { const wearer = skinWearer(target); return wearer ? `${wearer} skin` : slotLabel(target.slot); };
+/** Reads after "equipped": "on SAR 21", "in main weapon". */
+export const targetPlace = (target: LoadoutTarget) => { const wearer = skinWearer(target); return wearer ? `on ${wearer}` : `in ${slotLabel(target.slot).toLowerCase()}`; };
 export const weaponSlot = (slot: LoadoutSlot) => slot === 'main' || slot === 'extra' || slot === 'sidearm';
 export function itemFitsSlot(item: ShopItem, target: LoadoutTarget) {
   if (isEnemyIssue(item)) return false;
@@ -48,7 +54,7 @@ export function equipLoadoutItem(profile: ArmoryProfile, id: string, target: Loa
     next = { ...profile, guns };
     if (target.slot === 'main' || target.slot === 'extra') next = selectCarryWeapon(next, target.slot, family);
   } else next = equip(profile, id, target.family, target.vehicle);
-  return { profile: next, message: `${item.name} equipped in ${slotLabel(target.slot).toLowerCase()}.` };
+  return { profile: next, message: `${item.name} equipped ${targetPlace(target)}.` };
 }
 /** A purchase and its requested destination either both succeed, or spend nothing. */
 export function purchaseLoadoutItem(profile: ArmoryProfile, id: string, term: WeaponTerm | undefined, target?: LoadoutTarget, quantity = 1) {
@@ -66,7 +72,7 @@ export function purchaseLoadoutItem(profile: ArmoryProfile, id: string, term: We
     const equipped = equipLoadoutItem(next, id, target);
     if (equipped.profile === next) return { profile, message: equipped.message };
     next = equipped.profile;
-    message = `${item.name} rented and equipped in ${slotLabel(target.slot).toLowerCase()}.`;
+    message = `${item.name} rented and equipped ${targetPlace(target)}.`;
   } else if (id === EXTRA_SLOT_ID) message = `${message} Choose a different weapon for the extra main slot.`;
   else message = `${item.name} rental ${hasItemAccess(profile, id) ? 'extended' : 'added to your locker'}. Your equipped loadout is unchanged.`;
   return { profile: next, message };

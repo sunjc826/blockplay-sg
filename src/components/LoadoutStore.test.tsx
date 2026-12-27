@@ -108,3 +108,21 @@ it('narrows Store browsing to owned gear with the Owned filter, in the shared ca
   expect(all).toContain('class="ui-item-card equipment-card'); expect(all).toContain('Level 3 required');
   expect(all).toContain('/ play hour'); expect(all).not.toContain('gameplay hour');
 });
+it('hangs each carried gun’s skin under that gun, with no skin row for guns in general', () => {
+  Object.assign(screen, { view: 'browse', slot: 'skin', family: 2, item: '' });
+  const guns = store.profile.guns.map((gun, i) => i === 0 ? { ...gun, skin: 'skin-jungle' } : gun);
+  const html = renderToStaticMarkup(<LoadoutStore store={{ ...store, profile: { ...store.profile, guns, rentals: { 'skin-jungle': 3_600_000 } } }} nav={<span>Store</span>} onPlay={vi.fn()} />);
+  const row = (id: string) => html.match(new RegExp(`<button[^>]*data-skin-for="${id}"[^>]*>.*?</button>`))?.[0] ?? '';
+  expect(row('main')).toContain('SAR 21 skin'); expect(row('main')).toContain('Jungle'); expect(row('main')).not.toContain('aria-current');
+  expect(row('sidearm')).toContain('P30 skin'); expect(row('sidearm')).not.toContain('Jungle'); expect(row('sidearm')).toContain('aria-current="true"');
+  expect(row('car')).toContain('Utility 01 skin'); expect(row('helicopter')).toContain('Falcon 01 skin');
+  expect(html).toContain('Choose a skin for P30'); expect(html).not.toContain('Weapon skins');
+});
+it('names the gun a skin goes on, and lets it be changed before equipping', () => {
+  Object.assign(screen, { slot: 'skin', family: 2, item: 'skin-jungle' });
+  const html = renderToStaticMarkup(<LoadoutStore store={{ ...store, profile: { ...store.profile, rentals: { 'skin-jungle': 3_600_000 } } }} mode="inventory" nav={<span>Store</span>} onPlay={vi.fn()} />);
+  expect(html).toContain('data-skin-wearer'); expect(html).toContain('Equip on P30'); expect(html).toContain('on P30. Your other guns keep their own.');
+});
+it('shows a weapon’s skin on its own page', () => {
+  expect(render()).toMatch(/data-weapon-skin[^>]*>.*?SAR 21 skin: /);
+});

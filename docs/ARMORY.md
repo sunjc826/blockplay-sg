@@ -88,6 +88,14 @@ viewing Inventory, including across reloads and offline time. Use **Discard rent
 on an active rental in Inventory or the Store to remove its remaining time without a refund. Confirming returns an
 equipped rented item to its issued counterpart; issued equipment remains available.
 
+### Skins belong to a gun
+
+Each gun wears its own skin (`profile.guns[family].skin`), shared by every version of that gun. In the Store and Inventory
+the skin's row sits under the gun it is on, and a skin's page says which gun it is going on and lets you pick another. There is no
+row for weapon skins in general. The car and the helicopter each have a row in the same way (`profile.vehicleSkins`). One rental
+covers the skin on as many guns, or on both vehicles, as you like. Grenade skins are one set for the frag, smoke and stun together,
+so they keep a single row.
+
 ## Choosing the next respawn loadout
 
 Open **Choose next respawn loadout** from the Open World pause menu or the

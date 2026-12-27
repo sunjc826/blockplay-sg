@@ -23408,3 +23408,10 @@ a crown shows through the gaps there as it does to the eye.
 - When measuring with a faked mouse, click "Enter range" and do not tap it. After a tap the first click pauses the game ("Mouse
   detected"), and everything after that is measured on the pause screen.
 - Trees with fewer triangles far off (LODs) were tried first and gained nothing that could be measured, so they were not kept.
+
+## 2026-12-28: Skins shown on the gun that wears them
+
+- The owner pointed out that the Store and Inventory had one "Weapon skins" row, as if a skin were a global setting. Saves were
+  already per gun; only the screens hid it. Each carried gun's skin now sits under that gun, the car and helicopter each have a
+  row, and a skin's page names the gun and lets you pick another. `docs/ARMORY.md`, "Skins belong to a gun".
+- Unchanged: a skin is shared by every version of a gun, and one rental covers it on all your guns.

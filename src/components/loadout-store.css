@@ -155,6 +155,8 @@
 .loadout-slot-group + .loadout-slot-group { border-top:1px solid var(--ls-line); }
 .loadout-store .loadout-slots .ui-button { display:grid; grid-template-columns:19px minmax(0,1fr) 15px; gap:10px; width:100%; min-height:64px; padding:12px; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .loadout-store .loadout-slots .ui-button + .ui-button { border-top:1px solid #52634c40; }
+/* A gun's skin hangs under its gun: no divider between them, set in under the name. */
+.loadout-store .loadout-slots .ui-button.is-attached { min-height:52px; padding:6px 12px 12px 41px; grid-template-columns:16px minmax(0,1fr) 15px; border-top:0; }
 .loadout-store .loadout-slots .ui-button:hover { background:var(--ui-hover); }
 .loadout-store .loadout-slots .ui-button.selected { background:var(--ui-selected); box-shadow:inset 3px 0 var(--ui-action); }
 .loadout-store .loadout-slots .ui-button:focus-visible { outline:2px solid var(--ui-focus); outline-offset:-3px; }

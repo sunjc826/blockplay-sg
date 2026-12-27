@@ -94,6 +94,17 @@ describe('loadout-first transactions', () => {
     profile = equipLoadoutItem(profile, profile.guns[1].variant, target('extra', 1)).profile;
     expect(deploymentRentals(profile).map(i => i.id)).toContain(EXTRA_SLOT_ID);
   });
+  it('puts a skin on one gun, or one vehicle, and says which', () => {
+    const before = funded(), sar = purchaseLoadoutItem(before, 'skin-jungle', '1h', target('skin', 0));
+    expect(sar.message).toContain('equipped on SAR 21.');
+    expect(sar.profile.guns.map(gun => gun.skin)).toEqual(before.guns.map((_, i) => i === 0 ? 'skin-jungle' : 'skin-issued'));
+    const pistol = equipLoadoutItem(sar.profile, 'skin-jungle', target('skin', 2));
+    expect(pistol.message).toContain('equipped on P30.');
+    expect(pistol.profile.guns[0].skin).toBe('skin-jungle'); expect(pistol.profile.guns[2].skin).toBe('skin-jungle');
+    const wrap = purchaseLoadoutItem(before, 'paint-jungle', '1h', { slot: 'vehicleSkin', family: 0, vehicle: 'helicopter' });
+    expect(wrap.message).toContain('equipped on Falcon 01.');
+    expect(wrap.profile.vehicleSkins).toEqual({ car: 'paint-issued', helicopter: 'paint-jungle' });
+  });
   it('keeps issued replacements ready after the existing expiry rules run', () => {
     const rented = purchaseLoadoutItem(funded(), 'sar-ranger', '1h', target('main')).profile;
     const expired = expireRentals(spendRentalTime(rented, 3_600_000));
