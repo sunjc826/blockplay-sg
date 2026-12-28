@@ -114,6 +114,22 @@ export function readProgram(program: object) {
   getUniforms.call(program); getAttributes.call(program);
 }
 
+/**
+ * The programs things were drawn with while `draw` ran, those of the sun's depth pass apart: its map is another kind of
+ * target. Taken as each thing is drawn, because a depth material goes from one program to the next within a pass.
+ */
+export function programsDrawn(renderer: THREE.WebGLRenderer, draw: () => void) {
+  const seen = new Set<object>(), shadows = new Set<object>(), direct = renderer.renderBufferDirect;
+  renderer.renderBufferDirect = function (...drawn) {
+    direct.apply(renderer, drawn);
+    const program = (renderer.properties.get(drawn[3]) as { currentProgram?: object }).currentProgram;
+    // Three gives no scene for a caster.
+    if (program) (drawn[1] as THREE.Scene | null ? seen : shadows).add(program);
+  };
+  try { draw(); } finally { renderer.renderBufferDirect = direct; }
+  return { seen, shadows };
+}
+
 /** Vertices first drawn together at most, for things whose material has been drawn before: what is left is their upload. */
 const WARM_VERTICES = 40_000, WARM_OBJECTS = 40;
 /** The layer first draws are made on, so that nothing else of the scene is drawn with them. */

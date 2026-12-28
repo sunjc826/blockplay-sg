@@ -23463,8 +23463,17 @@ a crown shows through the gaps there as it does to the eye.
 - Now it always waits (`expedition-standby.ts`), and the loading screen gets soldiers ready where the next district is built ahead
   (`buildsAhead`). On this Mac VM, one run each: worst frame on the way down in HarbourFront 695 to 93 ms, Sentosa 360 to 32 ms, Bishan
   72 to 85 ms. Loading takes about three seconds longer.
-- The next district takes longer to be ready: HarbourFront 24 to 45 s after it is begun. Nearly all of that is waiting for the driver, not
-  work. The 69 shadow compiles each wait whether or not a shader was made (5.7 s), and `drawAhead` waits 286 times (31 s) though
-  a whole build links only 13 new shaders in play: `drawnPrograms` is not told what the loading screen drew. Next thing to try.
 - Not confirmed on the owner's PC. Left: two stalls of about 0.25 s, each from one very large shader of the next district.
 - `copyTextureToTexture` asks the driver five questions a copy. Answering them on the page only moved the wait, so it was not kept.
+
+## 2026-12-29: The next district ready sooner
+
+- The fix above made the next district slow to be ready: nearly all of it was waiting for the driver after steps that gave it nothing
+  new. Each shadow compile waited whatever it made, and first draws did not know what the loading screen had drawn, which also drew into
+  another kind of target than play does. `drawFirst` now records the shaders each draw used, by kind of target, and only new ones are
+  waited for: about 33 waits in HarbourFront for 286. Ready after 20 s for 46 there, Sentosa 19 for 35, Bishan 16 for 27.
+- Nothing is built during the way down. Worst frame there in HarbourFront 34, 43, 50 and once 148 ms, for 94 to 98 before.
+- A wall marked as one kind of room (`userData.nightRooms`) shares the district's wall shader: two of HarbourFront's four stalls of 0.25 s
+  went. The rest are other districts' own shops in `world-night-lights.ts`, set up once for the world and once for the scope. As the
+  building goes faster they come sooner after landing: Sentosa still has six, and Marina Bay's first seconds are a little rougher.
+- Three runs were lost to this VM's graphics driver, two of them on the build from before. Not confirmed on the owner's PC.

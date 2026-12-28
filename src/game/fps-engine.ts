@@ -15,7 +15,7 @@ import { mobilityBenefits, stanceTimeReduction, WHITE_HORSE } from './mobility-a
 import { buildWhiteHorse } from './mobility-models';
 import type { wallPeekCommentary } from './streamer-wall-peek';
 import { sectorTravelPoint, sectorApproach, placeTravelPoint } from './pilot-sector';
-import { asShadowScene, compileSettled, newlyDressed, readProgram, shadowCompileSet, shadowKind, warmBatches, withOnlyDrawn, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
+import { asShadowScene, compileSettled, newlyDressed, programsDrawn, readProgram, shadowCompileSet, warmBatches, withOnlyDrawn, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
 import { createAmmoPlacementQueue, type AmmoPlacement, type AmmoPlacementSource } from './ammo-placement';
 import { createPickupViewmodel } from './fps-pickup-viewmodel';
 import { createAmmoPlacementViewmodel } from './fps-ammo-placement';
@@ -498,10 +498,18 @@ const kitOf = ({ rentals: _rentals, credits: _credits, tokens: _tokens, xp: _xp,
 /** The same of equipment already resolved, as training holds it. */
 const NOT_WORN = new Set(['supplies', 'stowedSupplies', 'quickItem', 'quickCount', 'utilityChoices', 'equipmentRentals', 'rentalRemainingMs']);
 const wornOf = (equipment: ResolvedLoadout) => JSON.stringify(equipment, (key, value) => NOT_WORN.has(key) ? undefined : value);
-/** Shader programs that have been drawn with, by any engine: their pipelines are made. */
-const drawnPrograms = new WeakSet<object>();
-/** The same for the scope's picture. */
-const scopePrograms = new WeakSet<object>();
+/**
+ * Shader programs that have been drawn with, by any engine, on each kind of target: the world's picture, the canvas, the
+ * scope's picture and the sun's depth map. Their pipelines are made there; for another kind the driver makes them again.
+ */
+const drawnPrograms = { world: new WeakSet<object>(), canvas: new WeakSet<object>(), scope: new WeakSet<object>(), shadow: new WeakSet<object>() };
+/** Draws, and remembers with what. Returns whether any of it was new to that kind of target. */
+function drawFirst(renderer: THREE.WebGLRenderer, kind: 'world' | 'canvas' | 'scope', draw: () => void) {
+  const { seen, shadows } = programsDrawn(renderer, draw); let fresh = false;
+  for (const [programs, drawn] of [[seen, drawnPrograms[kind]], [shadows, drawnPrograms.shadow]] as const)
+    for (const program of programs) if (!drawn.has(program)) { drawn.add(program); fresh = true; }
+  return fresh;
+}
 /** Programs three has already asked the driver about (`readProgram`). */
 const readPrograms = new WeakSet<object>();
 /** What a waiting engine is given when the player reaches it: where they stand and all they carry, in the open world as
@@ -6037,7 +6045,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     sunShadows.scan();
     const targetVisibility = targets.map(t => t.root.visible); targets.forEach(t => t.root.visible = true);
     const shadows = sunShadows.enabled ? shadowCompileSet(world.scene) : null;
-    const previous = renderer.getRenderTarget(), offscreen = new THREE.WebGLRenderTarget(1, 1), compiling: Promise<unknown>[] = [];
+    // Of the kind the world is drawn into in play, or its pipelines would be made again there.
+    const previous = renderer.getRenderTarget(), offscreen = occlusion.supported ? occlusion.sampleTarget() : new THREE.WebGLRenderTarget(1, 1), compiling: Promise<unknown>[] = [];
     for (const target of [null, offscreen]) {
       renderer.setRenderTarget(target);
       compiling.push(compileSettled(renderer, world.scene, camera), compileSettled(renderer, viewScene, viewCamera));
@@ -6064,11 +6073,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         withWarmRenderObjects(dormant, () => withShadowCastersUnculled(world.scene, () => {
           // The first render draws the sun's depth pass with every caster in it.
           if (sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
-          for (const target of [offscreen, null]) {
+          for (const target of [offscreen, null]) drawFirst(renderer, target ? 'world' : 'canvas', () => {
             renderer.setRenderTarget(target); renderer.clear();
             renderer.render(world.scene, camera);
             renderer.clearDepth(); renderer.render(viewScene, viewCamera);
-          }
+          });
         }));
         // Stand-in materials are disposed below; retain their programs before
         // removing the last owner, for the real arena figures that arrive later.
@@ -6082,7 +6091,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (disposed) return;
     options.loadScreen?.report('shaders', (1 + COMPILE_SHARE) / 2);
     // A compiled shader still needs a pipeline per target format, built on first draw there.
-    scopeRenderer.warm(world.scene, camera); opticReflections.warm(world.scene, camera);
+    drawFirst(renderer, 'scope', () => scopeRenderer.warm(world.scene, camera)); opticReflections.warm(world.scene, camera);
     // Occlusion builds its passes and links them on first use, which would otherwise be the first frame of the descent.
     // The hands are hidden from the overview, and both draw them with a material of their own.
     withWarmRenderObjects([rig], () => { occlusion.warm(atmosphere.light.occlusion, sunBlocker); viewOcclusion.prepare(atmosphere.light.occlusion); });
@@ -6129,7 +6138,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const at = programs.indexOf(program); if (at >= 0) { programs[at] = programs[programs.length - 1]; programs.pop(); program.destroy(); }
     }
   }
-  type WarmPlace = readonly [scene: THREE.Scene, view: THREE.Camera, target: THREE.WebGLRenderTarget | null];
+  type WarmPlace = readonly [scene: THREE.Scene, view: THREE.Camera, target: THREE.WebGLRenderTarget | null, kind: 'world' | 'canvas' | 'scope'];
   /** Draws in this district's light, which must be its own while its programs are made, and the played one's again for its own frame. */
   function litApart() {
     const exposure = renderer.toneMappingExposure, shadows = renderer.shadowMap.enabled;
@@ -6167,23 +6176,17 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       yield 'read';
     }
   }
-  /** With `only`, the programs already drawn for these places' kind of target, it draws what needs one not among them. */
-  function* drawAhead(places: readonly WarmPlace[], lit: (draw: () => void) => void, only?: WeakSet<object>): Steps {
-    const drawn = only ?? drawnPrograms, drawnShadows = new Set<string>();
+  /** With `again`, everything here has been drawn on another kind of target: only what needs a program not yet drawn on this one is. */
+  function* drawAhead(places: readonly WarmPlace[], lit: (draw: () => void) => void, again = false): Steps {
     const programsOf = (batch: readonly THREE.Object3D[]) => batch.flatMap(object => [(object as THREE.Mesh).material].flat()).map(material => (renderer.properties.get(material) as { currentProgram?: object }).currentProgram);
-    for (const [scene, view, target] of places) for (const batch of warmBatches(scene)) {
-      if (only && programsOf(batch).every(program => !program || only.has(program))) continue;
-      withWarmRenderObjects(batch, () => withOnlyDrawn(scene, view, batch, () => withShadowCastersUnculled(world.scene, () => lit(() => {
-        if (!only && scene === world.scene && sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
+    for (const [scene, view, target, kind] of places) for (const batch of warmBatches(scene)) {
+      if (again && programsOf(batch).every(program => !program || drawnPrograms[kind].has(program))) continue;
+      const fresh = drawFirst(renderer, kind, () => withWarmRenderObjects(batch, () => withOnlyDrawn(scene, view, batch, () => withShadowCastersUnculled(world.scene, () => lit(() => {
+        if (!again && scene === world.scene && sunShadows.enabled) renderer.shadowMap.needsUpdate = true;
         renderer.setRenderTarget(target); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, view);
-      }))));
+      })))));
       yield `draw ${batch.length} ${batch[0].name || batch[0].parent?.name || batch[0].type}`;
       // The driver makes a new program's pipeline on its own time. Asking it anything before that is done is waiting for it.
-      let fresh = false;
-      for (const program of programsOf(batch)) if (program && !drawn.has(program)) { drawn.add(program); fresh = true; }
-      if (!only && scene === world.scene) for (const object of batch) if (object.castShadow) for (const material of [(object as THREE.Mesh).material].flat()) {
-        const kind = shadowKind(object, material); if (!drawnShadows.has(kind)) { drawnShadows.add(kind); fresh = true; }
-      }
       if (fresh) yield* settled();
     }
   }
@@ -6208,7 +6211,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function* dress(next: ResolvedLoadout): Steps {
     equipment = next; specs = equipment.weapons;
     wearEquipment(); yield 'dress'; patchMaterials(); yield 'patch';
-    const lit = litApart(), hands = [[viewScene, viewCamera, null]] as const;
+    const lit = litApart(), hands = [[viewScene, viewCamera, null, 'canvas']] as const;
     yield* compileAhead(hands, lit, new Set()); keepShadersLinked(); yield* drawAhead(hands, lit); keepShadersLinked();
   }
   /** `warmShaders` for an engine still waiting: the same programs, uploads and pipelines, a few objects at a time. */
@@ -6233,11 +6236,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const offscreen = occlusion.supported ? occlusion.sampleTarget() : new THREE.WebGLRenderTarget(1, 1), asked = new Set<THREE.Material>();
     // The world goes into the occlusion's own picture where there is one, the gun and hands on the canvas over it. A
     // pipeline belongs to a kind of target, so one made for another kind would be made again on the first real frame.
-    const places = [[world.scene, camera, offscreen], [viewScene, viewCamera, null]] as const;
+    const places = [[world.scene, camera, offscreen, 'world'], [viewScene, viewCamera, null, 'canvas']] as const;
     if (atmosphere.light.occlusion) { lit(() => viewOcclusion.compile()); yield 'shading'; }
     const shadows = sunShadows.enabled ? shadowCompileSet(world.scene) : null; yield 'shadow kinds';
     try {
-      if (shadows) for (const caster of shadows.casters) { lit(() => { renderer.setRenderTarget(offscreen); renderer.compile(alone(caster), camera, asShadowScene(world.scene)); }); yield 'compile shadow'; yield* settled(); }
+      if (shadows) for (const caster of shadows.casters) { const made = renderer.info.programs?.length; lit(() => { renderer.setRenderTarget(offscreen); renderer.compile(alone(caster), camera, asShadowScene(world.scene)); }); yield 'compile shadow'; if (renderer.info.programs?.length !== made) yield* settled(); }
       yield* compileAhead(places, lit, asked); yield* rest();
     } finally { offscreen.dispose(); removeFigures?.(); removeDrops?.(); shadows?.dispose(); }
     function* rest(): Steps {
@@ -6245,7 +6248,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       yield* drawAhead(places, lit);
       // The scope's picture is of another kind, for which the driver makes every pipeline again. All at once that held
       // the screen for a second and a half.
-      yield* drawAhead([[world.scene, camera, scopeRenderer.target]], lit, scopePrograms);
+      yield* drawAhead([[world.scene, camera, scopeRenderer.target, 'scope']], lit, true);
       lit(() => opticReflections.warm(world.scene, camera)); yield 'optics';
       lit(() => { occlusion.render(atmosphere.light.occlusion); viewOcclusion.prepare(atmosphere.light.occlusion); }); yield 'occlusion';
       yield* settled();

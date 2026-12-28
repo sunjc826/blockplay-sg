@@ -257,3 +257,26 @@ function flushWithLitWalls(scene: THREE.Scene) {
   }
   return fights;
 }
+
+describe('a wall marked as one kind of room', () => {
+  const programs = (rooms: object) => {
+    const scene = new THREE.Scene(), plain = new THREE.MeshStandardMaterial(), marked = new THREE.MeshStandardMaterial(); marked.userData.nightRooms = 'hotel';
+    const walls = [plain, marked].map((material, i) => { const wall = new THREE.Mesh(new THREE.BoxGeometry(20, 30, 20), material); wall.position.set(i * 60, 15, 0); scene.add(wall); return wall; });
+    scene.updateMatrixWorld(true);
+    const lights = createNightLights(scene, { roads: [], roadWidth: 14, bounds: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 }, obstacles: [], interiors: { offices: .2, cbd: false, rooms } });
+    const made = walls.map(wall => {
+      const material = wall.material as THREE.MeshStandardMaterial, shader = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+      material.onBeforeCompile(shader as never, null as never);
+      return { key: material.customProgramCacheKey(), text: shader.vertexShader + shader.fragmentShader, marked: shader.uniforms.nightMarkedRoom?.value };
+    });
+    lights.dispose(); return made;
+  };
+  it('shares the program of the walls around it where the district has such rooms, and is told its kind by number', () => {
+    const [plain, marked] = programs({ hotel: .1 });
+    expect(marked.key).toBe(plain.key); expect(marked.text).toBe(plain.text); expect([plain.marked, marked.marked]).toEqual([0, 4]);
+  });
+  it('has a program with its rooms in it where the district has none', () => {
+    const [plain, marked] = programs({});
+    expect(marked.key).not.toBe(plain.key); expect(marked.text.length).toBeGreaterThan(plain.text.length); expect(marked.marked).toBe(4);
+  });
+});

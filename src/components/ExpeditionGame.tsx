@@ -143,7 +143,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
         }
         const { x, z, phase } = hudNow.current;
         // The way down from the start screen is watched as closely as play: only a still screen is worked behind without a care.
-        standby.current?.frame(entry.zone, { x, z }, phase === 'playing' || phase === 'deploying', phase !== 'loading');
+        standby.current?.frame(entry.zone, { x, z }, phase === 'playing' || phase === 'deploying', phase !== 'loading', phase === 'deploying');
       },
     });
     const crossed = scene.checkpoint?.continuation && scene.spawn ? standby.current?.take(scene.zone) : null;

@@ -819,9 +819,13 @@ export function createNightLights(scene: THREE.Scene, options: { roads: readonly
     if (patched.has(material)) return;
     const compile = material.onBeforeCompile, key = material.customProgramCacheKey;
     patched.set(material, { compile, key });
+    // A marked wall is told its kind of room by number, so it shares the program of the district's other walls: these are
+    // the largest there are, and a second one alike but for a line held the screen for a quarter of a second.
+    const markedKind = rooms ? roomKinds[rooms - 4] as RoomKind : null;
+    const wallKinds = markedKind && !roomKindsUsed.includes(markedKind) ? (Object.keys(SPECIAL_LAYOUTS) as RoomKind[]).filter(kind => kind === markedKind || roomKindsUsed.includes(kind)) : roomKindsUsed;
     material.onBeforeCompile = function (shader, renderer) {
       compile.call(this, shader, renderer);
-      Object.assign(shader.uniforms, uniforms, moving.uniforms);
+      Object.assign(shader.uniforms, uniforms, moving.uniforms, windows && !shops && !panes ? { nightMarkedRoom: { value: rooms } } : undefined);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vNightWorld, vNightNormal;${windows ? '\nattribute vec2 nightSpan, nightEdge;\nattribute vec3 nightTangent;\nvarying vec2 vNightSpan, vNightEdge;\nvarying float vNightSeed;' : ''}${panes && rooms ? '\nflat varying float vNightPane;' : ''}`)
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -849,7 +853,7 @@ vNightSeed = fract(sin(dot(nightCenter, vec3(12.9898, 78.233, 37.719))) * 43758.
           varying vec2 vNightSpan, vNightEdge;
           varying float vNightSeed;${panes && rooms ? '\n          flat varying float vNightPane;' : ''}
           uniform float nightClock, nightMotion, nightShops;
-          uniform vec2 nightOffice; uniform vec3 nightRooms; uniform vec3 nightSky, nightZenith, nightGround, nightSun, nightSunColor;
+          ${windows && !shops && !panes ? 'uniform float nightMarkedRoom; ' : ''}uniform vec2 nightOffice; uniform vec3 nightRooms; uniform vec3 nightSky, nightZenith, nightGround, nightSun, nightSunColor;
           // What glass reflects, for a direction: a cube map worked out rather than stored. The sky as it is
           // drawn now, paler at the horizon; a skyline of blocks round the horizon; the ground below; and a glint where the direction meets the sun.
           float nightSkyHash(vec2 v) { return fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -2150,7 +2154,7 @@ ${SHOP_SIGN_GLSL}
             // A share of a district's buildings are offices from the first floor up; the rest are homes.
             paneOffice = step(fract(vNightSeed * 61.7), nightOffice.x);
             // Before that, a share are hotels, factories or schools; a marked wall is all one of them.
-            float paneKind = fract(vNightSeed * 43.3), paneUse = ${rooms ? rooms.toFixed(1) : `paneKind < nightRooms.x ? 4.0 : paneKind < nightRooms.x + nightRooms.y ? 5.0 : paneKind < nightRooms.x + nightRooms.y + nightRooms.z ? 6.0 : mix(1.0, 3.0 - nightOffice.y, paneOffice)`};
+            float paneKind = fract(vNightSeed * 43.3), paneUse = nightMarkedRoom > .5 ? nightMarkedRoom : paneKind < nightRooms.x ? 4.0 : paneKind < nightRooms.x + nightRooms.y ? 5.0 : paneKind < nightRooms.x + nightRooms.y + nightRooms.z ? 6.0 : mix(1.0, 3.0 - nightOffice.y, paneOffice);
             paneOffice = step(1.5, paneUse) * (1.0 - step(3.5, paneUse) * step(paneUse, 4.5));
             // Up close a pane shows the room behind it; far off it settles to plain glass or a plain glow.
             vec2 roomSize = vec2(vNightEdge.y / count.x, height / count.y);
@@ -2220,12 +2224,12 @@ ${SHOP_SIGN_GLSL}
       // Keep only the shops this program can draw: a shop wall's own list, or the district's shopfronts.
       if (windows) {
         const drawn = shops ?? (panes ? [] : frontUsed);
-        // A marked wall is all one kind of room; a wall of shop units has no upper rooms at all.
-        const kinds = shops ? [] : rooms ? [roomKinds[rooms - 4] as RoomKind] : roomKindsUsed;
+        // A marked pane is all one kind of room; a wall of shop units has no upper rooms at all.
+        const kinds = shops ? [] : panes ? markedKind ? [markedKind] : roomKindsUsed : wallKinds;
         shader.fragmentShader = pruneRoomBranches(pruneShopBranches(shader.fragmentShader, drawn), kinds, drawn.length > 0);
       }
     };
-    material.customProgramCacheKey = function () { return `${key.call(this)}|night${windows ? shops ? `-shops-v7-${shops.join('.')}` : panes ? `-panes-v9${rooms ? `-${rooms}` : ''}` : `-windows-v23-${frontUsed.join('.')}-${rooms || roomKindsUsed.join('.')}` : ''}`; };
+    material.customProgramCacheKey = function () { return `${key.call(this)}|night${windows ? shops ? `-shops-v7-${shops.join('.')}` : panes ? `-panes-v9${rooms ? `-${rooms}` : ''}` : `-windows-v24-${frontUsed.join('.')}-${wallKinds.join('.')}` : ''}`; };
     material.needsUpdate = true;
   }
   const box = new THREE.Box3(), geometryBox = new THREE.Box3(), instance = new THREE.Matrix4();

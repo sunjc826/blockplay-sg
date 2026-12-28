@@ -35,6 +35,12 @@ describe('a player at the border before the district beyond it is ready', () => 
     standby.frame(gateway.from, gateway.position, false, false); expect(begun()).toBe(0);
     standby.frame(gateway.from, gateway.position, false, true); expect(begun()).toBe(1); standby.dispose();
   });
+  it('is left alone while the view comes down to the player, and taken up again on landing', () => {
+    const standby = standbyWith(); let steps = 0; const spent = () => { const now = performance.now(); return () => performance.now() - now; };
+    let took = spent(); for (let i = 0; i < 20; i++) standby.frame(gateway.from, gateway.position, true, true, true); expect(took()).toBeLessThan(1);
+    // Two frames are the player's own after a step that ran over, so it is given several.
+    took = spent(); while (!standby.longest().length && steps++ < 400) standby.frame(gateway.from, gateway.position, true, true); expect(took()).toBeGreaterThan(1); standby.dispose();
+  });
 });
 describe('the district waiting beyond a border', () => {
   it('is the one across the nearest border that can be walked through', () => {

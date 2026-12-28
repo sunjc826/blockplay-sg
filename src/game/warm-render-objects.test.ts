@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { asShadowScene, compileSettled, shadowCompileSet, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
+import { asShadowScene, compileSettled, programsDrawn, shadowCompileSet, withShadowCastersUnculled, withWarmRenderObjects } from './warm-render-objects';
 
 it.each([false, true])('submits dormant renderables and restores state, including on error: %s', fail => {
   const root = new THREE.Group(); root.visible = false;
@@ -93,5 +93,18 @@ describe('the shadow pass, compiled ahead', () => {
     const scene = new THREE.Scene(), fog = new THREE.Fog('white'); scene.fog = fog; scene.environment = new THREE.Texture();
     const shown = asShadowScene(scene);
     expect(shown.isScene).toBe(true); expect(shown.fog).toBeNull(); expect(shown.environment).toBeNull(); expect(shown.children).toBe(scene.children); expect(scene.fog).toBe(fog);
+  });
+});
+
+describe('the programs a draw used', () => {
+  it('are told as each thing is drawn, the sun\u2019s depth pass apart, and the renderer is left as it was', () => {
+    const wall = new THREE.MeshStandardMaterial(), depth = new THREE.MeshDepthMaterial(), current = new Map<THREE.Material, object>(), programs = { wall: {}, plain: {}, leaf: {} };
+    const direct = vi.fn(), renderer = { renderBufferDirect: direct, properties: { get: (material: THREE.Material) => ({ currentProgram: current.get(material) }) } } as unknown as THREE.WebGLRenderer;
+    const draw = (scene: THREE.Scene | null, material: THREE.Material, program: object) => { direct.mockImplementationOnce(() => { current.set(material, program); }); renderer.renderBufferDirect(null as never, scene as never, null as never, material, null as never, null as never); };
+    // One depth material goes through two programs within the pass.
+    const { seen, shadows } = programsDrawn(renderer, () => { draw(null, depth, programs.plain); draw(null, depth, programs.leaf); draw(new THREE.Scene(), wall, programs.wall); });
+    expect([...seen]).toEqual([programs.wall]); expect([...shadows]).toEqual([programs.plain, programs.leaf]);
+    expect(renderer.renderBufferDirect).toBe(direct);
+    expect(() => programsDrawn(renderer, () => { throw new Error('lost'); })).toThrow('lost'); expect(renderer.renderBufferDirect).toBe(direct);
   });
 });

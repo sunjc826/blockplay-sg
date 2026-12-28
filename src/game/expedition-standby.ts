@@ -89,8 +89,11 @@ export function createExpeditionStandby<Kit>(host: StandbyHost<Kit>) {
       .catch(error => { console.warn('The next district could not be built ahead.', error); waiting.failed = true; });
   }
   return {
-    /** Once a frame, before it is drawn. `loaded`: the district being played in is up, whether or not it has been set off into. */
-    frame(zone: WorldZoneId, at: ZonePosition, playing: boolean, loaded = playing) {
+    /**
+     * Once a frame, before it is drawn. `loaded`: the district being played in is up, whether or not it has been set off into.
+     * `arriving`: the view is coming down to the player. Everything on the screen moves then, so nothing is built until it lands.
+     */
+    frame(zone: WorldZoneId, at: ZonePosition, playing: boolean, loaded = playing, arriving = false) {
       const now = performance.now(), interval = pace(now), near = nearestBorder(zone, at), waited = current && current.gateway.from === zone ? away(current.gateway, at) : Infinity;
       if (current && (!near || waited > STANDBY_UNTIL || current.gateway !== near.gateway && near.metres < waited - NEARER)) drop();
       if (retired.length) { const start = performance.now(); while (retired.length && performance.now() - start < 4) if (retired[0].next().done) retired.shift(); return; }
@@ -105,7 +108,7 @@ export function createExpeditionStandby<Kit>(host: StandbyHost<Kit>) {
         // Left undone, it is put on at the border.
         waiting.runner.run(host.dress(waiting.engine, kit)).catch(error => console.warn('A waiting district could not take on new equipment.', error));
       }
-      if (!current) return;
+      if (!current || arriving) return;
       const budget = standbyBudget(seconds, playing, interval);
       // A step that could not be cut short held up the last frame: the next two are the player's own.
       if (resting > 0 && playing && seconds > 4) { resting--; return; }
