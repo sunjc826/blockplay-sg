@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { SHADOW_SPAN } from './fps-sun-shadows';
 import type { SunRayLight } from './sun-rays';
 import { MAX_SMOKE_VOLUMES, SMOKE_EXTINCTION, SMOKE_MARGIN, smokeField, visibleSmoke, withoutStandIns, type SmokeVolume } from './smoke-volumes';
 
@@ -22,14 +23,25 @@ export type VolumetricDetail = 'off' | 'smoke' | 'full';
 const LAMPS = 6, LAMP_REACH = 46, AIR_REACH = 70;
 /** Share of the view's resolution the pass runs at, and the widest picture a scope's smoke is worked out at. */
 const SCALE = .5, SCOPE_LIMIT = 768;
-/** What the air scatters per metre: a clear day, and what a low sun, haze and the night add. */
-const AIR = { clear: .00045, low: .0008, haze: .002, night: .0014, lamps: .05 } as const;
+/** What the air scatters per metre: a clear day, and what a low sun, haze and the night add; the air under street lamps, and among trees (`shaftScatter`). */
+const AIR = { clear: .00045, low: .0008, haze: .002, night: .0014, lamps: .05, broken: .052 } as const;
 
 /** Light scattered per metre of open air. Nothing under rain cloud, or with reduced effects. */
 export function airScatter(light: SunRayLight | undefined) {
   if (!light || light.reduced) return 0;
   const low = 1 - THREE.MathUtils.smoothstep(light.elevation, 8, 38), day = THREE.MathUtils.smoothstep(light.elevation, -4, 2), moon = Math.max(0, Math.min(1, light.moon ?? 0));
   return light.sunlight ** 2 * (day * (AIR.clear + AIR.low * low) + moon * AIR.night) + (day + moon > 0 ? AIR.haze * (light.haze ?? 0) * Math.max(.25, light.sunlight) : 0);
+}
+
+/**
+ * What is added per metre where sun and shade lie close together, as under trees. The air there is damp, and the
+ * contrast is what the eye takes for a beam. As much air everywhere would lay a veil over every open street.
+ */
+export function shaftScatter(light: SunRayLight | undefined) {
+  if (!light || light.reduced) return 0;
+  // A low sun throws shafts along the ground, many deep to the eye; a high one throws short ones, seen from the side.
+  const high = THREE.MathUtils.smoothstep(light.elevation, 12, 60), day = THREE.MathUtils.smoothstep(light.elevation, -4, 2), moon = Math.max(0, Math.min(1, light.moon ?? 0));
+  return AIR.broken * light.sunlight ** 2 * Math.max(day * (.5 + 1.1 * high), moon * .5);
 }
 
 export interface LampLight { light: THREE.Color; heads: Float32Array }
@@ -76,16 +88,25 @@ varying vec2 vUv;
 uniform sampler2D tDepth, tShadow; uniform highp sampler3D tNoise;
 uniform mat4 projectionInverse, cameraWorld, shadowMatrix;
 uniform vec3 eye, sunDirection, sunColor, skyColor, groundColor, lampColor;
-uniform float shadowOn, air, lampAir, time;
+uniform float shadowOn, air, lampAir, time, broken;
 uniform int volumeCount, lampCount;
 uniform vec4 volumeAt[${MAX_SMOKE_VOLUMES}], volumeLook[${MAX_SMOKE_VOLUMES}]; uniform vec3 volumeColor[${MAX_SMOKE_VOLUMES}];
 uniform vec4 lampAt[${LAMPS}]; uniform float lampWeight[${LAMPS}];
 
+const float WIDE = ${n(2.5 / (2 * SHADOW_SPAN))};
 float sunSeen(vec3 p){
   if (shadowOn < .5) return 1.0;
   vec3 s = (shadowMatrix * vec4(p, 1.0)).xyz;
   if (min(min(s.x, s.y), min(1.0 - s.x, 1.0 - s.y)) < 0.0 || s.z > 1.0) return 1.0;
   return step(s.z - .0006, unpackRGBAToDepth(textureLod(tShadow, s.xy, 0.0)));
+}
+/** For a point in the sun, how far it is a gap in the shade: 0 in the open, 1 with shade all round it within a few metres. */
+float brokenAt(vec3 p, float turn){
+  vec3 s = (shadowMatrix * vec4(p, 1.0)).xyz; float sum = 1.0, c = cos(turn) * WIDE, n = sin(turn) * WIDE;
+  if (min(min(s.x, s.y), min(1.0 - s.x, 1.0 - s.y)) < WIDE || s.z > 1.0) return 0.0;
+  sum += step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy + vec2(c, n), 0.0))) + step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy - vec2(c, n), 0.0)));
+  sum += step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy + vec2(-n, c), 0.0))) + step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy - vec2(-n, c), 0.0)));
+  sum = 1.25 - .25 * sum; return sum * sum;
 }
 /** Forward scattering, 1 where light goes every way alike. */
 float phase(float c, float g){ return (1.0 - g*g) / pow(max(1e-3, 1.0 + g*g - 2.0*g*c), 1.5); }
@@ -172,11 +193,15 @@ void main(){
     left = max(0.0, (left - .03) / .97);
   }
 
-  // The sky is painted with the light its air scatters already; here it is only added in front of things.
+  // The sky is painted with the light its air scatters already, and is near white behind leaves; here it is only added in front of things.
   if (air > 0.0 && depth < 1.0) {
-    float along = min(reach, ${n(AIR_REACH)}), dt = along / 20.0, sum = 0.0;
-    for (int i = 0; i < 20; i++) { float at = (float(i) + jitter) * dt; sum += sunSeen(eye + d * at) * (1.0 - smoothstep(${n(AIR_REACH * .6)}, ${n(AIR_REACH)}, at)); }
+    float along = min(reach, ${n(AIR_REACH)}), dt = along / 20.0, sum = 0.0, mixed = 0.0;
+    for (int i = 0; i < 20; i++) { float at = (float(i) + jitter) * dt; vec3 p = eye + d * at; if (sunSeen(p) < .5) continue;
+      if (at < 40.0) mixed += (1.0 - smoothstep(14.0, 40.0, at)) * brokenAt(p, jitter * 6.2832 + float(i) * 2.4);
+      sum += (1.0 - smoothstep(${n(AIR_REACH * .6)}, ${n(AIR_REACH)}, at)); }
     gathered += sunColor * min(3.0, phase(towards, .62)) * air * sum * dt;
+    // A beam is contrast: the faint light of many small gaps is held down, or it would lie over the wood as a veil. The most is held down too, so nobody hides in it.
+    mixed *= broken * dt; mixed *= mixed / (mixed + .1); gathered += sunColor * min(2.4, phase(towards, .42)) * min(mixed, .3);
   }
   if (lampAir > 0.0) for (int i = 0; i < ${LAMPS}; i++) { if (i >= lampCount) break;
     // Samples crowd round where the line passes nearest the lamp, evenly in angle as seen from it.
@@ -246,7 +271,7 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     tDepth: { value: null as THREE.Texture | null }, tShadow: { value: nothing as THREE.Texture }, tNoise: { value: null as THREE.Data3DTexture | null },
     projectionInverse: { value: new THREE.Matrix4() }, cameraWorld: { value: new THREE.Matrix4() }, shadowMatrix: { value: new THREE.Matrix4() },
     eye: { value: new THREE.Vector3() }, sunDirection: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color(0) }, skyColor: { value: new THREE.Color(0) }, groundColor: { value: new THREE.Color(0) },
-    lampColor: { value: new THREE.Color(0) }, shadowOn: { value: 0 }, air: { value: 0 }, lampAir: { value: 0 }, time: { value: 0 }, volumeCount: { value: 0 }, lampCount: { value: 0 },
+    lampColor: { value: new THREE.Color(0) }, shadowOn: { value: 0 }, air: { value: 0 }, lampAir: { value: 0 }, broken: { value: 0 }, time: { value: 0 }, volumeCount: { value: 0 }, lampCount: { value: 0 },
     volumeAt: { value: vectors(MAX_SMOKE_VOLUMES) }, volumeLook: { value: vectors(MAX_SMOKE_VOLUMES) }, volumeColor: { value: Array.from({ length: MAX_SMOKE_VOLUMES }, () => new THREE.Color()) },
     lampAt: { value: vectors(LAMPS) }, lampWeight: { value: new Array<number>(LAMPS).fill(0) },
   };
@@ -295,6 +320,7 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     u.lampCount.value = lit ? nearestLamps(lamps.heads, u.eye.value, u.lampAt.value, u.lampWeight.value) : 0; if (lit) u.lampColor.value.copy(lamps.light);
     // Shafts are the shadows in the light. Without a shadow map there would be an even glow and nothing else.
     u.air.value = withLight && map ? airScatter(rays) : 0;
+    u.broken.value = u.air.value > 0 ? shaftScatter(rays) : 0;
     u.lampAir.value = withLight && lit && !rays?.reduced ? AIR.lamps * (1 + 1.5 * (rays?.haze ?? 0)) : 0;
     u.volumeCount.value = volumes.length;
     volumes.forEach((v, i) => { u.volumeAt.value[i].set(v.x, v.y, v.z, v.radius); u.volumeLook.value[i].set(v.height, v.density, v.seed % 97 * .37, 0); u.volumeColor.value[i].copy(v.color); });

@@ -6,7 +6,7 @@ import { createGrenadeVisuals } from './grenade-visuals';
 import type { GrenadeEvent } from './grenade-system';
 import { MAX_SMOKE_VOLUMES, smokeField, smokeShape, visibleSmoke, withoutStandIns, type SmokeVolume } from './smoke-volumes';
 import type { SunRayLight } from './sun-rays';
-import { airScatter, drawOrder, nearestLamps, smokeNoise } from './volumetrics';
+import { airScatter, drawOrder, nearestLamps, shaftScatter, smokeNoise } from './volumetrics';
 
 const cloud = (x: number, z: number, more: Partial<SmokeVolume> = {}): SmokeVolume => ({ x, y: 0, z, radius: 5, height: 6, density: 1, color: new THREE.Color('#ffffff'), seed: 1, ...more });
 const looking = (camera = new THREE.PerspectiveCamera(75, 16 / 9, .1, 500)) => {
@@ -88,6 +88,12 @@ describe('light in the air', () => {
     expect(airScatter(light({ reduced: true }))).toBe(0);
     expect(airScatter(undefined)).toBe(0);
     expect(airScatter(light({ elevation: -20, moon: 1 }))).toBeGreaterThan(0);
+  });
+
+  it('puts far more in the air among trees than in the open, most with a high sun', () => {
+    for (const elevation of [15, 30, 65]) expect(shaftScatter(light({ elevation })) / airScatter(light({ elevation })), String(elevation)).toBeGreaterThan(15);
+    expect(shaftScatter(light({ elevation: 65 }))).toBeGreaterThan(shaftScatter(light({ elevation: 15 })));
+    for (const none of [light({ sunlight: 0 }), light({ reduced: true }), undefined]) expect(shaftScatter(none)).toBe(0);
   });
 
   it('takes the nearest lamps, fading one out before another takes its place', () => {

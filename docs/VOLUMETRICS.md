@@ -21,6 +21,11 @@ rest are off. In the console it is `r_volumetrics off|smoke|full`.
   street lamps, and shade themselves.
 - **Light in the air** (Smoke and light only) is sunlight or moonlight seen through the same shadow map, and a cone under
   each lamp. There is more with a low sun and in haze, none under rain cloud or with reduced effects.
+- **Shafts under trees** (`shaftScatter`, `brokenAt`). Enough air for beams under trees, laid everywhere, is a white veil over
+  every open street; little enough for the street, and no beam shows under a tree (the first version). So each lit point asks
+  four places 2.5 m round it whether they are in shade, and scatters many times more light the more of them are. Faint light is
+  held down, since a beam is contrast, and so is the most a view can gather, so that nobody can hide in it. It fades out from
+  14 to 40 m, or it reads as ground mist down a long road. Nothing is added against the sky: it is near white there already.
 
 The drawn cloud must hide what the rules say it hides: `smokeBetween` in `arena-rules.ts` blocks sight through an upright
 cylinder. The cloud is drawn a tenth wider, so its ragged edge lies outside that, and a test holds the two together.
@@ -59,4 +64,6 @@ Windows that limit does not apply.
 ## Looking at it
 
 `scripts/fixtures/volumetrics.html?district=toa-payoh&time=night`, then in the console `view({mode:'full',clouds:[[13,0]]})`,
+`trees()` for standing places under trees with the sun behind them (judge any change to the light at those, and at an open
+street with a low sun),
 `search()` for places where sunbeams show, and `time()` to compare the settings. It needs a real GPU.
