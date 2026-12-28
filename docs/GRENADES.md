@@ -168,6 +168,8 @@ Tap **G** to ready the selected grenade. Hold **G** to open the combat wheel, th
 
 Fire pulls the pin. Hold fire to cook, then release to throw. Hold aim as you release for a short underarm lob. The crosshair ring tracks the fuse. Before the pin is pulled, switching weapons stows the grenade.
 
+The middle mouse button is the quick throw: one press takes out the selected grenade and throws it overarm, uncooked, about two thirds of a second later. With a grenade already readied on **G** it throws that one. Aim pressed straight after, while the grenade is coming up, makes it a lob.
+
 An accepted throw spends one charge of that grenade and starts its recharge. Each grenade type recharges on its own timer and nothing else on the wheel is affected. Smoke holds three charges, frag, stun and chilli two, and the rest one. Its ring on the wheel fills as the next charge returns. Smoke is issued for free. Each other grenade uses the equipment rental terms. Each carried type adds its listed weight once.
 
 A live grenade you can hear within its blast radius + 2 m shows the usual

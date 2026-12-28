@@ -15,7 +15,7 @@ window.equipment=resolveLoadout(profile);window.consumed=[];
 // Small magazines shorten the reload integration regression without bypassing the real engine.
 if(new URLSearchParams(location.search).has('ammo')) window.equipment.weapons=window.equipment.weapons.map(spec=>({...spec,capacity:2,reload:.4,interval:.07}));
 window.engine=createFpsEngine(document.getElementById('world'),hud=>{
-  window.hud=structuredClone(hud);
+  window.hud=structuredClone({...hud,view:null});
   const touch=hud.inputMode==='touch';document.getElementById('stage').dataset.touch=touch?'on':'off';document.getElementById('stage').dataset.phase=hud.phase;
   root.render(React.createElement(React.Fragment,null,
     React.createElement(FpsWeaponHud,{hud,weapon:window.equipment.weapons[hud.weapon],canFight:hud.phase==='playing',touch,onUtility:group=>window.engine.useSelectedUtility(group),onPickRecovery:()=>window.engine.toggleRecoveryPicker(),onPickGrenade:()=>window.engine.toggleGrenadePicker()}),

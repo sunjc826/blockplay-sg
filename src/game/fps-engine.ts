@@ -1161,7 +1161,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   // the gun, damage and healing are the host's, and the copy drives only what
   // the host never sees, the stride, the load and the sights.
   let grenadeChoice = initialUtilityChoice('combat', supplies, equipment.utilityChoices?.combat ?? equipment.quickItem?.id);
-  let grenadeHeld: { id: string; ready: number; cooked: number; pinned: boolean; swingAt: number | null; under: boolean | null } | null = null;
+  let grenadeHeld: { id: string; ready: number; cooked: number; pinned: boolean; swingAt: number | null; under: boolean | null; /** Goes as soon as it is up, with nothing held. */ quick: boolean } | null = null;
   // The hands after a grenade has gone or been put away, while the weapon comes back up. View only, apart from holding fire until it is up.
   let grenadeAfter: { id: string; elapsed: number; thrown: boolean; under: number } | null = null;
   const knife = createKnifeHold();
@@ -3010,6 +3010,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   // Pointer events only report the first press and final release of a mouse chord.
   // Mouse events report each button independently, including LMB while RMB is held.
   const mousedown = (event: MouseEvent) => {
+    // Chrome on Windows starts its scrolling cursor on a middle press.
+    if (event.button === 1) event.preventDefault();
     if (pilotEnabled || hud.proxyMenu || hud.phase !== 'playing' || document.pointerLockElement !== canvas) return;
     // A click on the open wheel says the slot (left) or puts the wheel away (right); it never fires.
     if (wheel) { closeCalloutWheel(event.button === 0); return; }
@@ -3017,6 +3019,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (grenadePicker) { closeGrenadePicker(event.button === 0); grenadeKeyAt = null; return; }
     if (recoveryPicker) { closeRecoveryPicker(event.button === 0); recoveryKeyAt = null; return; }
     if (event.button === 0) pullTrigger(true);
+    if (event.button === 1) quickThrow();
     if (event.button === 2) { stopInspect(); ads = true; }
   };
   const mouseup = (event: MouseEvent) => {
@@ -4086,7 +4089,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (!item?.grenade) { hud.message = 'No throwable selected. Hold G to choose one.'; publish(); return; }
     if (!charges(item.id) || pendingUtility.has(item.id)) { hud.message = `${item.name} recharging. Hold G for another.`; publish(); return; }
     letGo(); stopInspect(); stopReload(); endSupply(); trigger = false; burstLeft = 0; pullBuffer = 0; ads = touchAim = false; beltSelected = 'grenade';
-    grenadeHeld = { id: item.id, ready: 0, cooked: 0, pinned: false, swingAt: null, under: null }; grenadeAfter = null; handsSound('hands-grenade-draw', .2); canvas.focus({ preventScroll: true }); publish();
+    grenadeHeld = { id: item.id, ready: 0, cooked: 0, pinned: false, swingAt: null, under: null, quick: false }; grenadeAfter = null; handsSound('hands-grenade-draw', .2); canvas.focus({ preventScroll: true }); publish();
+  }
+  /** One press takes the selected grenade out and throws it uncooked; one already in the hand goes too, unless fire is cooking it. */
+  function quickThrow() {
+    if (hud.mapExpanded || hud.proxyMenu) return;
+    if (!grenadeHeld) useSelectedUtility('combat');
+    if (grenadeHeld && !grenadeHeld.pinned) grenadeHeld.quick = true;
   }
   /** Letting go of fire starts the swing; the grenade leaves the hand at the end of it, still on the fuse clock. */
   function swingGrenade() {
@@ -4152,7 +4161,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function activeGrenadeEvents(): readonly GrenadeEvent[] { return hud.arena?.grenadeEvents ?? []; }
   function stepGrenadePlayer(dt: number) {
     if (grenadeKeyAt !== null && performance.now() - grenadeKeyAt >= UTILITY_HOLD_MS) { grenadeKeyAt = null; openGrenadePicker(); }
-    if (grenadeHeld && hud.phase === 'playing') { grenadeHeld.ready += dt; if (grenadeFireHeld && grenadeHeld.ready >= GRENADE_READY_SECONDS && !arenaConditionModifiers(conditions).frozen) grenadeHeld.pinned = true; if (grenadeHeld.pinned) { const was = grenadeHeld.cooked; grenadeHeld.cooked += dt;
+    if (grenadeHeld && hud.phase === 'playing') { grenadeHeld.ready += dt; if ((grenadeFireHeld || grenadeHeld.quick) && grenadeHeld.ready >= GRENADE_READY_SECONDS && !arenaConditionModifiers(conditions).frozen) { grenadeHeld.pinned = true; if (grenadeHeld.quick) swingGrenade(); } if (grenadeHeld.pinned) { const was = grenadeHeld.cooked; grenadeHeld.cooked += dt;
       if (was < GRENADE_PIN_OUT && grenadeHeld.cooked >= GRENADE_PIN_OUT && grenadeHands.parts(grenadeHeld.id).pin) handsSound('hands-grenade-pin', -.15);
       if (grenadeHeld.swingAt !== null && was < grenadeHeld.swingAt && grenadeHeld.cooked >= grenadeHeld.swingAt) handsSound('hands-grenade-throw', .25);
       if (grenadeHeld.cooked >= itemById(grenadeHeld.id)!.grenade!.fuse || grenadeHeld.swingAt !== null && grenadeHeld.cooked >= grenadeHeld.swingAt + GRENADE_SWING_SECONDS) releaseGrenade(); } }

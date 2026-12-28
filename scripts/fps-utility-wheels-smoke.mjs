@@ -71,6 +71,16 @@ try {
  await delay(1100);await key('g','KeyG');await wait(`window.hud.grenadeHeld?.id==='grenade-frag'`);await delay(500);
  await evaluate(`window.engine.setInput('fire',true)`);await delay(180);await evaluate(`window.engine.setInput('fire',false)`);await wait(`window.hud.combatItem.charges===1`);
  await open('combat');assert.deepEqual(await evaluate(`['grenade-smoke','grenade-frag'].map(id=>window.hud.grenadePicker.options.find(o=>o.id===id).charges)`),[2,1]);await screenshot('combat-two-recharging');await release('combat');await delay(6000);
+ // The middle button readies and throws the selected grenade in one press; on an open wheel it only puts the wheel away.
+ const middle=async()=>{for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,x:700,y:500,button:'middle',clickCount:1});};
+ await wait(`window.hud.combatItem.charges>0&&!window.hud.grenadeHeld`);const beforeQuick=await evaluate('window.hud.combatItem.charges');
+ await open('combat');await middle();await release('combat');await delay(900);assert(!await evaluate('window.hud.grenadePicker||window.hud.grenadeHeld'));assert(await evaluate('window.hud.combatItem.charges')>=beforeQuick);
+ const quickFrom=await evaluate('window.hud.combatItem.charges');await middle();await wait(`window.hud.grenadeHeld?.id===window.hud.combatItem.id`,5000);
+ await wait(`!window.hud.grenadeHeld&&window.hud.combatItem.charges===${quickFrom-1}`,15000);
+ // One already readied on G goes too.
+ await delay(1100);await wait('window.hud.combatItem.charges>0',60000);await key('g','KeyG');await wait('!!window.hud.grenadeHeld');await delay(600);assert(await evaluate('!!window.hud.grenadeHeld&&!window.hud.grenadeHeld.pinned'));
+ await middle();await wait('!window.hud.grenadeHeld',15000);await wait(`/thrown/.test(window.hud.message)`,5000);await delay(6000);
+ console.log('PASS middle mouse: one press throws the selected or readied grenade, never from an open wheel');
  // A cancelled hold, Escape, obsolete number keys and repeat events never use anything.
  await open('recovery');await send('Input.dispatchMouseEvent',{type:'mousePressed',x:700,y:500,button:'right',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:700,y:500,button:'right',clickCount:1});await release('recovery');assert(!await evaluate('window.hud.supplyUse'));
  await open('recovery');await key('Escape','Escape');await release('recovery');await wait(`window.hud.phase==='paused'`);assert(!await evaluate('window.hud.supplyUse||window.hud.recoveryPicker||window.hud.grenadePicker'));

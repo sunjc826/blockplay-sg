@@ -31,7 +31,8 @@ readies the selected throwable and hold **G** opens its wheel; tap **F** uses th
 selected recovery item and hold **F** opens the combined recovery wheel; hold
 **Tab** shows arena scores; the mouse wheel cycles carried weapons when it is not
 zooming a scope, paging the callout wheel or zooming the deployment map.
-Rebinding and the MMB callout shortcut remain proposals. The table retains the
+Rebinding remains a proposal; MMB, once proposed for callouts, is now the grenade
+quick throw. The table retains the
 pre-change bindings as an audit baseline.
 
 ## Current bindings and proposed defaults
@@ -48,13 +49,14 @@ Current behavior comes from `fps-engine.ts`, `utility-belt.ts` and
 | Prone / support mount | Z toggles prone; support deploys automatically | Keep Z | Fits this game's support weapons; Apex has no prone action to copy. |
 | Draw weapons | 1 main; 2 extra main if carried; pistol is last (2 or 3) | Keep the displayed 1–3 order; add scroll cycling | Document the shifting pistol slot clearly. Do not label 2 as a permanently fixed sidearm key. |
 | Grenades | Tap 9 to ready; hold 9 to choose; LMB cooks/releases, RMB lobs | Tap G to ready, hold G to choose; keep cook/lob behavior | Highest-priority remap: G currently repeats any selected utility, including food or a dressing. Keep 9 as an optional legacy alias. |
+| Quick throw | None | MMB throws the selected grenade in one press | Implemented 2026-12-29 at the owner's request. |
 | Healing | 4 food (hold for food picker), 5 dressing, 6 first aid | 4 selected healing item; hold 4 for a combined healing picker | Keep 5/6 as optional direct shortcuts. This requires extending the picker beyond food. |
 | Armor / ammo supplies | 7 / 8; G repeats last utility | Retain 7/8 as direct advanced shortcuts | G should no longer change meaning with utility history. |
 | Pick up / enter / exit | E; loot takes precedence on foot | E contextual use | Retain loot-before-vehicle priority when the player is aiming at loot. |
 | Talk / checkpoint travel | N / T | E contextual NPC use; retain T travel | Implemented NPC remap. Travel remains a distinct deliberate action. |
 | Alternate armor pickup | I | Retain I initially; later offer an alternate-use binding | Keep the comparison card and explicit swap choice. Avoid making a normal pickup silently replace worn inserts. |
 | Inspect | K | Keep K | User decision: reserve N for night vision and keep prime movement keys available. |
-| Callouts / orders | Hold Y; wheel numbers select, Tab/scroll change pages | MMB tap Contact, hold for wheel; retain Y as secondary | A proposed convenience, not a claim that all games use identical order wheels. It requires handling the tap/hold distinction. |
+| Callouts / orders | Hold Y; wheel numbers select, Tab/scroll change pages | Keep Y | MMB was proposed as a second callout button and went to the quick throw instead. |
 | Look at the alert | None | Hold T on foot | Implemented 2026-12-25, after Crysis 2. T still travels where there is a checkpoint to travel from. On a pad, hold X with nothing to use; on a touchscreen, a button that comes up with the alert. |
 | Map | M | Keep | Familiar. |
 | Scoreboard | Available in the arena pause menu; Tab is swallowed outside callouts | Hold Tab for arena scores | Keep Tab/Shift+Tab paging while the callout wheel is open. No inventory exists, so don't label Tab as inventory. |

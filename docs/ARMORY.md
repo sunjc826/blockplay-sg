@@ -1446,7 +1446,7 @@ for the phases, their dependencies and the design decisions already taken.
 
 ### Grenades
 
-Tap **G** to ready the selected grenade or hold **G** to choose one. Hold fire to cook, then release to throw. The host confirms the throw and starts that grenade’s recharge. [Grenade effects](GRENADES.md)
+Tap **G** to ready the selected grenade or hold **G** to choose one. Hold fire to cook, then release to throw. The middle mouse button takes out the selected grenade and throws it in one press. The host confirms the throw and starts that grenade’s recharge. [Grenade effects](GRENADES.md)
 
 ## Practice range equipment
 

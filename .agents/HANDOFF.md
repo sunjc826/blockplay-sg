@@ -23528,3 +23528,10 @@ a crown shows through the gaps there as it does to the eye.
   went. The rest are other districts' own shops in `world-night-lights.ts`, set up once for the world and once for the scope. As the
   building goes faster they come sooner after landing: Sentosa still has six, and Marina Bay's first seconds are a little rougher.
 - Three runs were lost to this VM's graphics driver, two of them on the build from before. Not confirmed on the owner's PC.
+
+## 2026-12-29: Quick throw on the middle mouse button
+
+- The owner asked for it. One press takes out the selected grenade and throws it uncooked; one already readied on G goes too. It uses
+  the ordinary throw, so timing, recharge and refusals are the same (`quickThrow` in `fps-engine.ts`). Rules: `docs/GRENADES.md`.
+- `scripts/fixtures/utility-wheels.html` had stopped loading, since the HUD now carries a function that cannot be cloned. Fixed, and
+  the smoke covers the middle button. It passes on SwiftShader; headless Metal lost its graphics context on this VM.
