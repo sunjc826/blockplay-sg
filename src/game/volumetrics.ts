@@ -21,7 +21,7 @@ import { MAX_SMOKE_VOLUMES, SMOKE_EXTINCTION, SMOKE_MARGIN, smokeField, visibleS
  * docs/VOLUMETRICS.md has the reasoning and the costs.
  */
 export type VolumetricDetail = 'off' | 'smoke' | 'full';
-const LAMPS = 6, LAMP_REACH = 46, AIR_REACH = 70;
+const LAMPS = 6, LAMP_REACH = 46, AIR_REACH = 70, SHAFT_REACH = 40, SHAFT_STEPS = 32;
 /** Share of the view's resolution the pass runs at, and the widest picture a scope's smoke is worked out at. */
 const SCALE = .5, SCOPE_LIMIT = 768;
 /** What the air scatters per metre: a clear day, and what a low sun, haze and the night add; the air under street lamps, and among trees (`shaftScatter`). */
@@ -86,7 +86,7 @@ const vertexShader = /* glsl */`varying vec2 vUv; void main(){ vUv=uv; gl_Positi
 const n = (value: number) => value.toFixed(4);
 const MARCH = /* glsl */`
 #include <packing>
-layout(location = 0) out highp vec4 lightAndCover; layout(location = 1) out highp float solidAt;
+layout(location = 0) out highp vec4 lightAndCover; layout(location = 1) out highp float solidAt; layout(location = 2) out highp vec4 shafts;
 varying vec2 vUv;
 uniform sampler2D tDepth, tShadow, tCanopy; uniform vec4 canopyPlace; uniform highp sampler3D tNoise;
 uniform mat4 projectionInverse, cameraWorld, shadowMatrix;
@@ -96,20 +96,26 @@ uniform int volumeCount, lampCount;
 uniform vec4 volumeAt[${MAX_SMOKE_VOLUMES}], volumeLook[${MAX_SMOKE_VOLUMES}]; uniform vec3 volumeColor[${MAX_SMOKE_VOLUMES}];
 uniform vec4 lampAt[${LAMPS}]; uniform float lampWeight[${LAMPS}];
 
-const float WIDE = ${n(2.5 / (2 * SHADOW_SPAN))};
+const float WIDE = ${n(2.5 / (2 * SHADOW_SPAN))}, SOFT = ${n(.08 / (2 * SHADOW_SPAN))};
 float sunSeen(vec3 p){
   if (shadowOn < .5) return 1.0;
   vec3 s = (shadowMatrix * vec4(p, 1.0)).xyz;
   if (min(min(s.x, s.y), min(1.0 - s.x, 1.0 - s.y)) < 0.0 || s.z > 1.0) return 1.0;
   return step(s.z - .0006, unpackRGBAToDepth(textureLod(tShadow, s.xy, 0.0)));
 }
-/** For a point in the sun, how far it is a gap in the shade: 0 in the open, 1 with shade all round it within a few metres. */
-float brokenAt(vec3 p, float turn){
-  vec3 s = (shadowMatrix * vec4(p, 1.0)).xyz; float sum = 1.0, c = cos(turn) * WIDE, n = sin(turn) * WIDE;
+float lit(vec2 at, float z){ return step(z, unpackRGBAToDepth(textureLod(tShadow, at, 0.0))); }
+/**
+ * How far a point is a sunlit gap with shade round it: 0 in the open and in the shade. The light is that of a patch a hand
+ * across, which takes the edge off the pinholes between leaves; at half a metre the fine shafts melt into a haze. The
+ * places asked turn from one step to the next but are the same for every pixel, or neighbours would disagree as grain.
+ */
+float shaftAt(vec3 p, float turn){
+  vec3 s = (shadowMatrix * vec4(p, 1.0)).xyz;
   if (min(min(s.x, s.y), min(1.0 - s.x, 1.0 - s.y)) < WIDE || s.z > 1.0) return 0.0;
-  sum += step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy + vec2(c, n), 0.0))) + step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy - vec2(c, n), 0.0)));
-  sum += step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy + vec2(-n, c), 0.0))) + step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy - vec2(-n, c), 0.0)));
-  sum = 1.25 - .25 * sum; return sum * sum;
+  float z = s.z - .0006; vec2 a = vec2(cos(turn), sin(turn)), b = vec2(-a.y, a.x), near = a * SOFT, side = b * SOFT;
+  float sun = .25 * (lit(s.xy + near, z) + lit(s.xy - near, z) + lit(s.xy + side, z) + lit(s.xy - side, z)); if (sun <= 0.0) return 0.0;
+  float shade = 1.0 - .25 * (lit(s.xy + a * WIDE, z) + lit(s.xy - a * WIDE, z) + lit(s.xy + b * WIDE, z) + lit(s.xy - b * WIDE, z));
+  return sun * shade * shade;
 }
 /** Damp air under trees: how much of the ground round here has leaves over it. canopyPlace is the corner of the map, and one over its size. */
 float leafy(vec3 p){ return smoothstep(${n(LEAFY[0])}, ${n(LEAFY[1])}, textureLod(tCanopy, (p.xz - canopyPlace.xy) * canopyPlace.zw, 0.0).r); }
@@ -165,7 +171,7 @@ void main(){
   ivec2 cell = ivec2(gl_FragCoord.xy) & 3; int x = cell.x ^ cell.y, y = cell.y;
   float jitter = (float(((x & 1) << 3) | ((y & 1) << 2) | ((x & 2) << 0) | ((y & 2) >> 1)) + .5) / 16.0;
   float towards = dot(d, sunDirection);
-  vec3 gathered = vec3(0.0); float left = 1.0, reach = far, solid = 6e4;
+  shafts = vec4(0.0); vec3 gathered = vec3(0.0); float left = 1.0, reach = far, solid = 6e4;
 
   float t = 1e5, end = 0.0;
   for (int i = 0; i < ${MAX_SMOKE_VOLUMES}; i++) { if (i >= volumeCount) break; vec2 s = span(i, d); if (s.y > s.x && s.x < far) { t = min(t, s.x); end = max(end, s.y); } }
@@ -200,13 +206,14 @@ void main(){
 
   // The sky is painted with the light its air scatters already, and is near white behind leaves; here it is only added in front of things.
   if (air > 0.0 && depth < 1.0) {
-    float along = min(reach, ${n(AIR_REACH)}), dt = along / 20.0, sum = 0.0, mixed = 0.0;
-    for (int i = 0; i < 20; i++) { float at = (float(i) + jitter) * dt; vec3 p = eye + d * at; if (sunSeen(p) < .5) continue;
-      if (at < 40.0) { float damp = leafy(p) * (1.0 - smoothstep(14.0, 40.0, at)); if (damp > .01) mixed += damp * brokenAt(p, jitter * 6.2832 + float(i) * 2.4); }
-      sum += (1.0 - smoothstep(${n(AIR_REACH * .6)}, ${n(AIR_REACH)}, at)); }
+    float along = min(reach, ${n(AIR_REACH)}), dt = along / 12.0, sum = 0.0;
+    for (int i = 0; i < 12; i++) { float at = (float(i) + jitter) * dt; sum += sunSeen(eye + d * at) * (1.0 - smoothstep(${n(AIR_REACH * .6)}, ${n(AIR_REACH)}, at)); }
     gathered += sunColor * min(3.0, phase(towards, .62)) * air * sum * dt;
-    // A beam is contrast: the faint light of many small gaps is held down, or it would lie over the wood as a veil. The most is held down too, so nobody hides in it.
-    mixed *= broken * dt; mixed *= mixed / (mixed + .1); gathered += sunColor * min(2.4, phase(towards, .42)) * min(mixed, .2);
+    // Shafts end sooner and are far finer, so they have steps of their own, all of them where a shaft can be.
+    along = min(reach, ${n(SHAFT_REACH)}); dt = along / ${n(SHAFT_STEPS)}; float mixed = 0.0;
+    for (int i = 0; i < ${SHAFT_STEPS}; i++) { float at = (float(i) + jitter) * dt; vec3 p = eye + d * at;
+      float damp = leafy(p) * (1.0 - smoothstep(${n(SHAFT_REACH * .35)}, ${n(SHAFT_REACH)}, at)); if (damp > .01) mixed += damp * shaftAt(p, float(i) * 2.4); }
+    mixed *= broken * dt; shafts = vec4(sunColor * min(2.4, phase(towards, .42)) * mixed, mixed);
   }
   if (lampAir > 0.0) for (int i = 0; i < ${LAMPS}; i++) { if (i >= lampCount) break;
     // Samples crowd round where the line passes nearest the lamp, evenly in angle as seen from it.
@@ -228,10 +235,10 @@ void main(){
  * Written for either dialect: three's output pass is a raw shader in the older one.
  */
 export const VOLUMETRIC_GLSL = /* glsl */`
-uniform sampler2D tVolumetric; uniform highp sampler2D volumetricDepth; uniform vec2 volumetricTexel, volumetricClip; uniform float volumetricSharp, volumetricReach;
+uniform sampler2D tVolumetric, tShafts; uniform highp sampler2D volumetricDepth; uniform vec2 volumetricTexel, volumetricClip; uniform float volumetricSharp, volumetricReach;
 float volumetricDistance(vec2 uv){ return volumetricClip.x * volumetricClip.y / mix(volumetricClip.y, volumetricClip.x, texture2D(volumetricDepth, uv).r); }
 vec4 volumetricAt(vec2 uv){
-  float here = volumetricSharp > .5 ? volumetricDistance(uv) : 1.0; vec4 sum = vec4(0.0); float total = 0.0;
+  float here = volumetricSharp > .5 ? volumetricDistance(uv) : 1.0; vec4 sum = vec4(0.0), shafts = vec4(0.0); float total = 0.0;
   // Of two surfaces behind the last cloud, thick smoke looks the same in front of either.
   float beyond = texture2D(tVolumetric, uv).a;
   // A box exactly four pixels wide wherever it falls: three smoothed taps each way, at these places and weights.
@@ -240,9 +247,12 @@ vec4 volumetricAt(vec2 uv){
     vec2 wide = vec2(i == 0 ? 2.0 - f.x : i == 1 ? 2.0 : f.x, j == 0 ? 2.0 - f.y : j == 1 ? 2.0 : f.y);
     vec2 p = (first + vec2(i == 0 ? .5 + 1.0 / (2.0 - f.x) : i == 1 ? 3.0 : 4.5, j == 0 ? .5 + 1.0 / (2.0 - f.y) : j == 1 ? 3.0 : 4.5)) * volumetricTexel;
     float there = volumetricSharp > .5 ? volumetricDistance(p) : 1.0, off = abs(there - here) / here * 12.0 * (min(here, there) > volumetricReach ? beyond : 1.0), w = wide.x * wide.y * (1.0 / (1.0 + off * off) + 1e-3);
-    sum += texture2D(tVolumetric, p) * w; total += w;
+    sum += texture2D(tVolumetric, p) * w; shafts += texture2D(tShafts, p) * w; total += w;
   }
-  return sum / total;
+  sum /= total; shafts /= total;
+  // A beam is contrast: the faint light of many small gaps is held down, or it would lie over the wood as a veil. The most is
+  // held down too, so nobody hides in it. Done to the averaged light; done before, it would sharpen the grain with the beam.
+  return vec4(sum.rgb + shafts.rgb * min(shafts.a / (shafts.a + .1), .2 / max(shafts.a, 1e-4)), sum.a);
 }`;
 interface Drawn { object: THREE.Object3D; groupOrder: number; renderOrder: number; z: number; id: number }
 /**
@@ -268,8 +278,8 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   let sun: THREE.DirectionalLight | undefined, sky: THREE.HemisphereLight | undefined;
   scene.traverse(object => { if (object instanceof THREE.DirectionalLight) sun ??= object; else if (object instanceof THREE.HemisphereLight) sky ??= object; });
   let noise: THREE.Data3DTexture | null = null, canopy: THREE.DataTexture | null = null, surveyed = false;
-  // Light and cover, and beside them how far off the smoke turns solid.
-  const target = () => { const t = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 }), solid = t.textures[1]; solid.format = THREE.RedFormat; solid.minFilter = solid.magFilter = THREE.NearestFilter; return t; };
+  // Light and cover, how far off the smoke turns solid, and the shafts under trees: their light, and how much of it.
+  const target = () => { const t = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 3 }), solid = t.textures[1]; solid.format = THREE.RedFormat; solid.minFilter = solid.magFilter = THREE.NearestFilter; return t; };
   const main = target(); let scoped: THREE.WebGLRenderTarget | null = null;
   const vectors = (count: number) => Array.from({ length: count }, () => new THREE.Vector4());
   const uniforms = {
@@ -282,7 +292,7 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     lampAt: { value: vectors(LAMPS) }, lampWeight: { value: new Array<number>(LAMPS).fill(0) },
   };
   const march = new THREE.ShaderMaterial({ name: 'Volumetric march', glslVersion: THREE.GLSL3, uniforms, vertexShader, fragmentShader: MARCH, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending });
-  const reading = () => ({ tVolumetric: { value: nothing as THREE.Texture }, volumetricDepth: { value: nothing as THREE.Texture }, volumetricTexel: { value: new THREE.Vector2() }, volumetricClip: { value: new THREE.Vector2(.1, 1000) }, volumetricSharp: { value: 0 }, volumetricReach: { value: 1e6 } });
+  const reading = () => ({ tVolumetric: { value: nothing as THREE.Texture }, tShafts: { value: nothing as THREE.Texture }, volumetricDepth: { value: nothing as THREE.Texture }, volumetricTexel: { value: new THREE.Vector2() }, volumetricClip: { value: new THREE.Vector2(.1, 1000) }, volumetricSharp: { value: 0 }, volumetricReach: { value: 1e6 } });
   const composed = { ...reading(), tSolid: { value: nothing as THREE.Texture } };
   const compose = new THREE.ShaderMaterial({ name: 'Volumetric smoke', uniforms: composed, vertexShader, depthFunc: THREE.AlwaysDepth, toneMapped: false, transparent: true,
     fragmentShader: `varying vec2 vUv; uniform highp sampler2D tSolid;\n${VOLUMETRIC_GLSL}
@@ -342,7 +352,7 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   }
   const fit = (into: THREE.WebGLRenderTarget, width: number, height: number) => { const w = Math.max(1, Math.ceil(width)), h = Math.max(1, Math.ceil(height)); if (into.width !== w || into.height !== h) into.setSize(w, h); };
   function read(from: ReturnType<typeof reading>, into: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, depth: THREE.Texture | null) {
-    from.tVolumetric.value = into.texture; from.volumetricTexel.value.set(1 / into.width, 1 / into.height); from.volumetricClip.value.set(camera.near, camera.far);
+    from.tVolumetric.value = into.texture; from.tShafts.value = into.textures[2]; from.volumetricTexel.value.set(1 / into.width, 1 / into.height); from.volumetricClip.value.set(camera.near, camera.far);
     from.volumetricDepth.value = depth ?? nothing; from.volumetricSharp.value = depth ? 1 : 0; from.volumetricReach.value = reach;
   }
   return {
@@ -355,7 +365,7 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
       const eye = uniforms.eye.value; reach = smoke.length ? Math.max(...smoke.map(v => Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) + SMOKE_MARGIN * Math.hypot(v.radius, v.height))) : 1e6;
       const rays = scene.userData.sunRays as SunRayLight | undefined, lamps = scene.userData.lampLight as LampLight | undefined;
       light = detail === 'full' && !rays?.reduced && (airScatter(rays) > 0 && !!sun?.castShadow && renderer.shadowMap.enabled || !!lamps && lamps.light.r > .004);
-      shared.tVolumetric.value = nothing; shared.volumetricDepth.value = nothing; shared.volumetricSharp.value = 0; shared.volumetricLight.value = shared.volumetricSmoke.value = 0;
+      shared.tVolumetric.value = shared.tShafts.value = nothing; shared.volumetricDepth.value = nothing; shared.volumetricSharp.value = 0; shared.volumetricLight.value = shared.volumetricSmoke.value = 0;
       return smoke.length > 0 || light;
     },
     /** Works out the smoke and light in front of `depth`. With smoke, this comes between the solid and the see-through draws. */

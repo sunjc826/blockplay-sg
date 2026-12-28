@@ -21,7 +21,7 @@ rest are off. In the console it is `r_volumetrics off|smoke|full`.
   street lamps, and shade themselves.
 - **Light in the air** (Smoke and light only) is sunlight or moonlight seen through the same shadow map, and a cone under
   each lamp. There is more with a low sun and in haze, none under rain cloud or with reduced effects.
-- **Shafts under trees** (`shaftScatter`, `brokenAt`, `canopy-map.ts`). Air thick enough for beams, laid everywhere, is a
+- **Shafts under trees** (`shaftScatter`, `shaftAt`, `canopy-map.ts`). Air thick enough for beams, laid everywhere, is a
   white veil over every open street, so two things have to hold. The point is a gap in the shade: four places 2.5 m round it
   are asked whether the sun reaches them. And it is among leaves: a map of the district, made once from its trees in a few
   milliseconds, says what share of the ground within 9 m has leaves over it. A lone street tree scores 0.15 to 0.27, an
@@ -29,6 +29,10 @@ rest are off. In the console it is `r_volumetrics off|smoke|full`.
   without the map too much in open space: one tree, or the edge of a building, breaks the light as a forest does.
   Faint light is held down, since a beam is contrast, and so is the most a view can gather, so that nobody can hide in it. It
   fades out from 14 to 40 m. Nothing is added against the sky: it is near white there already.
+  Grain in the shafts came from too few steps, not from the half resolution: a step every 3.5 m, where a gap between leaves is
+  a hand wide. They now have 32 steps of their own within the 40 m, the points asked are the same for every pixel, and they
+  come out of the pass separately (`shafts`) so that the contrast is put on after the pattern is averaged and not before.
+  Softening the shadow by more than a hand's width hides grain too, and the fine shafts with it.
 
 The drawn cloud must hide what the rules say it hides: `smokeBetween` in `arena-rules.ts` blocks sight through an upright
 cylinder. The cloud is drawn a tenth wider, so its ragged edge lies outside that, and a test holds the two together.
