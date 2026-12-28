@@ -419,3 +419,24 @@ it('skips cook-offs and tumble under reduced motion', () => {
     expect(vehicles.takeHullBlasts()).toHaveLength(0);
   } finally { vehicles.dispose(); }
 });
+
+it("draws the driver's own car where their controls have taken it, and everybody else's behind the host", () => {
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) });
+  let now = 0; vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const W = { forward: 1, steer: 0, brake: false }, air = createSharedVehicle('helicopter', { x: 40, z: 0, yaw: 0 });
+  const vehicles = createFpsVehicles(new THREE.Scene(), [], { car: '', helicopter: '' }, { bounds: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 } as never });
+  let car = createSharedVehicle('car', { x: 0, z: 0, yaw: 0 }); car.occupants[0] = 'driver';
+  try {
+    vehicles.adoptShared([car, air], 'driver', { elapsed: 5, delay: 0 }); now = 16; vehicles.sharedStep(.016, W); now = 40; vehicles.sharedStep(.024, W);
+    expect(vehicles.viewMounted!.speed).toBeGreaterThan(.3); expect(vehicles.models.car.position.z).toBeLessThan(0); expect(vehicles.felt!.speed).toBe(vehicles.viewMounted!.speed);
+    expect(vehicles.states.car.z).toBe(0); expect(vehicles.driveError).toBe(0);
+    // Up to speed, then out from behind the wheel: the hull is drawn on from where it was.
+    for (let i = 1; i <= 40; i++) { now = 40 + i * 50; car = { ...car, ...driveVehicle(car, 1, 0, false, .05, []).state }; vehicles.adoptShared([car, air], 'driver', { elapsed: 5 + i * .05, delay: 0 }); vehicles.sharedStep(.05, W); }
+    expect(Math.abs(vehicles.viewMounted!.z - car.z)).toBeLessThan(1.2);
+    const at = vehicles.models.car.position.z; car = { ...car, occupants: [null, 'driver', null, null] };
+    now += 5; vehicles.adoptShared([car, air], 'driver', { elapsed: 7.05, delay: 0 }); vehicles.sharedStep(.005);
+    expect(vehicles.driveError).toBeNull(); expect(Math.abs(vehicles.models.car.position.z - at)).toBeLessThan(.3);
+    // A wreck is the host's.
+    car = { ...car, occupants: ['driver', null, null, null], health: 0 }; now += 50; vehicles.adoptShared([car, air], 'driver'); vehicles.sharedStep(.05, W); expect(vehicles.driveError).toBeNull();
+  } finally { vehicles.dispose(); }
+});

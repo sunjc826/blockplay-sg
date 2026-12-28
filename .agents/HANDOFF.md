@@ -1,5 +1,14 @@
 # Blockplay: portable agent handoff
 
+## The Humvee: the drawing delay and the camera (2026-12-30)
+
+The car you drive now moves in the frame you press the key (`vehicle-prediction.ts`); it used to be drawn a fifth of a second
+or more late. The camera behind it has some give (`vehicle-chase.ts`) and looks over the roof. Both are explained in
+`docs/VEHICLE-COMBAT.md`. `canvas.dataset.vehicleDrawn` carries the drawn pose, the host's, and how far apart they are being
+eased. Driven in the real engine on the training ground, slowly (8 to 12 frames a second here). Not checked: a match with
+other people, hilly districts, the owner's PC. Only the car: the helicopter could be done the same way.
+Still on the list, waiting for the owner: engine sound and dust.
+
 ## The Humvee's roof gun (2026-12-30)
 
 It takes time to swing, kicks, rocks the car, shakes the view, throws cases and smokes when hot, with real fire at the muzzle
@@ -14,8 +23,7 @@ wide as the car when turned; it is now the shape it is (`vehicle-hull.ts`), slid
 after a bounce, and the handbrake takes some road. The roof gun fires the 500 rounds a minute it was meant to (it was 400).
 Hitting an enemy with the car hurts or kills them; the driver's own side is only thrown off balance. All in
 `docs/VEHICLE-COMBAT.md`. Driving over low obstacles was dropped: nearly all of them are water. Driven and fired in the real
-engine on the training ground; running somebody over was only tested in the host's rules, not watched. Still on the list, waiting for
-the owner: the drawing delay, the camera, engine sound and dust.
+engine on the training ground; running somebody over was only tested in the host's rules, not watched. 
 The fixture `scripts/fixtures/humvee-view.html` is out of date: it starts the player far from the car, and the HUD can no longer be cloned.
 
 ## Volumetric smoke and light (2026-12-28)

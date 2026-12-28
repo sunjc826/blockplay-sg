@@ -182,6 +182,7 @@ import { resolveVehicleCrossing, vehicleArrivalClear } from './vehicle-crossing'
 import type { VehicleCrewTransfer } from './arena-rules';
 import type { VehicleState } from './vehicle-rules';
 import { createFpsVehicles, vehicleModelSteps } from './fps-vehicles';
+import { CAR_CHASE, createChaseCamera } from './vehicle-chase';
 import { minimapContactRange, MINIMAP_CONTACT_RANGE, type MinimapMarker } from './minimap';
 import { MINIMAP_SIGHT_SECONDS, minimapMarkers, minimapSightings, type MinimapCloud } from './fps-minimap-contacts';
 import type { VehicleKind } from './vehicle-rules';
@@ -773,6 +774,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   if (options.arena?.environment && deploymentPoints.length) options.arena.environment.deployments = deploymentPoints;
   vehicles.omit(checkpoint?.vehicleDepartures?.[region]?.kinds ?? []);
   let arenaRuntime: ReturnType<typeof createArenaRuntime> | null = null;
+  const carChase = createChaseCamera();
   const chaseRay = new THREE.Raycaster(), chaseTarget = new THREE.Vector3(), chaseOffset = new THREE.Vector3();
   let vehicleView: 'first-person' | 'third-person' = checkpoint?.vehicleTravel?.view ?? 'third-person';
   let restoreVehicleLook = !!checkpoint?.vehicleTravel?.crew;
@@ -3433,26 +3435,35 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   function updateVehicleCamera(dt: number) {
     const v = vehicles.viewMounted; if (!v) return;
-    vehicles.inside = firstPersonVehicle();
+    let widen = 0; vehicles.inside = firstPersonVehicle();
     if (firstPersonVehicle()) {
       placeVehicleFirstPersonCamera(camera, vehicles.models[v.kind], v, vehicles.seat ?? 0, yaw, pitch);
     } else {
-      const target = new THREE.Vector3(v.x, v.y + 1.65, v.z), distance = v.kind === 'car' ? 8.5 : 13;
+      const car = v.kind === 'car' ? carChase.follow(v, dt, !!motionPreference?.matches) : null; widen = car?.widen ?? 0;
+      const target = new THREE.Vector3(v.x, (car?.y ?? v.y) + 1.65, v.z), distance = car?.distance ?? 13;
       const direction = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      const wanted = target.clone().addScaledVector(direction, distance); wanted.y = Math.max(.7, wanted.y);
+      const wanted = target.clone().addScaledVector(direction, distance); if (car) wanted.y += CAR_CHASE.over; wanted.y = Math.max(.7, wanted.y);
       const offset = wanted.clone().sub(target); chaseRay.set(target, offset.clone().normalize()); chaseRay.near = .2; chaseRay.far = offset.length();
       // Riders and other figures are not camera obstacles: a nearby head used
       // to pull the chase camera into the cab on alternating frames.
-      const obstruction = firstVisibleHit(chaseRay, world.scene.children.filter(o => o !== vehicles.root && !o.userData.fpsEffect && !o.userData.arenaActorId), false, true);
-      camera.position.copy(obstruction ? target.clone().addScaledVector(offset.normalize(), Math.max(.5, obstruction.distance - .4)) : wanted);
-      camera.lookAt(target);
+      const solid = world.scene.children.filter(o => o !== vehicles.root && !o.userData.fpsEffect && !o.userData.arenaActorId), length = offset.length(); offset.normalize();
+      let obstruction: ReturnType<typeof firstVisibleHit> | null = firstVisibleHit(chaseRay, solid, false, true);
+      if (car && obstruction && Math.abs(v.speed) > 3) {
+        // A lamp post or a trunk going by does not jerk the camera in: something that wide is not in the way to both sides.
+        const side = new THREE.Vector3(offset.z, 0, -offset.x).normalize().multiplyScalar(.6);
+        if ([1, -1].every(way => { chaseRay.ray.origin.copy(target).addScaledVector(side, way); return !firstVisibleHit(chaseRay, solid, false, true); })) obstruction = null;
+      }
+      const open = obstruction ? Math.max(.5, obstruction.distance - .4) : length;
+      camera.position.copy(target).addScaledVector(offset, car ? carChase.clear(length, open, dt) : open);
+      if (car) camera.lookAt(camera.position.x - direction.x, camera.position.y - direction.y, camera.position.z - direction.z); else camera.lookAt(target);
     }
     const impact = vehicles.impactView;
     applyVehicleImpactCamera(camera, impact, firstPersonVehicle());
     canvas.dataset.vehicleImpact = JSON.stringify(impact);
-    camera.fov = THREE.MathUtils.damp(camera.fov, (ads || touchAim) && !vehicles.canUseFirearm ? 48 : 68, 8, dt);
+    camera.fov = THREE.MathUtils.damp(camera.fov, (ads || touchAim) && !vehicles.canUseFirearm ? 48 : 68 + widen, 8, dt);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     canvas.dataset.vehicleView = firstPersonVehicle() ? 'first-person' : 'third-person';
+    canvas.dataset.vehicleDrawn = JSON.stringify({ x: v.x, z: v.z, yaw: v.yaw, speed: v.speed, error: vehicles.driveError, host: vehicles.mounted && { x: vehicles.mounted.x, z: vehicles.mounted.z, speed: vehicles.mounted.speed } });
     canvas.dataset.vehicleCamera = JSON.stringify({ x: camera.position.x, y: camera.position.y, z: camera.position.z, pitch: camera.rotation.x, yaw: camera.rotation.y, roll: camera.rotation.z });
   }
   /** Places every camera, then eases the view across a boarding or a step out instead of cutting. */
@@ -4725,7 +4736,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const oldVehicle = vehicles.active, oldSeat = vehicles.seat;
     if (frame.snapshot?.vehicles && options.arena) {
       // Their rounds arrive with the snapshot's own and are drawn in flight; the shot itself is heard.
-      for (const shot of vehicles.adoptShared(frame.snapshot.vehicles, options.arena.session.id)) {
+      for (const shot of vehicles.adoptShared(frame.snapshot.vehicles, options.arena.session.id, { elapsed: frame.snapshot.elapsed, delay: arenaRuntime.controlDelay })) {
         const gun = VEHICLE_COMBAT[shot.kind];
         if (shot.kind === vehicles.active) shotSound({ ...gun, mounted: true }, shot.origin); else otherShot(shot.origin, gun.caliberMm, gun.damage, 0, undefined, `vehicle:${shot.kind}`, undefined, undefined, true);
         mountedShots.push(shot.kind);
@@ -5567,10 +5578,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }
     updateArena(realDt);
     if (arenaRuntime) {
-      vehicles.sharedStep(realDt);
+      vehicles.sharedStep(realDt, vehicles.active && hud.phase === 'playing' && !arenaConditionModifiers(conditions).frozen ? sharedVehicleControls() : undefined);
       arenaRuntime.presentVehicleRiders(vehicles.viewStates);
       if (previousVehicle === vehicles.active && previousHeading !== undefined && vehicles.viewMounted)
-        yaw += Math.atan2(Math.sin(vehicles.viewMounted.yaw - previousHeading), Math.cos(vehicles.viewMounted.yaw - previousHeading));
+        yaw += carChase.turn(Math.atan2(Math.sin(vehicles.viewMounted.yaw - previousHeading), Math.cos(vehicles.viewMounted.yaw - previousHeading)), realDt, vehicles.active !== 'car' || firstPersonVehicle() || !!motionPreference?.matches);
+      if (vehicles.active !== 'car' || firstPersonVehicle()) carChase.reset();
     }
     let moving = false, sprinting = false, fireReady = true;
     // Let the final dummy settle behind the results without advancing the drill timer.
@@ -5823,7 +5835,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const climb = kick.climb.toFixed(4);
     if (climb !== canvas.dataset.fxClimb) canvas.dataset.fxClimb = climb;
     if (effects.style.id !== canvas.dataset.fxStyle) canvas.dataset.fxStyle = effects.style.id;
-    const mountedSpeed = Math.abs(vehicles.mounted?.speed || 0), clockNow = performance.now() / 1000;
+    const mountedSpeed = Math.abs(vehicles.felt?.speed || 0), clockNow = performance.now() / 1000;
     worldLoops.update(worldLoopTargets({ playing: hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false || hud.phase === 'playing' && !!hud.arenaSelf?.parachuting, deafened: !!conditions.deafened,
       vehicle: vehicles.active ?? null, speed: mountedSpeed, rain: atmosphere.air.rain, wind: atmosphere.air.wind * atmosphere.air.gust, sheltered: atmosphere.air.sheltered, underground: underground(), coastal: !!COASTAL_SEA[region ?? ''],
       hydrant: hydrantNear(), merlionFiring: merlionOperating() && trigger, inMovingLift: wasInMovingLift, parachuting: wasParachuting, transport: transportNear }), hud.muted);
@@ -5832,7 +5844,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       else if (vehicles.active && vehicles.seat !== lastSeat && lastSeat !== null) handsSound('world-seat', 0);
       if (lastVehicleSpeed - mountedSpeed > CRASH_SPEED_LOSS && vehicles.active && lastVehicle === vehicles.active && clockNow - lastCrash > .6) { playTake('world-vehicle-crash', .8); lastCrash = clockNow; }
       // Anything lighter than a crash, a wall brushed or somebody hit, is a duller knock.
-      const knock = vehicles.active === 'car' ? vehicles.mounted?.impact : undefined;
+      const knock = vehicles.active === 'car' ? vehicles.felt?.impact : undefined;
       if (knock && knock.serial !== lastKnock) { if (lastKnock >= 0 && knock.speed > 2.5 && clockNow - lastCrash > .35) { playTake('world-vehicle-crash', Math.min(.5, .12 + knock.speed * .05), { rate: .72 }); lastCrash = clockNow; } }
       lastKnock = vehicles.active === 'car' ? knock?.serial ?? 0 : -1;
       if (boarding) {
@@ -5853,7 +5865,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (motor && motorGain && audio) {
       const active = hud.phase === 'playing' && vehicles.mounted && !isDragonBoat(vehicles.mounted.kind) && !hud.muted && !worldLoops.playing('vehicle');
       motorGain.gain.setTargetAtTime(active ? .035 : 0, audio.currentTime, .08);
-      motor.frequency.setTargetAtTime(vehicles.active === 'helicopter' ? 54 + Math.sin(hud.elapsed * 24) * 8 : 35 + Math.abs(vehicles.mounted?.speed || 0) * 4, audio.currentTime, .05);
+      motor.frequency.setTargetAtTime(vehicles.active === 'helicopter' ? 54 + Math.sin(hud.elapsed * 24) * 8 : 35 + mountedSpeed * 4, audio.currentTime, .05);
     }
     earRing.update(hud.phase === 'playing' ? conditions.deafened : undefined);
     // One read per slide: the surface raycast is not free.

@@ -674,6 +674,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   }
   const presentations = new Map<string, ReturnType<typeof createActorPresentation>>();
   const reconciliation = createInputReconciliation();
+  /** When each set of a guest's vehicle controls was sent, and how long they take to come back in a state, in seconds. */
+  const controlsSent = new Map<number, number>(); let controlDelay = 0;
   const acknowledgements = new Map<string, { sequence: number; deaths: number; vehicle?: VehicleKind }>();
   const retiredMatches = new Set<string>();
   const newMatchId = () => `${session.id}:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
@@ -841,6 +843,12 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
         const self = payload.snapshot.actors.find(actor => actor.id === session.id);
         const ack = object(payload.acknowledgedInputs) ? payload.acknowledgedInputs[session.id] : undefined;
         if (self?.alive && !self.vehicle && !spawnPending && Number.isSafeInteger(ack)) reconciliation.acknowledge(ack as number, self);
+        const sent = controlsSent.get(ack as number);
+        if (sent !== undefined) {
+          for (const key of controlsSent.keys()) if (key < (ack as number)) controlsSent.delete(key);
+          // Controls go out twenty times a second, so on average half of that has passed since the last that are in.
+          const taken = Math.max(0, Math.min(.5, (performance.now() - sent) / 1000 - .025)); controlDelay = controlDelay ? controlDelay + (taken - controlDelay) * .1 : taken;
+        }
       }
       if (payload.type === 'arena-hit' && object(payload.hit) && (payload.hit.hitId === null || typeof payload.hit.hitId === 'string') && typeof payload.hit.killed === 'boolean' && finite(payload.hit.damage) && payload.hit.damage >= 0 && payload.hit.damage <= 200) pendingHit = payload.hit as unknown as ArenaShot;
     }
@@ -1110,7 +1118,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     const self = snapshot?.actors.find(actor => actor.id === session.id);
     if (!self || !matchId) return;
     const sequence = ++inputSequence;
-    if (!self.vehicle) reconciliation.record(sequence, input);
+    if (!self.vehicle) { reconciliation.record(sequence, input); controlsSent.clear(); }
+    else { controlsSent.set(sequence, performance.now()); if (controlsSent.size > 64) controlsSent.delete(controlsSent.keys().next().value!); }
     session.send({ type: 'arena-input', input, sequence, matchId, deaths: self.deaths, vehicle: self.vehicle });
   }
   function vehicleAction(action: 'enter' | 'exit' | 'switch', kind?: VehicleKind) {
@@ -1353,6 +1362,8 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   }
   return {
     armSteps,
+    /** Seconds between giving a vehicle its controls and seeing them in a state; nothing for whoever hosts. */
+    get controlDelay() { return controlDelay; },
     placePlayer, wearRange, endRangeDrill, setRangeDrill, stationVehicle,
     navigationGraphStatus: () => simulation?.navigationGraphStatus() ?? null,
     /**

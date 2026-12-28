@@ -313,6 +313,22 @@ it('synchronizes driver/gunner seats, shared ammo, movement, late snapshots and 
   } finally { host.dispose(); guest.dispose(); }
 });
 
+it("tells a guest at the wheel how long their controls take to come back, and a host nothing", () => {
+  vi.useFakeTimers();
+  const [hostSession, guestSession] = localPair(), environment = { bounds: MARINA_BOUNDS, move: moveInMarina, spawns: [{ x: 3.5, z: 0 }], endless: true };
+  const vehicles = { spawns: { car: { x: 0, z: 0, yaw: 0 }, helicopter: { x: 30, z: 0, yaw: 0 } } };
+  const host = createArenaRuntime({ scene: new THREE.Scene(), obstacles: [], session: hostSession, botCount: 0, environment, vehicles });
+  const guest = createArenaRuntime({ scene: new THREE.Scene(), obstacles: [], session: guestSession, botCount: 0, environment, vehicles });
+  const drive = { forward: 1, steer: 0, lift: 0, brake: false, boost: false, fire: false };
+  try {
+    for (let i = 0; i < 2; i++) { host.update(.1, input(3.5, 0, true)); guest.update(.1, input(3.5, 0, true)); }
+    guest.vehicleAction('enter', 'car'); expect(guest.controlDelay).toBe(0);
+    for (let i = 0; i < 20; i++) { host.update(.05, input(3.5, 0, true)); guest.update(.05, { ...input(3.5, 0, true), vehicleControls: drive }); vi.advanceTimersByTime(50); }
+    expect(guest.update(.05, input(3.5, 0, true)).self?.seat).toBe(0);
+    expect(guest.controlDelay).toBeGreaterThan(0); expect(guest.controlDelay).toBeLessThan(.15); expect(host.controlDelay).toBe(0);
+  } finally { host.dispose(); guest.dispose(); }
+});
+
 describe('bot fire against rendered cover', () => {
   // An expedition arena: no vehicles, and the only wall is a scene mesh that
   // the box obstacle list knows nothing about.
