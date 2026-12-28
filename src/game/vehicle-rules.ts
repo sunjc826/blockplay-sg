@@ -1,6 +1,7 @@
 import { marinaPoint } from './marina-layout';
 import { MARINA_BOUNDS, type Obstacle } from './marina-collision';
-import { type RegionBounds, createRegionMovement, overlapsObstacle, overlapsObstacleRect } from './region-collision';
+import { type RegionBounds, createRegionMovement, overlapsObstacle } from './region-collision';
+import { hullContact, hullCorners, hullOverlaps, type HullPlace, type HullSize } from './vehicle-hull';
 import { recordVehicleImpact } from './vehicle-impact';
 import { VEHICLE_COMBAT } from './vehicle-combat';
 import { DRAGON_BOAT_SPAWNS, MARINA_CAMP_DECKS, MARINA_WATER, canPaddle, isDragonBoat, type DragonBoatKind } from './marina-water';
@@ -47,11 +48,15 @@ export const VEHICLE_SPAWNS = { car: marinaPoint({ x: -48, z: 68, yaw: -Math.PI 
 export const createVehicle = (kind: VehicleKind, spawn: VehicleSpawn = isDragonBoat(kind) ? DRAGON_BOAT_SPAWNS[kind] : VEHICLE_SPAWNS[kind]): VehicleState => ({ kind, despawned: false, ...spawn, y: isDragonBoat(kind) ? MARINA_WATER.surface : .13, speed: 0, lateralSpeed: 0, steering: 0, yawSpeed: 0, climb: 0, health: VEHICLE_COMBAT[kind].health, ammo: VEHICLE_COMBAT[kind].ammo, weaponCooldown: 0 });
 const damp = (a: number, b: number, rate: number, dt: number) => b + (a - b) * Math.exp(-rate * dt);
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-export function vehicleBounds(v: VehicleState): Obstacle {
-  const width = isDragonBoat(v.kind) ? .95 : v.kind === 'car' ? 1.25 : 1.35, length = isDragonBoat(v.kind) ? 4.5 : v.kind === 'car' ? 2.35 : 3.8;
+/** Half the width and half the length of each hull. */
+export const hullSize = (kind: VehicleKind): HullSize => isDragonBoat(kind) ? { width: .95, length: 4.5 } : kind === 'car' ? { width: 1.25, length: 2.35 } : { width: 1.35, length: 3.8 };
+/** What a hull keeps others out of: its true outline, turned as it is turned, inside the box that holds it. */
+export function vehicleBounds(v: Pick<VehicleState, 'kind' | 'x' | 'z' | 'yaw'>): Obstacle {
+  const { width, length } = hullSize(v.kind);
   const x = Math.abs(Math.cos(v.yaw)) * width + Math.abs(Math.sin(v.yaw)) * length;
   const z = Math.abs(Math.sin(v.yaw)) * width + Math.abs(Math.cos(v.yaw)) * length;
-  return { minX: v.x - x, maxX: v.x + x, minZ: v.z - z, maxZ: v.z + z };
+  const box = { minX: v.x - x, maxX: v.x + x, minZ: v.z - z, maxZ: v.z + z };
+  return isDragonBoat(v.kind) ? box : { ...box, footprint: hullCorners(v, hullSize(v.kind)) };
 }
 /** Total horizontal motion, including a post-impact skid. */
 export const vehicleSpeed = (v: VehicleState) => Math.hypot(v.speed, v.lateralSpeed ?? 0);
@@ -68,6 +73,8 @@ export const CAR_HANDLING = {
   launch: 13, topEndPull: 5, reversePull: 9,
   /** Throttle against the direction of travel is the foot brake. */
   footBrake: 22,
+  /** The handbrake locks the wheels: it slows less than the foot brake, and a sideways slide only as fast as `handSlide`. */
+  handBrake: 11, handSlide: 8,
   /** Lifting off: a constant drag plus a share of the speed, per second. */
   rollingDrag: 1.2, engineBraking: .45,
   /** Seconds-inverse for the wheel to follow the control, and to centre again. */
@@ -111,45 +118,88 @@ function contactFraction(clear: (fraction: number) => boolean) {
 
 /** Keep tangent momentum; only the velocity into a surface receives an impulse. */
 function horizontalMotion(v: VehicleState, yaw: number, speed: number, lateral: number, yawSpeed: number, dt: number,
-  clear: (x: number, z: number) => boolean, gradeClear: (x: number, z: number, nx: number, nz: number) => boolean = () => true) {
+  clear: (x: number, z: number) => boolean, gradeClear: (x: number, z: number, nx: number, nz: number) => boolean = () => true,
+  /** The way out of whatever solid thing a hull standing here would be in, at any angle; without it, walls run along x or z. */
+  surfaceAt: (x: number, z: number) => { x: number; z: number } | null = () => null) {
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
   let vx = -sin * speed + cos * lateral, vz = -cos * speed - sin * lateral;
   let { x, z } = v;
-  let hitX = 0, hitZ = 0, impulseX = 0, impulseZ = 0, blocked = false;
+  // The hardest touch on each surface met: a second wall in a corner adds to the first, more of the same wall does not.
+  const hits: { nx: number; nz: number; approach: number; change: number }[] = [];
+  let blocked = false;
   const steps = Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / .25));
-  const impulse = (axis: 'x' | 'z') => {
-    const incoming = axis === 'x' ? vx : vz, approach = Math.abs(incoming);
-    const restitution = approach > 2.5 ? (v.kind === 'car' ? .22 : .16) : 0;
-    const outgoing = -incoming * restitution;
-    if (axis === 'x') { if (approach > hitX) impulseX = outgoing - incoming; hitX = Math.max(hitX, approach); vx = outgoing; }
-    else { if (approach > hitZ) impulseZ = outgoing - incoming; hitZ = Math.max(hitZ, approach); vz = outgoing; }
+  /** Take the velocity into a surface facing (nx, nz), give a little of it back, and leave the rest alone. */
+  const strike = (nx: number, nz: number) => {
+    const approach = -(vx * nx + vz * nz);
+    const restitution = approach > 2.5 ? (v.kind === 'car' ? .22 : .16) : 0, change = approach * (1 + restitution);
+    vx += nx * change; vz += nz * change;
+    const same = hits.find(h => h.nx * nx + h.nz * nz > .7);
+    if (!same) hits.push({ nx, nz, approach, change }); else if (approach > same.approach) Object.assign(same, { nx, nz, approach, change });
     // A corner leading into a wall gives the hull a turn away from the impact.
     // Symmetric, head-on contacts have no lever arm and do not invent a spin.
-    const nx = axis === 'x' ? -Math.sign(incoming) : 0, nz = axis === 'z' ? -Math.sign(incoming) : 0;
     const front = -sin * nx - cos * nz, side = cos * nx - sin * nz;
-    const width = v.kind === 'car' ? 1.25 : 1.35, length = v.kind === 'car' ? 2.35 : 3.8;
+    const { width, length } = hullSize(v.kind);
     const support = (n: number) => Math.abs(n) < 1e-5 ? 0 : -Math.sign(n);
     const rx = -sin * length * support(front) + cos * width * support(side);
     const rz = -cos * length * support(front) - sin * width * support(side);
-    const turn = (axis === 'x' ? rz : -rx) * (outgoing - incoming);
-    if (approach > 2.5) yawSpeed = clamp(yawSpeed + turn * .045, -1.2, 1.2);
+    if (approach > 2.5) yawSpeed = clamp(yawSpeed + (rz * nx - rx * nz) * change * .045, -1.2, 1.2);
     blocked = true;
   };
   for (let i = 0; i < steps; i++) {
-    const dx = vx * dt / steps;
+    // Straight on to the first surface, then along it with what is left of the step.
+    let left = dt / steps;
+    for (let slides = 0; slides < 3 && left > 1e-9; slides++) {
+      const dx = vx * left, dz = vz * left;
+      if (!dx && !dz) { left = 0; break; }
+      const fraction = contactFraction(t => clear(x + dx * t, z + dz * t) && gradeClear(x, z, x + dx * t, z + dz * t));
+      x += dx * fraction; z += dz * fraction; left *= 1 - fraction;
+      if (fraction === 1) break;
+      const surface = surfaceAt(x + dx * .001, z + dz * .001);
+      if (!surface || vx * surface.x + vz * surface.z >= 0) break;
+      strike(surface.x, surface.z);
+    }
+    if (left <= 1e-9) continue;
+    // The edge of the district, a bank or a wall with no angle of its own: one axis at a time.
+    const dx = vx * left;
     if (dx !== 0) {
       const fraction = contactFraction(t => clear(x + dx * t, z) && gradeClear(x, z, x + dx * t, z));
       x += dx * fraction;
-      if (fraction < 1) impulse('x');
+      if (fraction < 1) strike(-Math.sign(vx), 0);
     }
-    const dz = vz * dt / steps;
+    const dz = vz * left;
     if (dz !== 0) {
       const fraction = contactFraction(t => clear(x, z + dz * t) && gradeClear(x, z, x, z + dz * t));
       z += dz * fraction;
-      if (fraction < 1) impulse('z');
+      if (fraction < 1) strike(0, -Math.sign(vz));
     }
   }
-  return { x, z, speed: (-sin * vx - cos * vz) || 0, lateralSpeed: (cos * vx - sin * vz) || 0, yawSpeed, blocked, impulse: { x: impulseX, y: 0, z: impulseZ }, impactSpeed: Math.hypot(hitX, hitZ) };
+  const impulseX = hits.reduce((sum, h) => sum + h.nx * h.change, 0), impulseZ = hits.reduce((sum, h) => sum + h.nz * h.change, 0);
+  return { x, z, speed: (-sin * vx - cos * vz) || 0, lateralSpeed: (cos * vx - sin * vz) || 0, yawSpeed, blocked, impulse: { x: impulseX, y: 0, z: impulseZ }, impactSpeed: Math.hypot(...hits.map(h => h.approach)) };
+}
+
+/** What a hull could touch this tick, so that the many questions asked of it are not asked of the whole district. */
+function obstaclesNear(v: VehicleState, size: HullSize, dt: number, obstacles: readonly Obstacle[]) {
+  // It can gain or be thrown a little on top of the speed it has.
+  const reach = Math.hypot(size.width, size.length) + (vehicleSpeed(v) + 5) * dt + EASE_LIMIT + .1;
+  return obstacles.filter(o => o.minX < v.x + reach && o.maxX > v.x - reach && o.minZ < v.z + reach && o.maxZ > v.z - reach);
+}
+/** The way out of the solid thing a hull is deepest in, or null when it is in none. */
+function surfaceAt(at: HullPlace, size: HullSize, obstacles: readonly Obstacle[], level: (o: Obstacle) => boolean) {
+  let found: ReturnType<typeof hullContact> = null;
+  for (const o of obstacles) { const contact = level(o) ? hullContact(o, at, size) : null; if (contact && (!found || contact.depth > found.depth)) found = contact; }
+  return found;
+}
+/** How far a turning hull may be shifted, in one step, to keep clear of what its corners swing into. */
+const EASE_LIMIT = .3;
+function easeOut(at: HullPlace, size: HullSize, obstacles: readonly Obstacle[], level: (o: Obstacle) => boolean) {
+  let { x, z } = at;
+  for (let i = 0; i < 4; i++) {
+    const surface = surfaceAt({ ...at, x, z }, size, obstacles, level);
+    if (!surface) return { x, z };
+    x += surface.x * (surface.depth + 1e-4); z += surface.z * (surface.depth + 1e-4);
+    if (Math.hypot(x - at.x, z - at.z) > EASE_LIMIT) return null;
+  }
+  return surfaceAt({ ...at, x, z }, size, obstacles, level) ? null : { x, z };
 }
 
 export function driveVehicle(v: VehicleState, forward: number, steer: number, brake: boolean, dt: number, obstacles: readonly Obstacle[], bounds: VehicleWorldBounds = MARINA_BOUNDS): VehicleMovement {
@@ -159,14 +209,17 @@ export function driveVehicle(v: VehicleState, forward: number, steer: number, br
   const h = CAR_HANDLING;
   forward = clamp(forward, -1, 1); steer = clamp(steer, -1, 1);
   let speed: number;
-  if (brake) speed = damp(v.speed, 0, 15, dt);
-  else if (forward && forward * v.speed < 0) speed = toward(v.speed, 0, h.footBrake * Math.abs(forward) * dt);
+  const footBrake = h.footBrake * Math.abs(forward) * dt;
+  if (brake) speed = toward(v.speed, 0, h.handBrake * dt);
+  // Rolling the wrong way, and more than this tick's braking can stop. Slower than that, the throttle has it: a trace of
+  // backward speed, left after a bounce, must not hold the brake on for good.
+  else if (forward && forward * v.speed < 0 && Math.abs(v.speed) > footBrake) speed = toward(v.speed, 0, footBrake);
   else if (forward > 0) speed = Math.min(Math.max(v.speed, h.topSpeed), v.speed + forward * (h.launch + (h.topEndPull - h.launch) * clamp(v.speed / h.topSpeed, 0, 1)) * dt);
   else if (forward < 0) speed = Math.max(Math.min(v.speed, -h.reverseSpeed), v.speed + forward * h.reversePull * dt);
   else speed = toward(damp(v.speed, 0, h.engineBraking, dt), 0, h.rollingDrag * dt);
   // Tyres: a small slip is taken up at once, a slide only as fast as friction allows.
   const slip = v.lateralSpeed ?? 0;
-  const lateral = brake ? damp(slip, 0, 12, dt) : toward(slip, 0, Math.min(Math.abs(slip) * (1 - Math.exp(-h.grip * dt)), h.friction * dt));
+  const lateral = brake ? toward(slip, 0, h.handSlide * dt) : toward(slip, 0, Math.min(Math.abs(slip) * (1 - Math.exp(-h.grip * dt)), h.friction * dt));
   // Sliding uses up some of the top speed.
   const reach = Math.sqrt(Math.max(0, h.topSpeed ** 2 - lateral ** 2));
   speed = clamp(speed, -reach, reach);
@@ -175,11 +228,18 @@ export function driveVehicle(v: VehicleState, forward: number, steer: number, br
   if (Math.abs(steering) < 1e-6) steering = 0;
   let steerYaw = v.yaw - carYawRate(steering, speed) * dt;
   let yaw = steerYaw + yawSpeed * dt;
+  const size = hullSize('car'), near = obstaclesNear(v, size, dt, obstacles);
+  const levelAt = (x: number, z: number) => { const ground = bounds.groundHeight?.(x, z) ?? 0; return (o: Obstacle) => ground + .13 < (o.maxY ?? Infinity) && ground + 2.7 > (o.minY ?? 0); };
   const clear = (x: number, z: number, heading = yaw) => {
-    const b = vehicleBounds({ ...v, x, z, yaw: heading }), ground = bounds.groundHeight?.(x, z) ?? 0;
-    return withinWorld(b, bounds) && !obstacles.some(o => (ground + .13 < (o.maxY ?? Infinity) && ground + 2.7 > (o.minY ?? 0)) && overlapsObstacleRect(o, x, z, (b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2));
+    const at = { x, z, yaw: heading }, level = levelAt(x, z);
+    return withinWorld(vehicleBounds({ kind: 'car', ...at }), bounds) && !near.some(o => level(o) && hullOverlaps(o, at, size));
   };
-  if (!clear(v.x, v.z)) { yaw = steerYaw = v.yaw; }
+  let { x: fromX, z: fromZ } = v;
+  if (!clear(v.x, v.z)) {
+    // The turn swings a corner into something: the hull is eased off it, as tyres would let it, or does not turn.
+    const eased = easeOut({ x: v.x, z: v.z, yaw }, size, near, levelAt(v.x, v.z));
+    if (eased && clear(eased.x, eased.z)) { fromX = eased.x; fromZ = eased.z; } else yaw = steerYaw = v.yaw;
+  }
   // Neither the wheel nor a collision spin rotates the hull's world-space momentum;
   // the tyres bring it round on the following frames.
   const turn = yaw - v.yaw;
@@ -194,7 +254,8 @@ export function driveVehicle(v: VehicleState, forward: number, steer: number, br
     const past = ground(nx + (nx - x) / run * g.run, nz + (nz - z) / run * g.run);
     return Math.abs(past - to) <= g.run * g.grade + 1e-5;
   };
-  const motion = horizontalMotion(v, yaw, along, across, yawSpeed, dt, clear, gradeClear);
+  const motion = horizontalMotion({ ...v, x: fromX, z: fromZ }, yaw, along, across, yawSpeed, dt, clear, gradeClear,
+    (x, z) => surfaceAt({ x, z, yaw }, size, near, levelAt(x, z)));
   const { blocked, impactSpeed, impulse, ...next } = motion;
   // Whatever the car rose this tick beyond what the grade allows, it rode over as a kerb.
   const mounted = ground ? ground(next.x, next.z) - ground(v.x, v.z) - Math.hypot(next.x - v.x, next.z - v.z) * g.grade : 0;
@@ -220,16 +281,17 @@ export function stepVehicleWreck(v: VehicleState, dt: number, obstacles: readonl
   const total = vehicleSpeed(v), kept = grounded ? Math.max(0, total - tune.friction * dt) : total * Math.exp(-tune.drag * dt);
   const share = total > 1e-3 ? Math.min(kept, WRECK_MAX_SPEED) / total : 0;
   const yawSpeed = damp(v.yawSpeed ?? 0, 0, grounded ? tune.spinDamp : .2, dt);
+  const size = hullSize(v.kind), near = obstaclesNear(v, size, dt, obstacles), level = (o: Obstacle) => v.y + WRECK_STEP < (o.maxY ?? Infinity) && v.y + tune.height > (o.minY ?? 0);
   const clear = (x: number, z: number, heading: number) => {
-    const b = vehicleBounds({ ...v, x, z, yaw: heading }), halfX = (b.maxX - b.minX) / 2, halfZ = (b.maxZ - b.minZ) / 2;
-    return withinWorld(b, bounds) && (bounds.groundHeight?.(x, z) ?? 0) + .13 <= v.y + WRECK_STEP &&
-      !obstacles.some(o => v.y + WRECK_STEP < (o.maxY ?? Infinity) && v.y + tune.height > (o.minY ?? 0) && overlapsObstacleRect(o, x, z, halfX, halfZ));
+    const at = { x, z, yaw: heading };
+    return withinWorld(vehicleBounds({ kind: v.kind, ...at }), bounds) && (bounds.groundHeight?.(x, z) ?? 0) + .13 <= v.y + WRECK_STEP &&
+      !near.some(o => level(o) && hullOverlaps(o, at, size));
   };
   // A spin that would swing the hull into something stops, not the momentum.
   const turn = clear(v.x, v.z, v.yaw + yawSpeed * dt) ? yawSpeed * dt : 0, yaw = v.yaw + turn;
   const speed = v.speed * share, lateral = (v.lateralSpeed ?? 0) * share;
   const along = speed * Math.cos(turn) - lateral * Math.sin(turn), across = lateral * Math.cos(turn) + speed * Math.sin(turn);
-  const { blocked, impactSpeed, impulse, ...next } = horizontalMotion(v, yaw, along, across, turn ? yawSpeed : 0, dt, (x, z) => clear(x, z, yaw));
+  const { blocked, impactSpeed, impulse, ...next } = horizontalMotion(v, yaw, along, across, turn ? yawSpeed : 0, dt, (x, z) => clear(x, z, yaw), undefined, (x, z) => surfaceAt({ x, z, yaw }, size, near, level));
   let climb = v.climb - 9.8 * dt, y = Math.min(120, v.y + climb * dt), impactY = 0, impulseY = 0;
   const floor = floorAt(next.x, next.z, Math.max(v.y, y));
   if (y <= floor || grounded && y - floor < .25) {
@@ -302,17 +364,18 @@ export function vehicleExit(v: VehicleState, obstacles: readonly Obstacle[], bou
     return null;
   }
   if (v.kind === 'helicopter' && (vehicleSpeed(v) > 2 || v.y > (bounds.groundHeight?.(v.x,v.z)??0)+.3 || Math.abs(v.climb) > .5)) return null;
-  const radius = .38, hull = vehicleBounds(v), nominal = v.kind === 'car' ? 3.2 : 4.3;
+  const radius = .38, hull = vehicleBounds(v), size = hullSize(v.kind), nominal = v.kind === 'car' ? 3.2 : 4.3;
   const movement = createRegionMovement(bounds);
   const clear = (x: number, y: number, z: number) => movement.canOccupy(x, z, radius, obstacles.filter(o => y < (o.maxY ?? Infinity) - 1e-5));
   // Keep the door-side preference, then inspect the rest of the perimeter.
   const angles = [Math.PI / 2, -Math.PI / 2, Math.PI, 0, ...Array.from({ length: 32 }, (_, i) => i * Math.PI / 16)];
   for (const angle of angles) {
     const dx = -Math.sin(v.yaw + angle), dz = -Math.cos(v.yaw + angle);
-    // Infantry collides with the hull's world-aligned box. A fixed distance
-    // leaves every candidate inside that box when a vehicle is parked diagonally.
-    const edge = Math.min((hull.maxX - v.x + radius) / Math.max(Math.abs(dx), 1e-8),
-      (hull.maxZ - v.z + radius) / Math.max(Math.abs(dz), 1e-8)) + .06;
+    // Just past the hull's own side or end, whichever this way meets first. Infantry is a square lined up with the
+    // world, so against a hull parked diagonally it reaches as far as its corner.
+    const reach = radius * (Math.abs(Math.cos(v.yaw)) + Math.abs(Math.sin(v.yaw)));
+    const edge = Math.min((size.width + reach) / Math.max(Math.abs(Math.sin(angle)), 1e-8),
+      (size.length + reach) / Math.max(Math.abs(Math.cos(angle)), 1e-8)) + .06;
     for (const distance of [Math.max(nominal, edge), edge, Math.max(nominal, edge) + .8]) {
       const x = v.x + dx * distance, z = v.z + dz * distance, y = floor(x, z);
       if (y === null || !clear(x, y, z) || !movement.canOccupy(x, z, radius, [hull])) continue;

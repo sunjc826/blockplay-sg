@@ -1221,6 +1221,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let enemyStepsHeard = 0;
   // What the world loops and one-off world sounds compare against between frames.
   let lastVehicle: VehicleKind | null = null, lastSeat: number | null = null, lastVehicleSpeed = 0, lastCrash = -Infinity, nextStrokeBeat = 0, wasAiming = false, lastStance = 'stand', wasOnGround = true;
+  /** The last knock heard of the car being ridden in; -1 when in none. */
+  let lastKnock = -1;
   // The view a frame ago and the vehicle it belonged to (undefined while no steady view exists), for the boarding glide.
   const boardingGlide = createBoardingGlide(), lastView = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
   let glideVehicle: VehicleKind | null | undefined, boarding: { cues: BoardingCue[]; elapsed: number } | null = null;
@@ -5597,6 +5599,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         const forward = move.forward, side = move.side;
         const onGround = grounded(), burden = movement(), wade = stageEvents.length && hud.arena?.levolution ? stageWade(stageEvents, hud.arena.levolution.events, eventClock, position.x, position.z, vertical - (world.bounds.groundHeight?.(position.x, position.z) ?? 0)) : null, footScale = footSpeedScale(foodEffects) * (wade?.pace ?? 1);
         wadeDepth = wade?.depth ?? 0;
+        // A car driven onto whoever is standing here leaves them beside it, not inside it.
+        if (!mantle.active && !swimming()) {
+          const aside = vehicles.pushedAside(position, vertical, dt, (x, z) => footMovement.canOccupy(x, Math.max(vertical, world.bounds.groundHeight?.(x, z) ?? 0), z, .38, prone ? .6 : 1.8, liftCollision()));
+          if (aside) position = { ...position, ...aside };
+        }
         coolSlide(slide, dt);
         tickDive(dive, dt);
         if (onGround) { lastGroundY = vertical; if (dive.flying) { landDive(dive, bodyMotion.x, bodyMotion.z); if (dive.thump === 0) feel('land', 1); } }
@@ -5801,6 +5808,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if ((vehicles.active ?? null) !== lastVehicle && (vehicles.active || lastVehicle)) boarding = { cues: boardingCues((vehicles.active ?? lastVehicle)!, !!vehicles.active), elapsed: 0 };
       else if (vehicles.active && vehicles.seat !== lastSeat && lastSeat !== null) handsSound('world-seat', 0);
       if (lastVehicleSpeed - mountedSpeed > CRASH_SPEED_LOSS && vehicles.active && lastVehicle === vehicles.active && clockNow - lastCrash > .6) { playTake('world-vehicle-crash', .8); lastCrash = clockNow; }
+      // Anything lighter than a crash, a wall brushed or somebody hit, is a duller knock.
+      const knock = vehicles.active === 'car' ? vehicles.mounted?.impact : undefined;
+      if (knock && knock.serial !== lastKnock) { if (lastKnock >= 0 && knock.speed > 2.5 && clockNow - lastCrash > .35) { playTake('world-vehicle-crash', Math.min(.5, .12 + knock.speed * .05), { rate: .72 }); lastCrash = clockNow; } }
+      lastKnock = vehicles.active === 'car' ? knock?.serial ?? 0 : -1;
       if (boarding) {
         const was = boarding.elapsed; boarding.elapsed += realDt;
         for (const cue of boardingCuesBetween(boarding.cues, was, boarding.elapsed)) playTake(cue.group, cue.level * HANDS_MIX, { pan: cue.pan, rate: cue.rate });

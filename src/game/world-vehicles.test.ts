@@ -222,7 +222,7 @@ it('keeps helicopter passengers aboard in flight and lands them when the pilot d
 
 it('recovers distant abandoned hulls after two minutes, without refilling a player vehicle', () => {
   const arena = createArena([], 0, 'mixed', environment, options); player(arena, 'p0');
-  arena.vehicleAction('p0', 'enter', 'car'); drive(arena, 5); drive(arena, 1, 0);
+  arena.vehicleAction('p0', 'enter', 'car'); drive(arena, 5); drive(arena, 1, 0); tick(arena, 3);
   const parked = car(arena).z; expect(parked).toBeLessThan(-60);
   tick(arena, WORLD_VEHICLES.abandonedSeconds + 1); expect(car(arena).z).toBeCloseTo(parked, 5);
   expect(arena.vehicleAction('p0', 'exit')).toBe(true);

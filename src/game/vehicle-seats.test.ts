@@ -90,7 +90,7 @@ describe('shared vehicle seats and authority', () => {
   it('expires stale driving/fire inputs and keeps ammo finite', () => {
     const arena = arenaWithPlayers(1); arena.vehicleAction('p0', 'enter', 'car');
     for (let i = 0; i < 10; i++) { input(arena, 'p0', { forward: 1 }); arena.step(.05); }
-    for (let i = 0; i < 20; i++) arena.step(.05);
+    for (let i = 0; i < 30; i++) arena.step(.05);
     expect(car(arena).speed).toBeLessThan(.1);
     for (let i = 0; i < 900; i++) { input(arena, 'p0', { fire: true }); arena.step(.05); }
     expect(car(arena).ammo).toBe(0); expect(car(arena).shots).toBe(240);

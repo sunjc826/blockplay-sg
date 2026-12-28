@@ -37,15 +37,25 @@ export function damageVehicle(v: VehicleState, damage: number) {
   }
   return true; // Exactly one destruction event, even during a chain explosion.
 }
-export function fireVehicleWeapon(v: VehicleState) {
-  if (v.health <= 0 || v.ammo <= 0 || v.weaponCooldown > 0) return false;
-  v.ammo--; v.weaponCooldown = VEHICLE_COMBAT[v.kind].interval;
+/**
+ * `tick` is how often the caller asks, in seconds. A round due before the next time of asking goes now, and the one after
+ * it is counted from when it was due, so a gun keeps its rate on a clock that does not divide it.
+ */
+export function fireVehicleWeapon(v: VehicleState, tick = 0) {
+  if (v.health <= 0 || v.ammo <= 0 || v.weaponCooldown > Math.max(0, tick - 1e-9)) return false;
+  v.ammo--; v.weaponCooldown += VEHICLE_COMBAT[v.kind].interval;
   return true;
 }
 /** Forgive bumps up to 5 m/s; harder impacts grow quadratically at a forgiving hull-damage scale. */
 export function vehicleCollisionDamage(impactSpeed: number) {
   return Number.isFinite(impactSpeed) ? Math.max(0, Math.abs(impactSpeed) - 5) ** 2 * .5 : 0;
 }
+/** Being hit by a car: nothing at walking pace, a bad knock at 30 km/h, and death to somebody unhurt from about 45. */
+export function runOverDamage(speed: number) {
+  return Number.isFinite(speed) ? Math.max(0, Math.abs(speed) - RUN_OVER.harmless) ** 2 * 1.3 : 0;
+}
+/** Metres a second below which nobody is hurt, seconds before the same person can be hurt again, and the share of its speed a car keeps. */
+export const RUN_OVER = { harmless: 3, again: .8, keeps: .93, aside: 9 } as const;
 /** Stepping off at walking pace is safe; faster bailouts injure the body, bypassing inserts. */
 export function vehicleExitDamage(v: VehicleState) {
   return v.kind === 'car' ? Math.max(0, Math.hypot(v.speed, v.lateralSpeed ?? 0) - 3) ** 2 * .5 : 0;

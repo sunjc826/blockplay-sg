@@ -1,5 +1,16 @@
 # Blockplay: portable agent handoff
 
+## The Humvee: collisions, handbrake, rate of fire, running people over (2026-12-28)
+
+The owner said it does not feel right and collides far too easily. It used to collide as the upright box round it, twice as
+wide as the car when turned; it is now the shape it is (`vehicle-hull.ts`), slides along walls at any angle, pulls away at once
+after a bounce, and the handbrake takes some road. The roof gun fires the 500 rounds a minute it was meant to (it was 400).
+Hitting an enemy with the car hurts or kills them; the driver's own side is only thrown off balance. All in
+`docs/VEHICLE-COMBAT.md`. Driving over low obstacles was dropped: nearly all of them are water. Driven and fired in the real
+engine on the training ground; running somebody over was only tested in the host's rules, not watched. Still on the list, waiting for
+the owner: recoil, turning speed, sound and muzzle flash of the roof gun; the drawing delay, the camera, engine sound and dust.
+The fixture `scripts/fixtures/humvee-view.html` is out of date: it starts the player far from the car, and the HUD can no longer be cloned.
+
 ## Volumetric smoke and light (2026-12-28)
 
 The owner asked for both, and whether the fog already counted (it does not). Smoke is now a real cloud that takes shadows

@@ -16,7 +16,7 @@ describe('vehicle movement and transitions', () => {
     let v = { ...createVehicle('car'), x: 0, z: 20, yaw: 0 };
     for (let i = 0; i < 80; i++) v = driveVehicle(v, 1, 0, false, .05, [wall]).state;
     expect(v.z).toBeGreaterThanOrEqual(7.35); expect(v.speed).toBe(0);
-    v = { ...v, speed: 15 }; for (let i = 0; i < 10; i++) v = driveVehicle(v, 0, 0, true, .05, []).state; expect(Math.abs(v.speed)).toBeLessThan(.1);
+    v = { ...v, speed: 15 }; for (let i = 0; i < 30; i++) v = driveVehicle(v, 0, 0, true, .05, []).state; expect(Math.abs(v.speed)).toBeLessThan(.1);
   });
   it('steers only when rolling and caps frame steps', () => {
     const v = createVehicle('car'); expect(driveVehicle(v, 0, 1, false, .05, []).state.yaw).toBe(v.yaw);
@@ -180,7 +180,7 @@ describe('vehicle collision momentum', () => {
     const v = { ...createVehicle('car'), speed: 0, lateralSpeed: 8, yawSpeed: 1 };
     expect(vehicleExit(v, [])).not.toBeNull();
     let next = v;
-    for (let i = 0; i < 10; i++) next = driveVehicle(next, 0, 0, true, .05, []).state as typeof v;
+    for (let i = 0; i < 22; i++) next = driveVehicle(next, 0, 0, true, .05, []).state as typeof v;
     expect(vehicleSpeed(next)).toBeLessThan(.1);
     stopVehicle(next);
     expect([next.speed, next.climb, next.lateralSpeed, next.yawSpeed]).toEqual([0, 0, 0, 0]);

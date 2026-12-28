@@ -11,7 +11,13 @@ Look to aim; hold LMB or the desktop/touch **Fire** button. The gold impact mark
 
 Each hull retains its own ammo and damage when exited or re-entered. Infantry reloads and ammunition supplies do not refill it. Empty guns stop firing; resetting the exercise restores both vehicles.
 
-Bullets, counter-fire, nearby vehicle blasts, and hard collisions damage hulls. A gun round does only a share of its damage to a car's or a helicopter's hull, by calibre (`hullShare`): a quarter for 5.56 and 5.8 mm rifles, carbines, light machine guns and the 9 mm pistol, 40% for 7.62 mm (the roof GPMG included), 60% for the .408 sniper, and all of it from 12.7 mm and the grenade launchers. Blasts and collisions are not reduced. One soldier's rifle magazine leaves a car or a helicopter standing; three or four, from a squad, bring either down. Dragon boats take every round whole. Counter-fire strikes the occupied hull instead of the player. Low-speed contact does not damage vehicles. Damage thresholds are:
+Bullets, counter-fire, nearby vehicle blasts, and hard collisions damage hulls. A gun round does only a share of its damage to a car's or a helicopter's hull, by calibre (`hullShare`): a quarter for 5.56 and 5.8 mm rifles, carbines, light machine guns and the 9 mm pistol, 40% for 7.62 mm (the roof GPMG included), 60% for the .408 sniper, and all of it from 12.7 mm and the grenade launchers. Blasts and collisions are not reduced. One soldier's rifle magazine leaves a car or a helicopter standing; three or four, from a squad, bring either down. Dragon boats take every round whole. Counter-fire strikes the occupied hull instead of the player. Low-speed contact does not damage vehicles.
+
+The car and the helicopter's wreck collide as the shape they are, turned as they are turned (`vehicle-hull.ts`), and slide along a wall at any angle. People on foot are kept off the same outline. Low obstacles still stop the car: nearly every one of them in the districts is water.
+
+**Running people over** (`runOver` in `arena-rules.ts`): a car hurts an enemy of its driver it hits at more than 3 m/s, by its speed: a bad knock at 30 km/h, death to somebody unhurt from about 45. It goes through armour, counts as the driver's kill, and still does if the driver has just bailed out. The driver's own side is not hurt, only thrown off balance, as with rounds. Whoever is left alive is put to one side of the car, never carried along or left inside it. The range's dummies are knocked about the same way. Bot drivers do this too.
+
+ Damage thresholds are:
 
 - Above 75%: intact.
 - 75% or lower: dented panels and scorched paint.
@@ -22,6 +28,10 @@ Bullets, counter-fire, nearby vehicle blasts, and hard collisions damage hulls. 
 Destruction is lethal to the crew. The one damaging blast happens where the hull dies: it damages nearby players, targets, and other vehicles with linear falloff and static-cover obstruction. Utility/Falcon blasts reach 9/12 m with 240/320 maximum damage. On the range, wrecks persist until exercise reset; visual flames do not apply ongoing damage.
 
 A wreck keeps its momentum (`stepVehicleWreck`): the blast kicks it upward and sets it spinning, the air barely slows it, and ground friction stops a car at 8 m/s² and a helicopter at 13 m/s². It stops against the same obstacles as a live hull and falls onto the ground or supporting roofs. Contacts at 7 m/s or more throw another explosion, and a helicopter that hits the ground that hard loses its rotors. These crash explosions are presentation only: they deal no damage, and neither does a sliding wreck. Troop trucks and troop helicopters coast the same way. Tumble, cook-offs and crash blasts are drawn from replicated hull state, so guests see what the host does; reduced effects drops the tumble and cook-offs.
+
+The roof gun fires 500 rounds a minute. The host asks twenty times a second, which 0.12 s does not divide, so a round due before the next time of asking goes now and the next is counted from when it was due (`fireVehicleWeapon`). What a player hears and sees is spaced evenly again by `vehicle-shot-pacer.ts`.
+
+The handbrake (Space) locks the wheels: about 17 m to stop from top speed, and the tail comes out if the wheel is turned. The foot brake (S) is shorter.
 
 All tuning lives in `src/game/vehicle-combat.ts`. Damage visuals preserve the equipped wrap and original transforms for reset. Smoke/fire use a fixed 96-particle pool, explosions share the combat renderer's fixed pools, and neither blocks gameplay rays. This is arcade balancing, not a real vehicle specification.
 

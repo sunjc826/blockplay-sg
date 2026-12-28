@@ -12,14 +12,16 @@ import { verticalVehicleObstacles } from './vertical-vehicle-obstacles';
 import { getWalkSurfaces, getTraversalObstacles } from './vertical-routes';
 import { VEHICLE_SEATS, seatOf, gunnerId, vehicleGunRay, type SharedVehicle } from './vehicle-seats';
 import * as THREE from 'three';
-import { damageVehicle, fireVehicleWeapon, VEHICLE_COMBAT, vehicleCollisionDamage, vehicleDamageStage, vehicleExitDamage } from './vehicle-combat';
+import { besideHull } from './vehicle-hull';
+import { createShotPacer } from './vehicle-shot-pacer';
+import { RUN_OVER, damageVehicle, fireVehicleWeapon, VEHICLE_COMBAT, vehicleCollisionDamage, vehicleDamageStage, vehicleExitDamage } from './vehicle-combat';
 import { createVehicleEffects, vehicleDamageVisual } from './vehicle-effects';
 import { createWreckMotion, type HullBlast, type HullBurn } from './vehicle-wreck-motion';
 import { disposeModel } from './armory-visuals';
 import { buildVehicleModel, vehiclePaint } from './vehicle-models';
 import { updateHumveeInstruments } from './humvee-cabin';
 import { updateHelicopterDashboard } from './helicopter-dashboard';
-import { VEHICLE_KINDS, vehicleName, paddleVehicle, createVehicle, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, wreckAtRest, vehicleBounds, vehicleExit, VEHICLE_SPAWNS, type FlightObstacle, type VehicleKind, type VehicleSpawns, type VehicleSpawn, type MotorVehicleKind, type VehicleState, type VehicleWorldBounds, type VehicleExitFloor } from './vehicle-rules';
+import { VEHICLE_KINDS, hullSize, vehicleName, paddleVehicle, createVehicle, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, wreckAtRest, vehicleBounds, vehicleExit, VEHICLE_SPAWNS, type FlightObstacle, type VehicleKind, type VehicleSpawns, type VehicleSpawn, type MotorVehicleKind, type VehicleState, type VehicleWorldBounds, type VehicleExitFloor } from './vehicle-rules';
 import { MARINA_BOUNDS, type Obstacle } from './marina-collision';
 import { sceneFlightObstacles } from './flight-obstacles';
 
@@ -96,7 +98,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
   }
   let active: VehicleKind | null = null, notice = '', noticeTime = 0;
   let shared: SharedVehicle[] | null = null, selfId = '', localSeat = 0;
-  const sharedShots = keyed(()=>0);
+  const sharedShots = keyed(()=>0), pacers = keyed(kind=>createShotPacer(VEHICLE_COMBAT[kind].interval));
   const presentation = keyed(()=>createVehiclePresentation());
   const visual = keyed(kind=>({...states[kind]}));
   let lastSnapshot: SharedVehicle[] | null = null;
@@ -247,6 +249,13 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
   }
   sync(0);
   return {
+    /** Where somebody on foot gets to this frame when a car has been driven onto them: off to a side with room. Null when none has. */
+    pushedAside(at: { x: number; z: number }, feet: number, dt: number, room: (x: number, z: number) => boolean) {
+      const v = states.car; if (v.despawned || Math.abs(feet - v.y) > 1.6) return null;
+      const place = besideHull(v, hullSize('car'), at).find(p => room(p.x, p.z)); if (!place) return null;
+      const d = Math.hypot(place.x - at.x, place.z - at.z), share = d > 0 ? Math.min(1, Math.max(RUN_OVER.aside, vehicleSpeed(v)) * dt / d) : 1;
+      return { x: at.x + (place.x - at.x) * share, z: at.z + (place.z - at.z) * share };
+    },
     root, models, states, footObstacles, interact, step, damage, hitKind, aim, fire, nearest, drivingObstacles,
     /** Stands an unoccupied hull, whole and rearmed, at a parking place. */
     station(kind: MotorVehicleKind, spawn: VehicleSpawn) {
@@ -291,7 +300,8 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
           impacts[v.kind].reset(v.impact?.serial ?? 0);
         if (first && !isDragonBoat(v.kind)) wrecks[v.kind as MotorVehicleKind].baseline(v);
         if (!first && states[v.kind].health > 0 && v.health <= 0) ignite(v.kind, v);
-        if (!first && v.shots > sharedShots[v.kind] && v.shotEnd) {
+        if (first || v.health <= 0) pacers[v.kind].reset(); else if (v.shotEnd) pacers[v.kind].add(v.shots - sharedShots[v.kind]);
+        if (v.shotEnd && pacers[v.kind].due(at)) {
           flashTime[v.kind] = .085; const ray = vehicleGunRay({ ...v });
           shots.push({ kind: v.kind, origin: new THREE.Vector3(ray.origin.x, ray.origin.y, ray.origin.z), end: new THREE.Vector3(v.shotEnd.x, v.shotEnd.y, v.shotEnd.z) });
         }
@@ -324,7 +334,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
         interact: active ? `E · ${isDragonBoat(active) ? 'Disembark' : 'Exit'} ${vehicleName(active)}` : near ? `E · ${nearLabel} · ${Math.ceil(states[near].health)} HP` : '', vehicleNotice: notice,
         carDistance: distance(player, 'car'), helicopterDistance: distance(player, 'helicopter') };
     },
-    reset() { for (const boat of waterBoats) { boat.revision++; boat.wakeBlend=0; } impacts.car.reset(); impacts.helicopter.reset(); lean.car.reset(); lean.helicopter.reset(); suspension.reset(); active = null; shared = null; lastSnapshot = null; presentation.car.reset(); presentation.helicopter.reset(); selfId = ''; localSeat = 0; sharedShots.car = sharedShots.helicopter = 0; notice = ''; noticeTime = 0; destruction.length = 0; hullBlasts.length = hullBurns.length = 0; wrecks.car.reset(); wrecks.helicopter.reset(); rotorSpinning = false; wreckTime.car = wreckTime.helicopter = 0; effects.reset(); flashTime.car = flashTime.helicopter = 0; for (const model of Object.values(models)) model.getObjectByName('vehicle-turret')!.rotation.set(0, 0, 0); for(const kind of VEHICLE_KINDS){states[kind]=freshState(kind);impacts[kind].reset();presentation[kind].reset();wreckTime[kind]=flashTime[kind]=sharedShots[kind]=0;} for(const v of Object.values(states))if(!isDragonBoat(v.kind))v.y=(bounds.groundHeight?.(v.x,v.z)??0)+.13; models.helicopter.rotation.x = 0; models.car.getObjectByName('humvee-steering-wheel')!.rotation.z = 0; sync(0); },
+    reset() { for (const boat of waterBoats) { boat.revision++; boat.wakeBlend=0; } impacts.car.reset(); impacts.helicopter.reset(); lean.car.reset(); lean.helicopter.reset(); suspension.reset(); active = null; shared = null; lastSnapshot = null; presentation.car.reset(); presentation.helicopter.reset(); selfId = ''; localSeat = 0; sharedShots.car = sharedShots.helicopter = 0; notice = ''; noticeTime = 0; destruction.length = 0; hullBlasts.length = hullBurns.length = 0; wrecks.car.reset(); wrecks.helicopter.reset(); rotorSpinning = false; wreckTime.car = wreckTime.helicopter = 0; effects.reset(); flashTime.car = flashTime.helicopter = 0; for (const model of Object.values(models)) model.getObjectByName('vehicle-turret')!.rotation.set(0, 0, 0); for(const kind of VEHICLE_KINDS){states[kind]=freshState(kind);impacts[kind].reset();presentation[kind].reset();wreckTime[kind]=flashTime[kind]=sharedShots[kind]=0;pacers[kind].reset();} for(const v of Object.values(states))if(!isDragonBoat(v.kind))v.y=(bounds.groundHeight?.(v.x,v.z)??0)+.13; models.helicopter.rotation.x = 0; models.car.getObjectByName('humvee-steering-wheel')!.rotation.z = 0; sync(0); },
     dispose() { if (scene.userData.waterBoats===waterBoats) delete scene.userData.waterBoats; effects.dispose(); root.removeFromParent(); disposeModel(root); Object.values(labels).forEach(sprite => { sprite.material.map?.dispose(); sprite.material.dispose(); }); },
   };
 }

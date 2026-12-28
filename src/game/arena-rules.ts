@@ -49,9 +49,11 @@ import { createVerticalMovement, MAX_STEP_HEIGHT, type VerticalWorld } from './v
 import { type RegionBounds, cellarFloor, groundUnder, footprintRayInterval, overlapsObstacle, overlapsObstacleRect } from './region-collision';
 import { surfaceContains } from './vertical-routes';
 import { validVehicleControls, createSharedVehicle, seatOf, seatPoint, gunnerId, vehicleGunRay, vehicleRayDistance, type SharedVehicle, type VehicleControls } from './vehicle-seats';
-import { VEHICLE_KINDS, paddleVehicle, vehicleName, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, vehicleBounds, vehicleExit, type VehicleSpawns, type VehicleKind, type VehicleSpawn, type FlightObstacle } from './vehicle-rules';
+import { VEHICLE_KINDS, hullSize, paddleVehicle, vehicleName, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, vehicleBounds, vehicleExit, type VehicleSpawns, type VehicleKind, type VehicleSpawn, type FlightObstacle } from './vehicle-rules';
 import { BAILOUT_ROLL_SECONDS } from './bailout-roll';
-import { damageVehicle, fireVehicleWeapon, hullShare, vehicleCollisionDamage, vehicleExitDamage, VEHICLE_COMBAT } from './vehicle-combat';
+import { besideHull } from './vehicle-hull';
+import { recordVehicleImpact } from './vehicle-impact';
+import { RUN_OVER, runOverDamage, damageVehicle, fireVehicleWeapon, hullShare, vehicleCollisionDamage, vehicleExitDamage, VEHICLE_COMBAT } from './vehicle-combat';
 import { applyArmorDamage } from './armory-state';
 import { insertTraits, sightRangeAgainst, smokeHides, type InsertTraits } from './armor-inserts';
 import { PRONE_EYE_HEIGHT, weaponBraced, unsupportedRecoilDamage } from './fps-stance';
@@ -4741,6 +4743,47 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     }
   }
   const vehicleCollisions = createVehicleCollisionBuffers(vehicleGround, obstacles);
+  /** Who last drove each car, so that one still rolling after its driver bails out is still theirs; and who was last hit, when. */
+  const drivenBy = new Map<VehicleKind, string>(), struckAt = new Map<string, number>();
+  /** Everybody a car has just driven onto: an enemy of its driver is hurt, by its speed, and whoever is left is put to one side. */
+  function runOver(v: SharedVehicle, dt: number) {
+    if (v.occupants[0]) drivenBy.set(v.kind, v.occupants[0]);
+    const size = hullSize(v.kind), speed = vehicleSpeed(v), driver = members.get(drivenBy.get(v.kind) ?? '');
+    const damage = v.health > 0 ? runOverDamage(speed) : 0, near = size.length + 1.5;
+    let hit = false;
+    if (damage > 0 && driver) for (const { i, point } of rangeHost?.blastPoints() ?? []) {
+      if (Math.abs(point.x - v.x) > near || Math.abs(point.z - v.z) > near || Math.abs(point.y - v.y) > 2.5 || !besideHull(v, size, point).length) continue;
+      const shot = rangeHost!.hurt(i, damage, elapsed);
+      if (shot) { hit = true; if (!driver.actor.bot) landed.set(driver.actor.id, [...landed.get(driver.actor.id) ?? [], shot]); }
+    }
+    for (const m of members.values()) {
+      const a = m.actor;
+      if (!a.alive || m.reserve || a.vehicle || a.transport || a.lift !== undefined || a.swimming || a.parachuting || Math.abs(a.x - v.x) > near || Math.abs(a.z - v.z) > near) continue;
+      const feet = feetOf(a); if (Math.abs(feet - v.y) > 1.6) continue;
+      const places = besideHull(v, size, a); if (!places.length) continue;
+      if (damage > 0 && driver && driver !== m && elapsed - (struckAt.get(a.id) ?? -Infinity) >= RUN_OVER.again && elapsed >= (m.shieldUntil ?? 0)) {
+        struckAt.set(a.id, elapsed);
+        // As with rounds: their own side is not hurt, only thrown off balance.
+        if (!hostile(driver.actor, a) && !(!driver.actor.bot && isProxyFaction(a.faction))) joltTeammate(m, m.healthMax * .5, v, driver);
+        else {
+          const result = hurtActor(m, damage, driver, vehicleName(v.kind), v, false, true); hit = true;
+          if (!driver.actor.bot && result.damage > 0) landed.set(driver.actor.id, [...landed.get(driver.actor.id) ?? [], { hitId: result.hitId, killed: result.killed, damage: result.damage }]);
+        }
+      }
+      if (!a.alive) continue;
+      const others = [...vehicles.filter(o => o !== v && !o.despawned && o.y < 2).map(vehicleBounds), ...liveLiftBodies()];
+      const place = places.find(p => traversal ? traversal.canOccupy(p.x, Math.max(feet, groundHeight(p.x, p.z)), p.z, .35, a.prone ? .6 : 1.8, others) :
+        ![...groundObstacles, ...others].some(o => feet < (o.maxY ?? Infinity) && feet + 1.8 > (o.minY ?? 0) && overlapsObstacleRect(o, p.x, p.z, .35, .35)));
+      if (!place) continue;
+      const d = Math.hypot(place.x - a.x, place.z - a.z), share = d > 0 ? Math.min(1, Math.max(RUN_OVER.aside, speed) * dt / d) : 1;
+      a.x += (place.x - a.x) * share; a.z += (place.z - a.z) * share;
+    }
+    if (!hit) return;
+    recordVehicleImpact(v, Math.min(7, speed * .35), { x: Math.sin(v.yaw) * v.speed, y: 0, z: Math.cos(v.yaw) * v.speed });
+    v.speed *= RUN_OVER.keeps; if (v.lateralSpeed) v.lateralSpeed *= RUN_OVER.keeps;
+  }
+  /** The range's standing dummies, as a car meets them: solid at walking pace, knocked down any faster. */
+  const dummiesInTheWay = (v: SharedVehicle) => vehicleSpeed(v) > RUN_OVER.harmless ? [] : rangeHost!.boxes().filter(o => !besideHull(v, hullSize(v.kind), { x: (o.minX + o.maxX) / 2, z: (o.minZ + o.maxZ) / 2 }).length);
   function stepVehicles(dt: number) {
     for (const v of vehicles) {
       if (v.despawned) continue;
@@ -4749,18 +4792,19 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       const drive = held(v.occupants[0]);
       if (v.health <= 0) {
         if(isDragonBoat(v.kind)) continue;
-        Object.assign(v, stepVehicleWreck(v, dt, v.kind === 'car' && vehicleSpeed(v) > .01 ? vehicleCollisions.ground(v, vehicles) : vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds).state); continue;
+        Object.assign(v, stepVehicleWreck(v, dt, v.kind === 'car' && vehicleSpeed(v) > .01 ? vehicleCollisions.ground(v, vehicles) : vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds).state); if (v.kind === 'car') runOver(v, dt); continue;
       }
       // Substeps keep vehicle physics advancing at wall-clock speed with slow hosts.
-      const result = isDragonBoat(v.kind) ? paddleVehicle(v,drive?.forward??0,drive?.steer??0,drive?.brake??!!lifeOf(v).unload,dt,v.occupants.slice(1).filter(Boolean).length,vehicles.filter(other=>!other.despawned&&other!==v).map(vehicleBounds)) : v.kind === 'car' ? driveVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.brake ?? !drive, dt, rangeHost ? [...vehicleCollisions.ground(v, vehicles), ...rangeHost.boxes()] : vehicleCollisions.ground(v, vehicles), bounds)
+      const result = isDragonBoat(v.kind) ? paddleVehicle(v,drive?.forward??0,drive?.steer??0,drive?.brake??!!lifeOf(v).unload,dt,v.occupants.slice(1).filter(Boolean).length,vehicles.filter(other=>!other.despawned&&other!==v).map(vehicleBounds)) : v.kind === 'car' ? driveVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.brake ?? !drive, dt, rangeHost ? [...vehicleCollisions.ground(v, vehicles), ...dummiesInTheWay(v)] : vehicleCollisions.ground(v, vehicles), bounds)
         : flyVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.lift ?? (vehicleOptions?.openWorld && lifeOf(v).unload && v.y > .13 ? -1 : 0), drive?.boost ?? false, dt, vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds);
       Object.assign(v, result.state);
       const collisionDamage = vehicleCollisionDamage(result.impactSpeed);
       if (collisionDamage > 0) damageHull(v, collisionDamage);
       if(isDragonBoat(v.kind)) continue;
+      if (v.kind === 'car') runOver(v, dt);
       const gunner = gunnerId(v), gun = held(gunner);
       const ray = vehicleGunRay(v, gun?.aim);
-      if (gun?.fire && gunner && fireVehicleWeapon(v)) {
+      if (gun?.fire && gunner && fireVehicleWeapon(v, dt)) {
         const entry = members.get(gunner); if (!entry) continue;
         v.shots++; entry.actor.shots++; entry.shotFlash = { at: elapsed, flare: 1 };
         send({ shooter: entry, origin: ray.origin, direction: ray.direction, ballistics: VEHICLE_COMBAT[v.kind].ballistics, damage: VEHICLE_COMBAT[v.kind].damage, vehicle: v.kind,
@@ -6250,7 +6294,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
     squadObjectives.clear(); squadApproaches.clear(); sectorPatrols?.reset(); approachSerial = 0; squadThink = 0;
     for (const f of SQUAD_FACTIONS) { reserveAt[f] = FACILITY_RULES.reserveSeconds; navalAt[f] = NAVAL.interval; airborneAt[f] = PARATROOPERS.interval; }
     tick = 0; elapsed = 0; finished = false; overtime = false; winner = ''; feed.length = 0; barks.length = 0; replies.length = 0; barker.reset(); typing.length = 0; chatter.reset(); helloAt = undefined; chatIdleIn = 0; flames.clear(); flameAfter = -Infinity; lastWordsSaid = false; hushedUntil = -Infinity; mannersAt = -Infinity; coachedAt = -Infinity; sitting = undefined; sat = false; idleIn = BARK_TUNING.idleEvery[0]; controls.clear(); vehicleLife.clear(); airSortie=undefined;airDecisionAt.clear();aviationSeed=173821; events.length = 0; raiders.clear(); transports.clear(); airborneMissions.clear(); liveClouds = []; heat.clear(); interests.length = 0; director?.reset();
-    flying.length = 0; landed.clear(); impacts.length = 0;
+    flying.length = 0; landed.clear(); struckAt.clear(); drivenBy.clear(); impacts.length = 0;
     for (const [id, entry] of members) if (entry.temporary) dismiss(id);
     // Back to the starting garrison: recruits were the reinforcements' doing.
     for (const [id, entry] of members) if (entry.recruit) members.delete(id);

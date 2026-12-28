@@ -73,9 +73,23 @@ it('applies speed-dependent damage at contact and allows separate impacts withou
       for (let i = 0; i < 20; i++) vehicles.step(new Set(['w']), .05);
       expect(vehicles.states.car.health).toBe(afterImpact);
     }
-    Object.assign(vehicles.states.car, spawns.car, { speed: 20, health: 600 });
-    vehicles.step(new Set(['w', ' ']), .05);
-    expect(vehicles.states.car.health).toBeGreaterThan(550);
+    // The handbrake does not stop the car on the spot, but twelve metres of it takes most of the sting out.
+    Object.assign(vehicles.states.car, spawns.car, { z: 14.4, speed: 20, health: 600 });
+    for (let i = 0; i < 40; i++) vehicles.step(new Set(['w', ' ']), .05);
+    expect(vehicles.states.car.health).toBeLessThan(600); expect(vehicles.states.car.health).toBeGreaterThan(550);
+  } finally { vehicles.dispose(); }
+});
+
+it('puts whoever a car has been driven onto to the side that has room, and leaves everybody else alone', () => {
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) });
+  const vehicles = createFpsVehicles(new THREE.Scene(), [], { car: '', helicopter: '' }, { spawns: { car: { x: 0, z: 0, yaw: 0 }, helicopter: { x: 30, z: 0, yaw: 0 } } });
+  try {
+    let at = { x: .4, z: 1 }; const walk = (room: (x: number, z: number) => boolean) => { for (let i = 0; i < 60; i++) at = vehicles.pushedAside(at, 0, 1 / 60, room) ?? at; return at; };
+    expect(walk(() => true).x).toBeGreaterThan(1.5);
+    at = { x: .4, z: 1 }; expect(walk(x => x < 1).x).toBeLessThan(-1.5);
+    at = { x: .4, z: 1 }; expect(walk(() => false)).toEqual({ x: .4, z: 1 });
+    expect(vehicles.pushedAside({ x: 1.7, z: 0 }, 0, 1 / 60, () => true)).toBeNull();
+    expect(vehicles.pushedAside({ x: 0, z: 0 }, 4, 1 / 60, () => true)).toBeNull();
   } finally { vehicles.dispose(); }
 });
 
