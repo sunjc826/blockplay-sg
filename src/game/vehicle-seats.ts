@@ -38,13 +38,18 @@ export function vehicleRayDistance(v: VehicleState, origin: { x: number; y: numb
   }
   return far >= near ? near : Infinity;
 }
-export function vehicleGunRay(v: Pick<SharedVehicle, 'kind' | 'x' | 'y' | 'z' | 'yaw' | 'gunYaw' | 'gunPitch'>, aim?: { x: number; y: number; z: number }) {
+function gunMount(v: Pick<SharedVehicle, 'kind' | 'x' | 'y' | 'z' | 'yaw'>) {
   const offset = v.kind === 'car' ? -.45 : -1.7;
-  const origin = { x: v.x + Math.sin(v.yaw) * offset, y: v.y + (v.kind === 'car' ? 2.55 : .72), z: v.z + Math.cos(v.yaw) * offset };
-  if (aim) {
-    const dx = aim.x - origin.x, dy = aim.y - origin.y, dz = aim.z - origin.z;
-    v.gunYaw = Math.atan2(-dx, -dz); v.gunPitch = Math.max(v.kind === 'car' ? -.26 : -1.05, Math.min(.65, Math.atan2(dy, Math.hypot(dx, dz))));
-  }
+  return { x: v.x + Math.sin(v.yaw) * offset, y: v.y + (v.kind === 'car' ? 2.55 : .72), z: v.z + Math.cos(v.yaw) * offset };
+}
+/** The way a gun points when it is on this mark, within how far it tips. */
+export function gunAngles(v: Pick<SharedVehicle, 'kind' | 'x' | 'y' | 'z' | 'yaw'>, aim: { x: number; y: number; z: number }) {
+  const origin = gunMount(v), dx = aim.x - origin.x, dy = aim.y - origin.y, dz = aim.z - origin.z;
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.max(v.kind === 'car' ? -.26 : -1.05, Math.min(.65, Math.atan2(dy, Math.hypot(dx, dz)))) };
+}
+export function vehicleGunRay(v: Pick<SharedVehicle, 'kind' | 'x' | 'y' | 'z' | 'yaw' | 'gunYaw' | 'gunPitch'>, aim?: { x: number; y: number; z: number }) {
+  const origin = gunMount(v);
+  if (aim) { const { yaw, pitch } = gunAngles(v, aim); v.gunYaw = yaw; v.gunPitch = pitch; }
   return { origin, direction: { x: -Math.sin(v.gunYaw) * Math.cos(v.gunPitch), y: Math.sin(v.gunPitch), z: -Math.cos(v.gunYaw) * Math.cos(v.gunPitch) } };
 }
 

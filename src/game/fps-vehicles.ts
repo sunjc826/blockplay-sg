@@ -14,6 +14,7 @@ import { VEHICLE_SEATS, seatOf, gunnerId, vehicleGunRay, type SharedVehicle } fr
 import * as THREE from 'three';
 import { besideHull } from './vehicle-hull';
 import { createShotPacer } from './vehicle-shot-pacer';
+import { createGunKick, swingGun } from './vehicle-gun';
 import { RUN_OVER, damageVehicle, fireVehicleWeapon, VEHICLE_COMBAT, vehicleCollisionDamage, vehicleDamageStage, vehicleExitDamage } from './vehicle-combat';
 import { createVehicleEffects, vehicleDamageVisual } from './vehicle-effects';
 import { createWreckMotion, type HullBlast, type HullBurn } from './vehicle-wreck-motion';
@@ -61,7 +62,9 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     if (isDragonBoat(kind)) return;
     hullBlasts.push(...wrecks[kind as MotorVehicleKind].ignite(v, kind === 'helicopter' && rotorSpinning ? 34 : 0));
   }
-  const flashTime = keyed(()=>0);
+  const kicks = { car: createGunKick('car'), helicopter: createGunKick('helicopter') };
+  /** The gun this player holds, swung here as the host will swing it, and what it is being swung to. */
+  let held: { gunYaw: number; gunPitch: number } | null = null, mark: { x: number; y: number; z: number } | null = null, insideHull = false;
   const impacts = keyed(()=>createVehicleImpactMotion());
   const lean = { car: createVehicleLean('car'), helicopter: createVehicleLean('helicopter') };
   const suspension = createCarSuspension();
@@ -82,6 +85,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
   }
   function aim(point: THREE.Vector3) {
     if (!active || isDragonBoat(active)) return;
+    if (shared) { mark = { x: point.x, y: point.y, z: point.z }; return; }
     const model = models[active], turret = model.getObjectByName('vehicle-turret')!;
     const local = model.worldToLocal(point.clone()).sub(turret.position).normalize();
     const elevation = THREE.MathUtils.clamp(Math.asin(local.y), active === 'car' ? -.26 : -1.05, .65);
@@ -93,7 +97,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     const kind = active, muzzle = models[kind].getObjectByName('vehicle-muzzle')!;
     const origin = muzzle.getWorldPosition(new THREE.Vector3());
     const direction = new THREE.Vector3(0, 0, -1).transformDirection(muzzle.matrixWorld);
-    flashTime[kind] = .06; models[kind].getObjectByName('vehicle-muzzle-flash')!.visible = true;
+    kicks[kind as MotorVehicleKind].shot(models[kind].getObjectByName('vehicle-turret')!.rotation.y);
     return { kind, origin, base: muzzle.parent!.getWorldPosition(new THREE.Vector3()), direction, ...VEHICLE_COMBAT[kind] };
   }
   let active: VehicleKind | null = null, notice = '', noticeTime = 0;
@@ -154,6 +158,18 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     if (!kind) { notice = 'Approach a parked vehicle or a boat landing to board.'; noticeTime = 3; return null; }
     active = kind; localSeat = 0; notice = ''; return { x: states[kind].x, y: states[kind].y-.13, z: states[kind].z, entered: true, yaw: states[kind].yaw, exitDamage: 0 };
   }
+  const gunWay = new THREE.Vector3(), hullTurn = new THREE.Quaternion();
+  /** The way the gun points in the world, whoever is swinging it. */
+  function gunPointing(kind: VehicleKind) { const gun = kind === active && held ? held : visual[kind] as SharedVehicle; return gunWay.set(-Math.sin(gun.gunYaw) * Math.cos(gun.gunPitch), Math.sin(gun.gunPitch), -Math.cos(gun.gunYaw) * Math.cos(gun.gunPitch)); }
+  /** Points the gun where its rounds go, however the hull under it leans, and puts it back on its mount by its last round. */
+  function poseGun(kind: VehicleKind, model: THREE.Object3D, v: VehicleState, kick: { back: number; climb: number }) {
+    const turret = namedObject(model, 'vehicle-turret')!; turret.userData.rest ??= turret.position.clone();
+    if (shared) { const way = gunPointing(kind).applyQuaternion(hullTurn.copy(model.quaternion).invert()); turret.rotation.set(Math.asin(Math.max(-1, Math.min(1, way.y))), Math.atan2(-way.x, -way.z), 0, 'YXZ'); }
+    turret.position.copy(turret.userData.rest as THREE.Vector3); if (v.health <= 0 || !kick.back) return;
+    const { x: pitch, y: heading } = turret.rotation, flat = Math.cos(pitch) * kick.back;
+    turret.position.x += Math.sin(heading) * flat; turret.position.y -= Math.sin(pitch) * kick.back; turret.position.z += Math.cos(heading) * flat;
+    if (shared) turret.rotation.x += kick.climb;
+  }
   function sync(dt: number) {
     for (const kind of VEHICLE_KINDS) {
       const v = shared ? visual[kind] : states[kind], model = models[kind], previousYaw = model.rotation.y; model.position.set(v.x, v.y, v.z); model.rotation.y = v.yaw;
@@ -166,8 +182,9 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
       model.visible = !states[kind].despawned;
       if(labels[kind]) {labels[kind].position.set(v.x, v.y + (isDragonBoat(kind) ? 2.5 : kind === 'car' ? 3.3 : 4.4), v.z); labels[kind].visible = !states[kind].despawned && active !== kind && v.health > 0;}
       damageVisuals[kind](vehicleDamageStage(states[kind]));
-      if (shared) { const gun = v as SharedVehicle; namedObject(model, 'vehicle-turret')!.rotation.set(gun.gunPitch, gun.gunYaw - gun.yaw, 0, 'YXZ'); }
-      namedObject(model, 'vehicle-muzzle-flash')!.visible = flashTime[kind] > 0 && v.health > 0;
+      const kick = isDragonBoat(kind) ? null : kicks[kind as MotorVehicleKind].sample(options.reducedMotion?.());
+      // Seen from inside, the hull keeps still under fire: the view shakes instead, which leaves the aim alone.
+      const rock = kick && v.health > 0 && !(insideHull && active === kind) ? kick : null;
       if(isDragonBoat(kind)) {
         const source = waterBoats.find(boat=>boat.id===kind);
         if (source) Object.assign(source,{x:v.x,z:v.z,yaw:v.yaw,speed:v.speed,active:v.health>0&&!states[kind].despawned});
@@ -176,7 +193,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
       else if (kind === 'car') {
         const still=v.health<=0||!!options.reducedMotion?.(), ride=suspension.advance(v,bounds.groundHeight??(()=>0),dt,still);lean.car.advance(v,dt,still);
         model.position.y += ride.heave;
-        model.rotation.set(ride.pitch + lean.car.pitch + jolt.pitch + (wreck?.pitch ?? 0),v.yaw,ride.roll + lean.car.roll + jolt.roll + (wreck?.roll ?? 0),'YXZ');
+        model.rotation.set(ride.pitch + lean.car.pitch + jolt.pitch + (rock?.pitch ?? 0) + (wreck?.pitch ?? 0),v.yaw,ride.roll + lean.car.roll + jolt.roll + (rock?.roll ?? 0) + (wreck?.roll ?? 0),'YXZ');
         model.traverse(o => {
           if (o.name !== 'vehicle-wheel') return;
           o.rotation.x -= v.speed * dt / .51;
@@ -197,6 +214,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
         else if (wreck?.rotorRate) { rotor.rotation.y += dt * wreck.rotorRate; tail.rotation.x += dt * wreck.rotorRate * 1.5; }
         rotor.visible = tail.visible = !wreck?.rotorLost;
       }
+      if (kick) poseGun(kind, model, v, kick);
     }
   }
   function advanceWrecks(dt: number) {
@@ -224,8 +242,8 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     noticeTime = Math.max(0, noticeTime - dt); if (!noticeTime) notice = '';
     for (const kind of VEHICLE_KINDS) {
       states[kind].weaponCooldown = Math.max(0, states[kind].weaponCooldown - dt);
-      flashTime[kind] = Math.max(0, flashTime[kind] - dt);
     }
+    kicks.car.advance(dt); kicks.helicopter.advance(dt);
     advanceWrecks(dt); animateWrecks(dt);
     effects.step(dt, Object.values(states));
     // An abandoned Humvee brakes over time instead of freezing at the exit point.
@@ -261,7 +279,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     station(kind: MotorVehicleKind, spawn: VehicleSpawn) {
       if (active === kind) return;
       states[kind] = { ...createVehicle(kind, spawn), y: (bounds.groundHeight?.(spawn.x, spawn.z) ?? 0) + .13 };
-      impacts[kind].reset(); lean[kind].reset(); wrecks[kind].reset(); wreckTime[kind] = flashTime[kind] = 0; sync(0);
+      impacts[kind].reset(); lean[kind].reset(); wrecks[kind].reset(); wreckTime[kind] = 0; kicks[kind].reset(); sync(0);
     },
     setSkins(next: Record<MotorVehicleKind, string>) {
       for (const kind of ['car', 'helicopter'] as const) {
@@ -284,6 +302,16 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     omit(kinds: readonly VehicleKind[]) { for (const kind of kinds) states[kind].despawned = true; sync(0); },
     get seat() { return seat(); },
     get canFire() { return canFire(); },
+    /** Whether the player is looking out from inside. */
+    set inside(inside: boolean) { insideHull = inside; },
+    /** The line the gun being ridden behind points along, from its mount; its kick is not in it. */
+    gunLine() {
+      const kind = active!, turret = namedObject(models[kind], 'vehicle-turret')!;
+      return { origin: turret.getWorldPosition(new THREE.Vector3()), direction: shared ? gunPointing(kind).clone() : new THREE.Vector3(0, 0, -1).transformDirection(turret.matrixWorld) };
+    },
+    /** The end of a gun's barrel as it is drawn. */
+    muzzle(kind: VehicleKind) { return namedObject(models[kind], 'vehicle-muzzle')!; },
+    turret(kind: VehicleKind) { return namedObject(models[kind], 'vehicle-turret')!; },
     get canUseFirearm() { return active !== null && (seat() ?? 0) >= 2; },
     get viewStates() { return shared ? Object.values(visual) : Object.values(states); },
     get impactView() { return active ? impacts[active].sample(options.reducedMotion?.()) : createEmptyImpactPose(); },
@@ -302,7 +330,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
         if (!first && states[v.kind].health > 0 && v.health <= 0) ignite(v.kind, v);
         if (first || v.health <= 0) pacers[v.kind].reset(); else if (v.shotEnd) pacers[v.kind].add(v.shots - sharedShots[v.kind]);
         if (v.shotEnd && pacers[v.kind].due(at)) {
-          flashTime[v.kind] = .085; const ray = vehicleGunRay({ ...v });
+          kicks[v.kind as MotorVehicleKind].shot(v.gunYaw - v.yaw); const ray = vehicleGunRay({ ...v });
           shots.push({ kind: v.kind, origin: new THREE.Vector3(ray.origin.x, ray.origin.y, ray.origin.z), end: new THREE.Vector3(v.shotEnd.x, v.shotEnd.y, v.shotEnd.z) });
         }
         sharedShots[v.kind] = v.shots; Object.assign(states[v.kind], v);
@@ -313,8 +341,12 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     },
     sharedStep(dt: number) {
       noticeTime = Math.max(0, noticeTime - dt); if (!noticeTime) notice = '';
-      flashTime.car = Math.max(0, flashTime.car - dt); flashTime.helicopter = Math.max(0, flashTime.helicopter - dt);
+      kicks.car.advance(dt); kicks.helicopter.advance(dt);
       for (const kind of VEHICLE_KINDS) Object.assign(visual[kind], presentation[kind].sample(performance.now() / 1000) ?? states[kind]);
+      if (active && !isDragonBoat(active) && canFire()) {
+        const v = visual[active] as SharedVehicle; held ??= { gunYaw: v.gunYaw, gunPitch: v.gunPitch };
+        if (mark) { const gun = { ...v, ...held }; swingGun(gun, mark, dt); held = { gunYaw: gun.gunYaw, gunPitch: gun.gunPitch }; }
+      } else held = mark = null;
       animateWrecks(dt); effects.step(dt, Object.values(states)); sync(dt);
     },
     animateEffects(dt: number) { advanceWrecks(dt); animateWrecks(dt); effects.step(dt, Object.values(states)); sync(0); },
@@ -334,7 +366,7 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
         interact: active ? `E · ${isDragonBoat(active) ? 'Disembark' : 'Exit'} ${vehicleName(active)}` : near ? `E · ${nearLabel} · ${Math.ceil(states[near].health)} HP` : '', vehicleNotice: notice,
         carDistance: distance(player, 'car'), helicopterDistance: distance(player, 'helicopter') };
     },
-    reset() { for (const boat of waterBoats) { boat.revision++; boat.wakeBlend=0; } impacts.car.reset(); impacts.helicopter.reset(); lean.car.reset(); lean.helicopter.reset(); suspension.reset(); active = null; shared = null; lastSnapshot = null; presentation.car.reset(); presentation.helicopter.reset(); selfId = ''; localSeat = 0; sharedShots.car = sharedShots.helicopter = 0; notice = ''; noticeTime = 0; destruction.length = 0; hullBlasts.length = hullBurns.length = 0; wrecks.car.reset(); wrecks.helicopter.reset(); rotorSpinning = false; wreckTime.car = wreckTime.helicopter = 0; effects.reset(); flashTime.car = flashTime.helicopter = 0; for (const model of Object.values(models)) model.getObjectByName('vehicle-turret')!.rotation.set(0, 0, 0); for(const kind of VEHICLE_KINDS){states[kind]=freshState(kind);impacts[kind].reset();presentation[kind].reset();wreckTime[kind]=flashTime[kind]=sharedShots[kind]=0;pacers[kind].reset();} for(const v of Object.values(states))if(!isDragonBoat(v.kind))v.y=(bounds.groundHeight?.(v.x,v.z)??0)+.13; models.helicopter.rotation.x = 0; models.car.getObjectByName('humvee-steering-wheel')!.rotation.z = 0; sync(0); },
+    reset() { for (const boat of waterBoats) { boat.revision++; boat.wakeBlend=0; } impacts.car.reset(); impacts.helicopter.reset(); lean.car.reset(); lean.helicopter.reset(); suspension.reset(); active = null; shared = null; lastSnapshot = null; presentation.car.reset(); presentation.helicopter.reset(); selfId = ''; localSeat = 0; sharedShots.car = sharedShots.helicopter = 0; notice = ''; noticeTime = 0; destruction.length = 0; hullBlasts.length = hullBurns.length = 0; wrecks.car.reset(); wrecks.helicopter.reset(); rotorSpinning = false; wreckTime.car = wreckTime.helicopter = 0; effects.reset(); held = mark = null; kicks.car.reset(); kicks.helicopter.reset(); for (const model of Object.values(models)) model.getObjectByName('vehicle-turret')!.rotation.set(0, 0, 0); for(const kind of VEHICLE_KINDS){states[kind]=freshState(kind);impacts[kind].reset();presentation[kind].reset();wreckTime[kind]=sharedShots[kind]=0;pacers[kind].reset();} for(const v of Object.values(states))if(!isDragonBoat(v.kind))v.y=(bounds.groundHeight?.(v.x,v.z)??0)+.13; models.helicopter.rotation.x = 0; models.car.getObjectByName('humvee-steering-wheel')!.rotation.z = 0; sync(0); },
     dispose() { if (scene.userData.waterBoats===waterBoats) delete scene.userData.waterBoats; effects.dispose(); root.removeFromParent(); disposeModel(root); Object.values(labels).forEach(sprite => { sprite.material.map?.dispose(); sprite.material.dispose(); }); },
   };
 }

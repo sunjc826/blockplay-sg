@@ -35,7 +35,6 @@ export function buildDragonBoatModel(golden: boolean) {
   }
   // Shared vehicle presentation expects weapon anchors; these contain no weapon.
   const turret=new THREE.Group();turret.name='vehicle-turret';const muzzle=new THREE.Group();muzzle.name='vehicle-muzzle';turret.add(muzzle);root.add(turret);
-  const flash=new THREE.Group();flash.name='vehicle-muzzle-flash';flash.visible=false;root.add(flash);
   const wakeMaterial=new THREE.MeshBasicMaterial({color:'#b4e2dc',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
   for(const side of [-1,1]){
     const wake=new THREE.Mesh(new THREE.PlaneGeometry(.12,5),wakeMaterial);wake.name='dragon-wake';wake.position.set(side*1.15,.025,4.6);wake.rotation.set(-Math.PI/2,0,side*.17);wake.userData.side=side;wake.userData.fpsEffect=true;wake.raycast=()=>{};root.add(wake);

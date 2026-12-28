@@ -173,7 +173,7 @@ import { getAimAssist } from './aim-assist-setting';
 import { getHitmarkerSound } from './hitmarker-sound-setting';
 import { getReloadStyle } from './reload-style-setting';
 import { advanceRecoil, compensateRecoil, createRecoil, recoilPose, recoilView, recordRecoilShot, resetRecoil, takeAimPush } from './fps-recoil';
-import { effectStyleForWeapon, resolveEffectStyle, type EffectStyle } from './fps-effect-styles';
+import { ISSUED_STYLE, effectStyleForWeapon, resolveEffectStyle, type EffectStyle } from './fps-effect-styles';
 import type { ImpactProfile } from './fps-impact-profile';
 import { spendRentalTime, tickLoadoutRentals, expireLoadoutRentals, expireRentals, claimElimination, createProfile, encikAddress, resolveLoadout, rewardAmount, completionXp, type ResolvedLoadout, type ExerciseReward, type ArmoryProfile, type VendorPurchaseResult } from './armory-state';
 import { registerElimination, ELIMINATION_XP, ELIMINATION_CREDITS, type KillChain } from './progression';
@@ -270,7 +270,7 @@ import { createCombatAudio, distanceGain } from './combat-event-audio';
 import { createAmbientSky } from './ambient-sky-visuals';
 import { COASTAL_SEA, type AmbientKind } from './ambient-sky';
 import { gunfireReports } from './gunfire-reports';
-import { createGunshotAudio, gunshotTone } from './gunshot-audio';
+import { createGunshotAudio, gunshotTone, mountedTone } from './gunshot-audio';
 import { createFestiveShots } from './festive-shot-audio';
 import { createSceneGunshotAcoustics, OPEN_GUNSHOT_ACOUSTICS } from './gunshot-acoustics';
 import { combatOutput, disposeCombatOutput } from './combat-output';
@@ -1583,13 +1583,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   /** Our own festive skins' sounds, ahead of the first shot. Other people's are fetched as they are first seen. */
   function fetchFestiveShots() { if (audio) for (const family of equipment.carriedFamilies) void festiveShots.load(audio, specs[family]?.equipment.skin); }
   /** Our own shot, at the ear: the gun in hand, or the vehicle's when seated. */
-  function shotSound(gun: { id?: string; caliberMm: number; damage: number; accessories?: WeaponSpec['accessories']; equipment?: { skin?: string } }, at?: { x: number; y: number; z: number }) {
+  function shotSound(gun: { /** Bolted to the vehicle being ridden in. */ mounted?: boolean; id?: string; caliberMm: number; damage: number; accessories?: WeaponSpec['accessories']; equipment?: { skin?: string } }, at?: { x: number; y: number; z: number }) {
     const source = at ?? (vehicles.mounted && vehicles.canUseFirearm ? seatPoint(vehicles.mounted, vehicles.seat!) : camera.position);
     const space = !hud.muted && audio?.state === 'running' ? gunshotSpaces.at('own', source, true) : OPEN_GUNSHOT_ACOUSTICS;
     canvas.dataset.gunshotAcoustics = space.kind;
     const tone = gunshotTone(gun.caliberMm, gun.damage, 0, true, gun.accessories?.muzzle, space, gun.id);
     if (audio && !hud.muted) tone.festive = festiveShots.next(audio, gun.equipment?.skin, 'own');
-    gunshots.fire(tone);
+    gunshots.fire(gun.mounted ? mountedTone(tone) : tone);
   }
   /** Where a sound sits between the ears, from -1 (left) to 1 (right). */
   function panTo(at: { x: number; y: number; z: number }) {
@@ -1597,12 +1597,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const length = toward.length(); return length < .5 ? 0 : toward.dot(right) / length * .8;
   }
   /** Someone else's shot from `at`, heard after its travel time and `after` seconds more. */
-  function otherShot(at: { x: number; y: number; z: number }, calibre: number, power: number, after = 0, muzzle?: MuzzleDevice, emitter?: string, weaponId?: string, skin?: string) {
+  function otherShot(at: { x: number; y: number; z: number }, calibre: number, power: number, after = 0, muzzle?: MuzzleDevice, emitter?: string, weaponId?: string, skin?: string, mounted = false) {
     const distance = camera.position.distanceTo(new THREE.Vector3(at.x, at.y, at.z));
     if (distance <= 80) pilotGunfireUntil = Math.max(pilotGunfireUntil, performance.now() / 1000 + Math.max(0, after) + .25);
     if (distance <= 45) loudUntil = Math.max(loudUntil, performance.now() / 1000 + Math.max(0, after) + .45);
     const key = emitter ?? `world:${Math.round(at.x)}:${Math.round(at.y)}:${Math.round(at.z)}`;
-    const tone = gunshotTone(calibre, power, distance, false, muzzle, undefined, weaponId);
+    const plain = gunshotTone(calibre, power, distance, false, muzzle, undefined, weaponId), tone = mounted ? mountedTone(plain) : plain;
     tone.acoustics = !hud.muted && audio?.state === 'running' && tone.level >= .002 ? gunshotSpaces.at(key, at) : OPEN_GUNSHOT_ACOUSTICS;
     if (skin && audio && !hud.muted && tone.nearMix > .3) tone.festive = festiveShots.next(audio, skin, key);
     canvas.dataset.remoteGunshotAcoustics = tone.acoustics.kind;
@@ -3433,6 +3433,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   function updateVehicleCamera(dt: number) {
     const v = vehicles.viewMounted; if (!v) return;
+    vehicles.inside = firstPersonVehicle();
     if (firstPersonVehicle()) {
       placeVehicleFirstPersonCamera(camera, vehicles.models[v.kind], v, vehicles.seat ?? 0, yaw, pitch);
     } else {
@@ -4454,8 +4455,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const hit = firstVisibleHit(vehicleRay, vehicleCandidates(kind));
     vehicleAimPoint.copy(hit?.point ?? vehicleRay.ray.at(vehicleRay.far, new THREE.Vector3()));
     if (vehicles.canFire) vehicles.aim(vehicleAimPoint);
-    const muzzle = vehicles.models[kind].getObjectByName('vehicle-muzzle')!;
-    const origin = muzzle.parent!.getWorldPosition(new THREE.Vector3()), direction = new THREE.Vector3(0, 0, -1).transformDirection(muzzle.matrixWorld);
+    const { origin, direction } = vehicles.gunLine();
     vehicleRay.set(origin, direction);
     const actual = firstVisibleHit(vehicleRay, vehicleCandidates(kind));
     const projected = (actual?.point.clone() ?? vehicleRay.ray.at(vehicleRay.far, new THREE.Vector3())).project(camera);
@@ -4575,6 +4575,24 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     othersShots.emit({ at: shotAt, right: muzzleRight, up: muzzleUp, ahead: muzzleAhead, carry: STILL, power: 1.1, size: style.flare.size, shape: away < 45 ? style.flare.shape : undefined, aimed: 0,
       reduced: !!getEnvironmentSettings().reducedEffects, tint: othersShots.tint(style), share: away < 12 ? .7 : away < 40 ? .45 : .25, swell: Math.min(2.6, Math.max(1, away / 32)) });
     return true;
+  }
+  /** Vehicles whose guns have fired since the last frame. */
+  const mountedShots: VehicleKind[] = [];
+  /** A gun on a vehicle fires: a bigger flash than anything carried, and for those aboard the shake, the case and the light. */
+  function drawMountedShot(kind: VehicleKind) {
+    const muzzle = vehicles.muzzle(kind), v = vehicles.viewStates.find(state => state.kind === kind)!, aboard = kind === vehicles.active, heavy = VEHICLE_COMBAT[kind].caliberMm >= 12;
+    muzzle.updateWorldMatrix(true, false); muzzle.matrixWorld.extractBasis(muzzleRight, muzzleUp, muzzleAhead); muzzleAhead.negate(); shotAt.setFromMatrixPosition(muzzle.matrixWorld);
+    const away = camera.position.distanceTo(shotAt); if (away > 260) return;
+    const carry = { x: -Math.sin(v.yaw) * v.speed, y: v.climb, z: -Math.cos(v.yaw) * v.speed }, behind = aboard && firstPersonVehicle() && vehicles.canFire;
+    // Thrown wide, so that it is seen round the gun from behind the car as well.
+    const wide = behind ? 1.15 : 2.1; muzzleRight.multiplyScalar(wide); muzzleUp.multiplyScalar(wide);
+    // Straight behind the gun, less of the fire stands in front of what is being shot at.
+    othersShots.emit({ at: shotAt, right: muzzleRight, up: muzzleUp, ahead: muzzleAhead, carry, power: 2, size: 1.3, aimed: behind ? .45 : 0, reduced: !!getEnvironmentSettings().reducedEffects,
+      tint: othersShots.tint(ISSUED_STYLE), share: away < 25 ? 1 : away < 70 ? .6 : .35, swell: Math.max(behind ? 1.15 : heavy ? 2.1 : 1.7, Math.min(3.2, away / 28)) });
+    if (away < 45) effects.mounted(muzzle, heavy ? 1.7 : 1.35, aboard ? { gun: vehicles.turret(kind), calibre: VEHICLE_COMBAT[kind].caliberMm, carry } : undefined);
+    if (!aboard) return;
+    firearmShake.shot(.036, vehicles.canFire ? 1 : .5);
+    if (vehicles.canFire) feel('fire', fireStrength(.03));
   }
   function figureDetail(at: THREE.Vector3): FigurePose {
     figureSphere.center.set(at.x, at.y + 1, at.z);
@@ -4709,7 +4727,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       // Their rounds arrive with the snapshot's own and are drawn in flight; the shot itself is heard.
       for (const shot of vehicles.adoptShared(frame.snapshot.vehicles, options.arena.session.id)) {
         const gun = VEHICLE_COMBAT[shot.kind];
-        if (shot.kind === vehicles.active) shotSound(gun, shot.origin); else otherShot(shot.origin, gun.caliberMm, gun.damage, 0, undefined, `vehicle:${shot.kind}`);
+        if (shot.kind === vehicles.active) shotSound({ ...gun, mounted: true }, shot.origin); else otherShot(shot.origin, gun.caliberMm, gun.damage, 0, undefined, `vehicle:${shot.kind}`, undefined, undefined, true);
+        mountedShots.push(shot.kind);
       }
       if (oldVehicle !== vehicles.active || oldSeat !== vehicles.seat) {
         if (vehicles.mounted && !restoreVehicleLook) {
@@ -5779,8 +5798,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       const ground = firstVisibleHit(floorRay, gameplayCandidates());
       brassFloor = ground ? ground.point.y : 0;
     }
+    // From a vehicle they fall to the ground under it.
+    if (vehicles.mounted) brassFloor = vehicles.active === 'car' ? vehicles.mounted.y - .13 : world.bounds.groundHeight?.(vehicles.mounted.x, vehicles.mounted.z) ?? 0;
     // A hair proud of the deck, so a case lies on it rather than in it.
     othersShots.update(dt, camera);
+    // After the rest have aged, so that each is on screen from its first instant.
+    if (mountedShots.length) { mountedShots.forEach(drawMountedShot); mountedShots.length = 0; othersShots.update(.004, camera); }
     effects.update(realDt, camera, brassFloor + .004, particleFloor);
     for (const landing of effects.landings) casingAudio.land(landing, landing.speed, camera.position.distanceTo(landing), panTo(landing), brassSurface(landing));
     impactAudio.update(); bulletFlybys.update(); casingAudio.update();

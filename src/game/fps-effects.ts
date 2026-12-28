@@ -1,6 +1,6 @@
 import { createBulletHoleMaterial, createDecalAtlas, decalTile, withInstanceOpacity } from './fps-impact-material';
 import * as THREE from 'three';
-import { advanceCasings, casingFade, ejectCasing, MAX_CASINGS, type Casing } from './fps-casings';
+import { advanceCasings, casingFade, caseSize, ejectCasing, MAX_CASINGS, type Casing } from './fps-casings';
 import { advanceImpacts, type GroundLookup, clearImpactField, createImpactField, debrisScale, impactDust, impactRing, MAX_DEBRIS, MAX_IMPACTS, MAX_SCORCHES, MAX_SPARKS, recordDecal, recordImpact, scorchAlpha, scorchRelief, sparkHeat, sparkStreak, type ImpactKind } from './fps-impacts';
 import { SURFACE_LOOKS, type DecalKind, type SurfaceKind } from './fps-surfaces';
 import { advanceMuzzle, createMuzzle, igniteMuzzle, muzzleShape, resetMuzzle } from './fps-muzzle';
@@ -155,6 +155,8 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   const star = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), flashStar); star.position.z = -.03; flare.add(star);
   // The fire itself: what the shot throws out, moving (muzzle-particles.ts). The two above are only its first bright instant.
   const burst = createMuzzleParticles(view);
+  /** The guns bolted to vehicles that have fired, each with its own barrel to heat, and the last of them to light the street. */
+  const mounts = new Map<THREE.Object3D, ReturnType<typeof createMuzzle>>(); let litMount: THREE.Object3D | null = null;
   /** The round that has left but not yet been drawn: it burns where the muzzle is once the gun has been posed for the frame. */
   let lit: { x: number; y: number; z: number } | null = null;
   // The viewmodel scene holds the weapon and two hands and nothing else, so a
@@ -359,6 +361,17 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
       igniteMuzzle(muzzle, shot.recoil); lit = shot.carry ?? { x: 0, y: 0, z: 0 };
       eject(shot);
     },
+    /** A gun bolted to a vehicle fires: its light, its hot barrel and, for whoever is riding with it, the case out of its side. */
+    mounted(muzzle: THREE.Object3D, power: number, brass?: { gun: THREE.Object3D; calibre: number; carry: { x: number; y: number; z: number } }) {
+      let state = mounts.get(muzzle); if (!state) mounts.set(muzzle, state = createMuzzle());
+      igniteMuzzle(state, 0); state.power = power; litMount = muzzle;
+      if (!brass) return;
+      brass.gun.updateWorldMatrix(true, false); brass.gun.getWorldQuaternion(quaternion); position.set(.3, -.02, .05).applyMatrix4(brass.gun.matrixWorld);
+      right.set(1, 0, 0).applyQuaternion(quaternion); up.set(0, 1, 0).applyQuaternion(quaternion); back.set(0, 0, 1).applyQuaternion(quaternion);
+      known.set(ISSUED_STYLE.id, ISSUED_STYLE);
+      // Thrown hard enough to clear the roof.
+      ejectCasing(casings, position, right, up, back, { x: brass.carry.x + right.x * 1.5, y: brass.carry.y, z: brass.carry.z + right.z * 1.5 }, Math.random, ISSUED_STYLE.id, caseSize(brass.calibre));
+    },
     /** The streak a hitscan round leaves between the muzzle and where it stopped. */
     beam(from: THREE.Vector3, to: THREE.Vector3) {
       beamGeometry.setDrawRange(0, streak(beamGeometry, 0, BEAM_BANDS, from.x, from.y, from.z, to.x - from.x, to.y - from.y, to.z - from.z) * 2);
@@ -414,6 +427,10 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         if (smoke.length >= MAX_SMOKE) smoke.shift();
         smoke.push({ x: position.x, y: position.y, z: position.z, vy: .22 + Math.random() * .16, drift: Math.random() * Math.PI * 2, age: 0, life: 1.1 + Math.random() * .6 });
       }
+      for (const [barrel, state] of mounts) if (advanceMuzzle(state, dt)) {
+        barrel.getWorldPosition(position); if (smoke.length >= MAX_SMOKE) smoke.shift();
+        smoke.push({ x: position.x, y: position.y, z: position.z, vy: .3 + Math.random() * .2, drift: Math.random() * Math.PI * 2, age: 0, life: 1.2 + Math.random() * .7 });
+      }
       landings.length = 0;
       advanceCasings(casings, dt, groundY, (casing, speed) => { landings.push({ x: casing.x, y: casing.y, z: casing.z, speed, diameter: casing.diameter, length: casing.length }); });
       advanceImpacts(field, dt, ground);
@@ -450,6 +467,11 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         if (worldLight) { camera.localToWorld(position); worldLight.position.copy(position); worldLight.intensity = shape.light * 26 * current.flare.reach; }
       } else {
         viewLight.intensity = 0; if (worldLight) worldLight.intensity = 0;
+      }
+      if (litMount && worldLight) {
+        const bright = muzzleShape(mounts.get(litMount)!).light * 26;
+        if (bright > worldLight.intensity) { worldLight.position.copy(litMount.getWorldPosition(position)); worldLight.intensity = bright; }
+        else if (!bright) litMount = null;
       }
 
       festive.forEach(own => { own.mesh.count = 0; });
@@ -614,7 +636,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     reset() {
       festive.forEach(own => { own.mesh.count = 0; }); casings.length = 0; smoke.length = 0; shotSmoke.length = 0; wakeMesh.count = 0; clearImpactField(field); clearSplashField(splashField); resetMuzzle(muzzle);
       beamTime = 0; beam.visible = trails.visible = flare.visible = sparkMesh.visible = false;
-      burst.reset(); lit = null; viewLight.intensity = 0; if (worldLight) worldLight.intensity = 0;
+      burst.reset(); lit = litMount = null; mounts.clear(); viewLight.intensity = 0; if (worldLight) worldLight.intensity = 0;
       trailGeometry.setDrawRange(0, 0); sparkGeometry.setDrawRange(0, 0);
       pools.forEach(mesh => {
         for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, hidden);

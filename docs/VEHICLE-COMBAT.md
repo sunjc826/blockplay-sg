@@ -31,6 +31,10 @@ A wreck keeps its momentum (`stepVehicleWreck`): the blast kicks it upward and s
 
 The roof gun fires 500 rounds a minute. The host asks twenty times a second, which 0.12 s does not divide, so a round due before the next time of asking goes now and the next is counted from when it was due (`fireVehicleWeapon`). What a player hears and sees is spaced evenly again by `vehicle-shot-pacer.ts`.
 
+The gun has weight (`vehicle-gun.ts`). It swings at up to 160 degrees a second and eases on to its mark: about 0.8 s for a quarter turn, 1.3 s to face the other way. Anything that crosses more slowly than 45 degrees a second it follows exactly. The host swings the gun that fires, and the player holding it swings their own copy the same way, so it answers at once; the ⊕ mark shows where it points until it catches up. Players fire wherever it points, and bots wait for it to come round. With nobody holding it, it turns with the car. The helicopter's nose gun is quicker.
+
+Each round slams the gun back on its mount, rocks the car away from where it points, shakes the view of whoever is aboard, throws a case off the roof and lights the street. A long burst leaves the barrel smoking. None of this moves where the rounds go: seen from inside, the hull does not rock, so the aim keeps still. All of it is off with reduced motion, bar the flash, the light and the cases. The flash is the same fire as other people's guns (`muzzle-particles.ts`), larger; the sound is the carried machine gun's with more below the crack (`mountedTone`).
+
 The handbrake (Space) locks the wheels: about 17 m to stop from top speed, and the tail comes out if the wheel is turned. The foot brake (S) is shorter.
 
 All tuning lives in `src/game/vehicle-combat.ts`. Damage visuals preserve the equipped wrap and original transforms for reset. Smoke/fire use a fixed 96-particle pool, explosions share the combat renderer's fixed pools, and neither blocks gameplay rays. This is arcade balancing, not a real vehicle specification.

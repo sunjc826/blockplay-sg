@@ -52,6 +52,7 @@ import { validVehicleControls, createSharedVehicle, seatOf, seatPoint, gunnerId,
 import { VEHICLE_KINDS, hullSize, paddleVehicle, vehicleName, vehicleSpeed, stopVehicle, driveVehicle, flyVehicle, stepVehicleWreck, vehicleBounds, vehicleExit, type VehicleSpawns, type VehicleKind, type VehicleSpawn, type FlightObstacle } from './vehicle-rules';
 import { BAILOUT_ROLL_SECONDS } from './bailout-roll';
 import { besideHull } from './vehicle-hull';
+import { GUN_ON_MARK, swingGun } from './vehicle-gun';
 import { recordVehicleImpact } from './vehicle-impact';
 import { RUN_OVER, runOverDamage, damageVehicle, fireVehicleWeapon, hullShare, vehicleCollisionDamage, vehicleExitDamage, VEHICLE_COMBAT } from './vehicle-combat';
 import { applyArmorDamage } from './armory-state';
@@ -4794,6 +4795,7 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
         if(isDragonBoat(v.kind)) continue;
         Object.assign(v, stepVehicleWreck(v, dt, v.kind === 'car' && vehicleSpeed(v) > .01 ? vehicleCollisions.ground(v, vehicles) : vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds).state); if (v.kind === 'car') runOver(v, dt); continue;
       }
+      const heading = v.yaw;
       // Substeps keep vehicle physics advancing at wall-clock speed with slow hosts.
       const result = isDragonBoat(v.kind) ? paddleVehicle(v,drive?.forward??0,drive?.steer??0,drive?.brake??!!lifeOf(v).unload,dt,v.occupants.slice(1).filter(Boolean).length,vehicles.filter(other=>!other.despawned&&other!==v).map(vehicleBounds)) : v.kind === 'car' ? driveVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.brake ?? !drive, dt, rangeHost ? [...vehicleCollisions.ground(v, vehicles), ...dummiesInTheWay(v)] : vehicleCollisions.ground(v, vehicles), bounds)
         : flyVehicle(v, drive?.forward ?? 0, drive?.steer ?? 0, drive?.lift ?? (vehicleOptions?.openWorld && lifeOf(v).unload && v.y > .13 ? -1 : 0), drive?.boost ?? false, dt, vehicleCollisions.flight(v, vehicles, vehicleOptions?.flightObstacles), bounds);
@@ -4803,8 +4805,13 @@ export function createArena(obstacles: readonly Obstacle[], botCount: number, co
       if(isDragonBoat(v.kind)) continue;
       if (v.kind === 'car') runOver(v, dt);
       const gunner = gunnerId(v), gun = held(gunner);
-      const ray = vehicleGunRay(v, gun?.aim);
-      if (gun?.fire && gunner && fireVehicleWeapon(v, dt)) {
+      let off = 0;
+      if (gun?.aim) off = swingGun(v, gun.aim, dt);
+      // Nobody holding it: it turns with the hull it is bolted to.
+      else v.gunYaw = Math.atan2(Math.sin(v.gunYaw + v.yaw - heading), Math.cos(v.gunYaw + v.yaw - heading));
+      const ray = vehicleGunRay(v);
+      // A player fires wherever it points; a bot waits for it to come round.
+      if (gun?.fire && gunner && !(off > GUN_ON_MARK && members.get(gunner)?.actor.bot) && fireVehicleWeapon(v, dt)) {
         const entry = members.get(gunner); if (!entry) continue;
         v.shots++; entry.actor.shots++; entry.shotFlash = { at: elapsed, flare: 1 };
         send({ shooter: entry, origin: ray.origin, direction: ray.direction, ballistics: VEHICLE_COMBAT[v.kind].ballistics, damage: VEHICLE_COMBAT[v.kind].damage, vehicle: v.kind,

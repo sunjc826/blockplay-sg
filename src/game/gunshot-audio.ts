@@ -94,6 +94,12 @@ export function gunshotTone(calibre: number, power: number, distance = 0, own = 
   return tone;
 }
 
+/** A gun bolted to a hull: the metal under it takes up the shot, so there is more below the crack and it lasts longer. */
+export function mountedTone(tone: GunshotTone): GunshotTone {
+  return { ...tone, level: tone.level * 1.12, sampleBassDb: tone.sampleBassDb + 4, sampleEcho: tone.sampleEcho * 1.3, body: tone.body * 1.15, bodyLength: tone.bodyLength * 1.2,
+    thump: tone.thump * 1.4, thumpFrom: tone.thumpFrom * .88, thumpTo: tone.thumpTo * .85, thumpLength: tone.thumpLength * 1.35, tail: tone.tail * 1.2 };
+}
+
 /** The bus every shot plays into: soft saturation for weight, then a compressor so bursts don't clip. */
 export function createGunBus(context: BaseAudioContext, destination: AudioNode = effectsOutput(context)) {
   const input = context.createGain(), shaper = context.createWaveShaper(), compressor = context.createDynamicsCompressor(), output = context.createGain();

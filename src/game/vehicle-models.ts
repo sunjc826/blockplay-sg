@@ -126,13 +126,31 @@ export function buildVehicleModel(kind: VehicleKind, skin = 'paint-issued', opti
   }
   const turret = new THREE.Group(); turret.name = 'vehicle-turret';
   turret.position.set(0, kind === 'car' ? 2.55 : .72, kind === 'car' ? -.45 : -1.7); root.add(turret);
-  box(.5, .3, .85, 0, 0, -.1, dark, turret);
-  box(.25, .28, .45, -.35, -.02, .12, metal, turret);
-  rod([0, 0, -.4], [0, 0, -1.65], .07, metal, turret);
+  if (kind === 'car') {
+    // A belt-fed machine gun on a post, slim enough to see its fire round it from behind and to look along from the hatch.
+    const steel = new THREE.MeshStandardMaterial({ color: '#2b3032', roughness: .42, metalness: .7 }), brass = new THREE.MeshStandardMaterial({ color: '#b08d45', roughness: .35, metalness: .8 });
+    const part = (w: number, h: number, d: number, x: number, y: number, z: number, material = steel) => box(w, h, d, x, y, z, material, turret, .012);
+    part(.11, .15, .62, 0, -.01, -.2); part(.125, .045, .36, 0, .085, -.16);
+    // Barrel, its gas tube and carrying handle, and the flash hider at the end of it.
+    rod([0, .01, -.5], [0, .01, -1.55], .026, steel, turret); rod([0, .01, -.52], [0, .01, -.86], .042, steel, turret); rod([0, .01, -1.53], [0, .01, -1.69], .04, dark, turret);
+    rod([0, -.055, -.5], [0, -.055, -1.02], .02, steel, turret); part(.05, .1, .05, 0, -.025, -1.03);
+    rod([.03, .05, -.62], [.12, .12, -.66], .011, steel, turret); rod([.12, .12, -.6], [.12, .12, -.76], .017, dark, turret);
+    part(.014, .1, .02, 0, .075, -1.4); part(.06, .05, .02, 0, .13, -.02); part(.012, .06, .012, 0, .17, -.02);
+    // Two grips to hold it by.
+    part(.2, .03, .04, 0, .045, .14); part(.2, .03, .04, 0, -.075, .14); for (const x of [-.085, .085]) rod([x, -.08, .165], [x, .05, .165], .019, dark, turret);
+    // The ammunition can and the belt out of it.
+    part(.17, .2, .3, -.24, -.09, -.17, paint); part(.18, .02, .31, -.24, .02, -.17, paint);
+    for (let i = 0; i < 7; i++) { const t = i / 6; const link = part(.022, .02, .075, -.2 + t * .15, .035 + Math.sin(t * Math.PI) * .045, -.17, brass); link.rotation.z = (.5 - t) * 1.4; }
+    // The cradle tips and turns with it; the post it stands on is bolted to the roof.
+    part(.15, .05, .34, 0, -.11, -.2, dark); part(.3, .03, .08, -.13, -.17, -.17, dark); for (const x of [-.085, .085]) part(.02, .16, .09, x, -.1, 0, dark);
+    const mount = new THREE.Group(); mount.name = 'gun-post'; mount.position.copy(turret.position); root.add(mount);
+    rod([0, -.36, 0], [0, -.14, 0], .05, dark, mount); rod([0, -.38, 0], [0, -.34, 0], .17, dark, mount);
+  } else {
+    box(.5, .3, .85, 0, 0, -.1, dark, turret);
+    box(.25, .28, .45, -.35, -.02, .12, metal, turret);
+    rod([0, 0, -.4], [0, 0, -1.65], .07, metal, turret);
+  }
   const muzzle = new THREE.Object3D(); muzzle.name = 'vehicle-muzzle'; muzzle.position.z = -1.7; turret.add(muzzle);
-  const flash = new THREE.Mesh(new THREE.ConeGeometry(.19, .65, 7), new THREE.MeshBasicMaterial({ color: '#ffcb66' }));
-  flash.name = 'vehicle-muzzle-flash'; flash.rotation.x = -Math.PI / 2; flash.position.z = -1.9; flash.visible = false;
-  flash.raycast = () => {}; turret.add(flash);
   tagRainReceivers(root);
   // One sun-shadow caster per rigid piece instead of one per part (about 120 a vehicle).
   const print = itemById(skin)?.pattern;
