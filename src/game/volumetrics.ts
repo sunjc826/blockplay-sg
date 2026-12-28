@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { canopyMap, treeCrowns } from './canopy-map';
 import { SHADOW_SPAN } from './fps-sun-shadows';
 import type { SunRayLight } from './sun-rays';
 import { MAX_SMOKE_VOLUMES, SMOKE_EXTINCTION, SMOKE_MARGIN, smokeField, visibleSmoke, withoutStandIns, type SmokeVolume } from './smoke-volumes';
@@ -24,7 +25,7 @@ const LAMPS = 6, LAMP_REACH = 46, AIR_REACH = 70;
 /** Share of the view's resolution the pass runs at, and the widest picture a scope's smoke is worked out at. */
 const SCALE = .5, SCOPE_LIMIT = 768;
 /** What the air scatters per metre: a clear day, and what a low sun, haze and the night add; the air under street lamps, and among trees (`shaftScatter`). */
-const AIR = { clear: .00045, low: .0008, haze: .002, night: .0014, lamps: .05, broken: .052 } as const;
+const AIR = { clear: .00045, low: .0008, haze: .002, night: .0014, lamps: .05, broken: .08 } as const;
 
 /** Light scattered per metre of open air. Nothing under rain cloud, or with reduced effects. */
 export function airScatter(light: SunRayLight | undefined) {
@@ -34,14 +35,14 @@ export function airScatter(light: SunRayLight | undefined) {
 }
 
 /**
- * What is added per metre where sun and shade lie close together, as under trees. The air there is damp, and the
- * contrast is what the eye takes for a beam. As much air everywhere would lay a veil over every open street.
+ * What is added per metre where sun and shade lie close together under thick leaves (`LEAFY`). The air there is damp,
+ * and the contrast is what the eye takes for a beam. As much air everywhere would lay a veil over every open street.
  */
 export function shaftScatter(light: SunRayLight | undefined) {
   if (!light || light.reduced) return 0;
   // A low sun throws shafts along the ground, many deep to the eye; a high one throws short ones, seen from the side.
   const high = THREE.MathUtils.smoothstep(light.elevation, 12, 60), day = THREE.MathUtils.smoothstep(light.elevation, -4, 2), moon = Math.max(0, Math.min(1, light.moon ?? 0));
-  return AIR.broken * light.sunlight ** 2 * Math.max(day * (.5 + 1.1 * high), moon * .5);
+  return AIR.broken * light.sunlight ** 2 * Math.max(day * (.7 + .4 * high), moon * .5);
 }
 
 export interface LampLight { light: THREE.Color; heads: Float32Array }
@@ -79,13 +80,15 @@ export function smokeNoise(size = 32) {
   return data;
 }
 
+/** Share of leaf cover (`canopy-map.ts`) at which shafts begin, and at which they are full. */
+export const LEAFY = [.27, .58] as const;
 const vertexShader = /* glsl */`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`;
 const n = (value: number) => value.toFixed(4);
 const MARCH = /* glsl */`
 #include <packing>
 layout(location = 0) out highp vec4 lightAndCover; layout(location = 1) out highp float solidAt;
 varying vec2 vUv;
-uniform sampler2D tDepth, tShadow; uniform highp sampler3D tNoise;
+uniform sampler2D tDepth, tShadow, tCanopy; uniform vec4 canopyPlace; uniform highp sampler3D tNoise;
 uniform mat4 projectionInverse, cameraWorld, shadowMatrix;
 uniform vec3 eye, sunDirection, sunColor, skyColor, groundColor, lampColor;
 uniform float shadowOn, air, lampAir, time, broken;
@@ -108,6 +111,8 @@ float brokenAt(vec3 p, float turn){
   sum += step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy + vec2(-n, c), 0.0))) + step(s.z, unpackRGBAToDepth(textureLod(tShadow, s.xy - vec2(-n, c), 0.0)));
   sum = 1.25 - .25 * sum; return sum * sum;
 }
+/** Damp air under trees: how much of the ground round here has leaves over it. canopyPlace is the corner of the map, and one over its size. */
+float leafy(vec3 p){ return smoothstep(${n(LEAFY[0])}, ${n(LEAFY[1])}, textureLod(tCanopy, (p.xz - canopyPlace.xy) * canopyPlace.zw, 0.0).r); }
 /** Forward scattering, 1 where light goes every way alike. */
 float phase(float c, float g){ return (1.0 - g*g) / pow(max(1e-3, 1.0 + g*g - 2.0*g*c), 1.5); }
 /** Light from the lamps near enough to matter: strongest straight down, none above the head. */
@@ -197,11 +202,11 @@ void main(){
   if (air > 0.0 && depth < 1.0) {
     float along = min(reach, ${n(AIR_REACH)}), dt = along / 20.0, sum = 0.0, mixed = 0.0;
     for (int i = 0; i < 20; i++) { float at = (float(i) + jitter) * dt; vec3 p = eye + d * at; if (sunSeen(p) < .5) continue;
-      if (at < 40.0) mixed += (1.0 - smoothstep(14.0, 40.0, at)) * brokenAt(p, jitter * 6.2832 + float(i) * 2.4);
+      if (at < 40.0) { float damp = leafy(p) * (1.0 - smoothstep(14.0, 40.0, at)); if (damp > .01) mixed += damp * brokenAt(p, jitter * 6.2832 + float(i) * 2.4); }
       sum += (1.0 - smoothstep(${n(AIR_REACH * .6)}, ${n(AIR_REACH)}, at)); }
     gathered += sunColor * min(3.0, phase(towards, .62)) * air * sum * dt;
     // A beam is contrast: the faint light of many small gaps is held down, or it would lie over the wood as a veil. The most is held down too, so nobody hides in it.
-    mixed *= broken * dt; mixed *= mixed / (mixed + .1); gathered += sunColor * min(2.4, phase(towards, .42)) * min(mixed, .3);
+    mixed *= broken * dt; mixed *= mixed / (mixed + .1); gathered += sunColor * min(2.4, phase(towards, .42)) * min(mixed, .2);
   }
   if (lampAir > 0.0) for (int i = 0; i < ${LAMPS}; i++) { if (i >= lampCount) break;
     // Samples crowd round where the line passes nearest the lamp, evenly in angle as seen from it.
@@ -262,12 +267,13 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const field = smokeField(scene), nothing = clearAir();
   let sun: THREE.DirectionalLight | undefined, sky: THREE.HemisphereLight | undefined;
   scene.traverse(object => { if (object instanceof THREE.DirectionalLight) sun ??= object; else if (object instanceof THREE.HemisphereLight) sky ??= object; });
-  let noise: THREE.Data3DTexture | null = null;
+  let noise: THREE.Data3DTexture | null = null, canopy: THREE.DataTexture | null = null, surveyed = false;
   // Light and cover, and beside them how far off the smoke turns solid.
   const target = () => { const t = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 }), solid = t.textures[1]; solid.format = THREE.RedFormat; solid.minFilter = solid.magFilter = THREE.NearestFilter; return t; };
   const main = target(); let scoped: THREE.WebGLRenderTarget | null = null;
   const vectors = (count: number) => Array.from({ length: count }, () => new THREE.Vector4());
   const uniforms = {
+    tCanopy: { value: nothing as THREE.Texture }, canopyPlace: { value: new THREE.Vector4(0, 0, 0, 0) },
     tDepth: { value: null as THREE.Texture | null }, tShadow: { value: nothing as THREE.Texture }, tNoise: { value: null as THREE.Data3DTexture | null },
     projectionInverse: { value: new THREE.Matrix4() }, cameraWorld: { value: new THREE.Matrix4() }, shadowMatrix: { value: new THREE.Matrix4() },
     eye: { value: new THREE.Vector3() }, sunDirection: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color(0) }, skyColor: { value: new THREE.Color(0) }, groundColor: { value: new THREE.Color(0) },
@@ -307,6 +313,13 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     if (!noise) {
       noise = new THREE.Data3DTexture(smokeNoise(), 32, 32, 32); noise.format = THREE.RedFormat; noise.unpackAlignment = 1;
       noise.minFilter = noise.magFilter = THREE.LinearFilter; noise.wrapS = noise.wrapT = noise.wrapR = THREE.RepeatWrapping; noise.needsUpdate = true; uniforms.tNoise.value = noise;
+    }
+    if (withLight && !surveyed) {
+      surveyed = true; const map = canopyMap(treeCrowns(scene));
+      if (map) {
+        canopy = new THREE.DataTexture(map.data, map.width, map.depth, THREE.RedFormat); canopy.unpackAlignment = 1; canopy.minFilter = canopy.magFilter = THREE.LinearFilter; canopy.needsUpdate = true;
+        uniforms.tCanopy.value = canopy; uniforms.canopyPlace.value.set(map.x, map.z, 1 / (map.width * map.cell), 1 / (map.depth * map.cell));
+      }
     }
     const rays = scene.userData.sunRays as SunRayLight | undefined, lamps = scene.userData.lampLight as LampLight | undefined, u = uniforms;
     u.tDepth.value = depth; u.projectionInverse.value.copy(camera.projectionMatrixInverse); u.cameraWorld.value.copy(camera.matrixWorld); u.eye.value.setFromMatrixPosition(camera.matrixWorld);
@@ -378,6 +391,6 @@ export function createVolumetrics(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     },
     compile(camera: THREE.Camera) { for (const material of [march, compose]) renderer.compile(new THREE.Mesh(geometry, material), camera); },
     size: () => size.set(main.width, main.height),
-    dispose() { sheet.removeFromParent(); geometry.dispose(); main.dispose(); scoped?.dispose(); noise?.dispose(); nothing.dispose(); march.dispose(); compose.dispose(); quad.dispose(); },
+    dispose() { sheet.removeFromParent(); geometry.dispose(); main.dispose(); scoped?.dispose(); noise?.dispose(); canopy?.dispose(); nothing.dispose(); march.dispose(); compose.dispose(); quad.dispose(); },
   };
 }

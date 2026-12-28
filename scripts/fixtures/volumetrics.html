@@ -9,6 +9,7 @@ import { setEnvironmentSettings } from '/src/game/environment-settings.ts';
 import { setGraphicsSettings, getGraphicsSettings } from '/src/game/graphics-settings.ts';
 import { createNightLights } from '/src/game/world-night-lights.ts';
 import { DISTRICT_INTERIORS } from '/src/game/district-interiors.ts';
+import { canopyMap, canopyAt, treeCrowns } from '/src/game/canopy-map.ts';
 import { createGrenadeVisuals } from '/src/game/grenade-visuals.ts';
 const q=new URLSearchParams(location.search),W=+(q.get('w')||1280),H=+(q.get('h')||720);
 setGraphicsSettings({pixelDensity:1,scale:1,rainReflections:false,waterReflections:false,waterDetail:'high',grassDetail:'high',shadowDetail:'high',godRays:q.get('rays')||'low',bloom:true,smaa:false});
@@ -49,17 +50,21 @@ window.search=(tries=60,spread=70)=>{const w=160,h=90,c=document.createElement('
   out.push({...p,mean:+(sum/a.length*4/3).toFixed(1),edge:+(edge/a.length*4/3).toFixed(2)});}
  return out.sort((a,b)=>b.edge-a.edge).slice(0,4);};
 // Standing places under trees with the sun behind the leaves: the view towards it is open near by and has trees further on, and the light is broken.
-window.trees=(tries=500,spread=120,want=4,turn=0)=>{const d=world.scene.userData.sunRays.direction,sun=new THREE.Vector3(d.x,d.y,d.z),flat=Math.atan2(-d.x,-d.z)+turn,ray=new THREE.Raycaster(),out=[];let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+window.trees=(tries=500,spread=120,want=4,turn=0,least=0)=>{const d=world.scene.userData.sunRays.direction,sun=new THREE.Vector3(d.x,d.y,d.z),flat=Math.atan2(-d.x,-d.z)+turn,ray=new THREE.Raycaster(),out=[];let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const cast=[];world.scene.traverseVisible(o=>{if(o.isMesh&&o.castShadow&&!o.userData.shadowProxy)cast.push(o)});
  const leafy=o=>{for(;o;o=o.parent)if(/tree|leaves|palm|crown|canopy|forest/i.test(o.name)||o.userData.treePart)return true;return false};
  const first=(p,v,far)=>{ray.set(p,v);ray.far=far;const h=ray.intersectObjects(cast,false)[0];return h?{d:h.distance,leaf:leafy(h.object)}:null};
  for(let n=0;n<tries;n++){const x=region.spawn.x+(rnd()-.5)*2*spread,z=region.spawn.z+(rnd()-.5)*2*spread,y=floor(x,z)+1.7;if(world.obstacles.some(o=>Math.abs(o.x-x)<(o.w??o.width??2)/2+.6&&Math.abs(o.z-z)<(o.d??o.depth??2)/2+.6))continue;
   const eye=new THREE.Vector3(x,y,z);let near=false,trees=0,walls=0;
   for(let k=0;k<15;k++){const a=flat+(k%5-2)*.22,e=.02+Math.floor(k/5)*.16,h=first(eye,new THREE.Vector3(-Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e)),60);if(h&&h.d<5)near=true;if(h?.leaf)trees++;else if(h&&h.d<35)walls++}
-  if(near||trees<5||walls>3)continue;
+  if(near||trees<5||walls>3||window.leafy(x-Math.sin(flat)*10,z-Math.cos(flat)*10)<least)continue;
   let lit=0,shade=0;for(let k=0;k<20;k++){const f=5+k*1.3,s=Math.sin(k*2.4)*4,h=first(new THREE.Vector3(x-Math.sin(flat)*f+Math.cos(flat)*s,y+k%3,z-Math.cos(flat)*f-Math.sin(flat)*s),sun,60);if(!h)lit++;else if(h.leaf)shade++}
-  out.push({x:+x.toFixed(1),z:+z.toFixed(1),y:+y.toFixed(2),yaw:+flat.toFixed(3),pitch:.12,trees,walls,lit,shade,score:Math.min(lit,shade)*2+trees});}
+  out.push({x:+x.toFixed(1),z:+z.toFixed(1),y:+y.toFixed(2),yaw:+flat.toFixed(3),pitch:.12,leafy:window.leafy(x,z),trees,walls,lit,shade,score:Math.min(lit,shade)*2+trees});}
  return out.sort((a,b)=>b.score-a.score).slice(0,want);};
+// How leafy a place is (canopy-map.ts), here or anywhere: window.leafy(x,z). window.leafiest() gives the thickest and the whole spread.
+const canopy=(t=>{const m=canopyMap(treeCrowns(world.scene));window.canopyMs=performance.now()-t;return m})(performance.now());
+window.leafy=(x=at.x,z=at.z)=>+canopyAt(canopy,x,z).toFixed(2);
+window.leafiest=()=>{const b=world.bounds??region.bounds,h=Array(10).fill(0);let n=0;for(let x=b.minX;x<b.maxX;x+=4)for(let z=b.minZ;z<b.maxZ;z+=4){h[Math.min(9,Math.floor(canopyAt(canopy,x,z)*10))]++;n++}return{ms:+window.canopyMs.toFixed(1),size:[canopy?.width,canopy?.depth],shares:h.map(v=>+(v/n).toFixed(3))}};
 const gl=renderer.getContext(),px=new Uint8Array(4);
 window.time=async(modes=['off','smoke','full'],frames=60)=>{const r=Object.fromEntries(modes.map(m=>[m,[]]));
  for(let round=0;round<4;round++)for(const m of modes){mode=m;for(let i=0;i<frames/4+4;i++){step(1/60);const t=performance.now();draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(i>=4)r[m].push(performance.now()-t);if(i%8===0)await new Promise(f=>setTimeout(f,0));}}

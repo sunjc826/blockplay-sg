@@ -6,7 +6,8 @@ The owner asked for both, and whether the fog already counted (it does not). Smo
 and lamp light, on High and Ultra; sunbeams and lamp cones in the air are Ultra only, or one setting away. Same sizes and
 same sight rules as before. How it works, what it costs and its limits: `docs/VOLUMETRICS.md`. Seen in a live match with
 clouds put into the scene by hand. The owner then could not see any beams among the trees: the air was too thin for them.
-It is now thicker only where sun and shade are mixed, looked at in a live match on Upper Thomson. Not looked at: a grenade
+It was made thicker where sun and shade are mixed, which was then too much in the open, so it now also follows how leafy a
+place is (`canopy-map.ts`). Looked at in live matches on Upper Thomson and Pulau Ubin. Not looked at: a grenade
 thrown by a player, night vision, the owner's Windows PC.
 
 ## Hydrants, car alarms, drinks machines, durian stalls and roller shutters (2026-12-28)
