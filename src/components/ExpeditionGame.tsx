@@ -160,7 +160,7 @@ export default function ExpeditionGame({ profile, nav, onExit, onBackToDistricts
           surface.current = null;
         }
         surface.current ??= createFpsSurface(host.current!);
-        engine.current = createFpsEngine(host.current!, setHud, { ...engineOptions(scene), loadScreen });
+        engine.current = createFpsEngine(host.current!, setHud, { ...engineOptions(scene), buildsAhead: standbySuits(), loadScreen });
       } catch (error) {
         console.error('District startup failed', error);
         if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();

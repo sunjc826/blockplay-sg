@@ -197,7 +197,7 @@ export default function FpsGame({ region: initialRegion = 'marina-bay', suspende
           surface.current = null;
         }
         if (!arenaOptions) surface.current ??= createFpsSurface(host.current!);
-        engine.current = createFpsEngine(host.current!, setHud, { ...engineOptions(scene), loadScreen, notice: restartNotice.current });
+        engine.current = createFpsEngine(host.current!, setHud, { ...engineOptions(scene), loadScreen, buildsAhead: !arenaOptions && !passiveBots && standbySuits(), notice: restartNotice.current });
       } catch (error) {
         console.error('Game startup failed', error);
         if (document.pointerLockElement === surface.current?.renderer.domElement) document.exitPointerLock();

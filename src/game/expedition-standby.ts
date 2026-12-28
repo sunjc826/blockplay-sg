@@ -109,8 +109,10 @@ export function createExpeditionStandby<Kit>(host: StandbyHost<Kit>) {
       const budget = standbyBudget(seconds, playing, interval);
       // A step that could not be cut short held up the last frame: the next two are the player's own.
       if (resting > 0 && playing && seconds > 4) { resting--; return; }
-      // Never hurried under a player's feet: what is not done by the border is done there, behind the loading screen.
-      current.runner.tick(budget, !playing);
+      // Never hurried here, not even behind a still screen. More time is given there, but the driver is waited for all the same:
+      // what is sent to it faster than it works is still waiting when the player sets off, and their first frames wait behind it.
+      // What is not done by the border is done there, behind the loading screen.
+      current.runner.tick(budget);
       if (performance.now() - now > budget + 8) resting = 2;
     },
     /**

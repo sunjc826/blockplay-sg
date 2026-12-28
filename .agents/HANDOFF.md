@@ -23454,3 +23454,14 @@ a crown shows through the gaps there as it does to the eye.
   inspecting. Rules and what does not count: `docs/ARMORY.md`, "Each gun's record".
 - Next: car alarms, hydrants, drinks machines, durian piles and roller shutters, which the owner agreed to. A mockup from photographs
   comes first. Shooting out lights waits for the redesign of the open world.
+
+## 2026-12-28: The freeze after "Enter range"
+
+- The owner saw the way down hitch and training freeze for seconds, on Windows. Two causes, both from building the next district ahead.
+  On the start screen the builder never waited for the driver, so hundreds of shaders and first draws were still queued when the
+  player set off. And the first loading screen did not wait for soldiers' models, so their shaders were made during play.
+- Now it always waits (`expedition-standby.ts`), and the loading screen gets soldiers ready where the next district is built ahead
+  (`buildsAhead`). On this Mac VM, one run each: worst frame on the way down in HarbourFront 695 to 93 ms, Sentosa 360 to 32 ms, Bishan
+  72 to 85 ms. New shaders during play in HarbourFront 43 to 7. Loading takes about three seconds longer.
+- Not confirmed on the owner's PC. Left: two stalls of about 0.25 s, each from one very large shader of the next district.
+- `copyTextureToTexture` asks the driver five questions a copy. Answering them on the page only moved the wait, so it was not kept.

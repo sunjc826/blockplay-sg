@@ -507,6 +507,8 @@ const readPrograms = new WeakSet<object>();
 /** What a waiting engine is given when the player reaches it: where they stand and all they carry, in the open world as
  * profiles and in training as the equipment itself. */
 export type FpsArrival = { spawn: ZoneSpawn; checkpoint: FpsCheckpoint } & ({ profile: ArmoryProfile; startingProfile: ArmoryProfile } | { loadout: ResolvedLoadout })
+/** Longest, in milliseconds, that the loading screen waits for soldiers' models after the district's own are in. */
+const SOLDIERS_WAIT = 6000;
 /** For an engine built ahead of its player (district-standby.ts). It draws, hears and says nothing until `arrive`. */
 export interface FpsStandby { run<T>(steps: Steps<T>): Promise<T>; onReady?: () => void }
 export interface FpsEngineOptions { armoryProfile?: () => ArmoryProfile; surface?: FpsSurface; rangeTravel?: FpsRangeTravelOptions; rangeDrill?: RangeDrillId; tutorial?: boolean; deploymentIntro?: boolean; region?: WorldZoneId; playerPilot?: PlayerPilot; onLoadout?: (equipment: ResolvedLoadout) => void; onRentalTime?: (elapsedMs: number) => void; loadout?: ResolvedLoadout; combat?: boolean; /** Training with passive bots: the district's own free-for-all, in which no bot fires and nothing is paid. */ passiveBots?: boolean; arena?: FpsArenaOptions; expedition?: FpsExpeditionOptions; onComplete?: (reward: ExerciseReward) => void; onElimination?: (id: string, bounty?: RaiderBounty) => void; onConsume?: (id: string) => void; onFullscreen?: () => void; loadScreen?: PlayLoadScreen;
@@ -520,6 +522,8 @@ export interface FpsEngineOptions { armoryProfile?: () => ArmoryProfile; surface
   notice?: string;
   /** At the start of each frame that will be drawn, before anything of it is: when the next district is built. */
   beforeFrame?: () => void;
+  /** The next district is built while this one is played (`beforeFrame`): what the two share is made ready behind the loading screen. */
+  buildsAhead?: boolean;
 }
 export function createFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, options: FpsEngineOptions = {}) { return takeAllSteps(fpsEngineSteps(host, onHud, options)); }
 /** The engine's set-up, able to stop between one piece and the next, or for good before it is finished. */
@@ -6305,6 +6309,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   options.loadScreen?.report('models', 0);
   let modelsLoaded = 0;
   const handsLoading = loadHandModel();
+  // Soldiers as they will be met: models that landed after this district was warmed would be new shaders in the next one,
+  // and those are made while the player walks about. The next district asks for the same files, so nothing more is fetched.
+  const soldiersLoading = standby || options.buildsAhead ? preloadFigureModels(options.arena ? Object.keys(FIGURE_MODELS) : [PLAYER_FACTION]) : null;
   void Promise.all(assetIds.map(async id => {
     // Only a range has dummies.
     const model = id === 'range-target' ? onRange ? createRangeDummyModel() : new THREE.Group()
@@ -6315,8 +6322,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   })).then(async loaded => {
     // Before any hand is built or its shaders are warmed, so the plain stand-ins are never seen in a match.
     await handsLoading;
-    // Soldiers as they will be met: models that landed after this district was warmed would be new shaders in the next one.
-    if (standby) await preloadFigureModels(options.arena ? Object.keys(FIGURE_MODELS) : [PLAYER_FACTION]);
+    // A slow connection is not kept at the loading screen for them.
+    if (soldiersLoading) await (standby ? soldiersLoading : Promise.race([soldiersLoading, new Promise<void>(resolve => { window.setTimeout(resolve, SOLDIERS_WAIT); })]));
     if (disposed) return;
     performance.mark('blockplay-load:models');
     // Before the hands dress these two: the rack copies them undressed.
