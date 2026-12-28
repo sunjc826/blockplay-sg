@@ -23462,6 +23462,9 @@ a crown shows through the gaps there as it does to the eye.
   player set off. And the first loading screen did not wait for soldiers' models, so their shaders were made during play.
 - Now it always waits (`expedition-standby.ts`), and the loading screen gets soldiers ready where the next district is built ahead
   (`buildsAhead`). On this Mac VM, one run each: worst frame on the way down in HarbourFront 695 to 93 ms, Sentosa 360 to 32 ms, Bishan
-  72 to 85 ms. New shaders during play in HarbourFront 43 to 7. Loading takes about three seconds longer.
+  72 to 85 ms. Loading takes about three seconds longer.
+- The next district takes longer to be ready: HarbourFront 24 to 45 s after it is begun. Nearly all of that is waiting for the driver, not
+  work. The 69 shadow compiles each wait whether or not a shader was made (5.7 s), and `drawAhead` waits 286 times (31 s) though
+  a whole build links only 13 new shaders in play: `drawnPrograms` is not told what the loading screen drew. Next thing to try.
 - Not confirmed on the owner's PC. Left: two stalls of about 0.25 s, each from one very large shader of the next district.
 - `copyTextureToTexture` asks the driver five questions a copy. Answering them on the page only moved the wait, so it was not kept.
