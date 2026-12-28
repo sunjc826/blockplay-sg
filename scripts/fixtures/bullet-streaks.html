@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- What a round leaves in the air (src/game/bullet-streaks.ts), in a real district with the game's own guns, speeds and impacts.
+     ?region=raffles-place &time=noon|night  &view=own (you fire) | side (two squads trade fire across you) | incoming (they fire past you)
+     &cam=x,z &yaw=radians (default: the spawn's)  &range=36  &w=1920&h=1080  &aim=1 (no gun drawn, the shot starts low in the middle)  &skin=skin-candy (own shots' colours)
+     &gun=sar21-inspired or p30-inspired@skin-candy (everyone's shots; id! leaves out its tier's colours).
+     window.streaks.step(dt) advances and draws one frame; restart() begins again. The engine draws the world through more passes than this does, so judge the final brightness in the game. -->
+<html><head><style>body{margin:0;background:#000}</style></head><body><script type="module">
+const params=new URLSearchParams(location.search),list=(s,d)=>s?s.split(',').map(Number):d;
+localStorage.setItem('blockplay-sg-environment-v1',JSON.stringify({weather:'sunny',celebration:'none',timeOfDay:params.get('time')??'noon',reducedEffects:false,shadows:false,occlusion:true}));
+const {getRegion}=await import('/src/game/regions.ts');
+// The same copy of three the game's modules were given, so their instanceof checks hold.
+const THREE=await import(performance.getEntriesByType('resource').map(e=>e.name).find(n=>/deps\/three\.js/.test(n)));
+const load=n=>import(`/src/game/${n}.ts`);
+const {separateInstancedMaterials}=await load('instanced-materials'),{createWorldAtmosphere}=await load('world-atmosphere'),{createNightLights}=await load('world-night-lights');
+const {createCharacterRig}=await load('character-rig'),{arenaCharacterLook}=await load('character-looks'),{loadFigureModel}=await load('character-models');
+const {createFpsEffects}=await load('fps-effects'),{resolveEffectStyle}=await load('fps-effect-styles'),{createBulletStreaks,streakPaint}=await load('bullet-streaks'),{itemById}=await load('armory-catalog'),{createMuzzleParticles}=await load('muzzle-particles');
+const {createRound,advanceRound}=await load('fps-projectiles'),{muzzleBallistics}=await load('fps-ballistics');
+const {buildServiceWeapon}=await load('service-weapon-models'),{dressWeapon}=await load('armory-visuals'),{createProfile,resolveLoadout}=await load('armory-state');
+const {createWeaponHandling}=await load('fps-viewmodel'),{loadHandModel}=await load('hand-model'),{muzzleSocket}=await load('weapon-accessory-models'),{FPS_WEAPONS}=await load('fps-rules');
+await loadHandModel();
+const gun=[params.get('gun')].filter(Boolean).map(spec=>{const [name,skin]=spec.split('@'),id=name.replace('!',''),item=name===id&&itemById(id),w=FPS_WEAPONS[item?item.family:FPS_WEAPONS.findIndex(f=>f.id===id)];return {style:resolveEffectStyle({variant:item?id:undefined,skin,caliberMm:w.caliberMm,damage:w.damage}),calibre:w.caliberMm,ballistics:w.ballistics};})[0];
+const view=params.get('view')??'own',range=Number(params.get('range')??36),aimed=params.has('aim');
+const W=Number(params.get('w')??1920),H=Number(params.get('h')??1080);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(W,H);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.autoClear=false;document.body.append(renderer.domElement);
+const region=getRegion(params.get('region')??'raffles-place'),world=region.build();separateInstancedMaterials(world.scene);
+const atmosphere=createWorldAtmosphere(world.scene,region.stamps,world.obstacles,false,renderer);
+const night=createNightLights(world.scene,{roads:region.mapRoads,roadWidth:region.roadWidth,bounds:region.bounds,obstacles:world.obstacles});
+const [cx,cz]=list(params.get('cam'),[region.spawn.x,region.spawn.z]),yaw=Number(params.get('yaw')??region.spawn.yaw);
+const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),up=new THREE.Vector3(0,1,0);
+const at=(ahead,side,y=0)=>new THREE.Vector3(cx,y,cz).addScaledVector(forward,ahead).addScaledVector(right,side);
+const camera=new THREE.PerspectiveCamera(65,W/H,.08,800);camera.position.copy(at(0,0,1.7));camera.lookAt(at(30,0,view==='side'?2.2:1.5));camera.updateMatrixWorld(true);
+// Who stands where: [metres ahead, metres to the right, faction].
+const people=view==='side'?[[11,-9.5,'armed-forces'],[15,-13,'armed-forces'],[12,10,'mercenaries'],[17,14,'mercenaries']]:[[range,-3.4,'mercenaries'],[range+3,1.6,'mercenaries'],[range-5,5.6,'mercenaries']];
+const figures=[];
+for(const [i,[ahead,side,faction]] of people.entries()){
+  const look=arenaCharacterLook({bot:true,rank:2,id:`streak-${i}`,faction,role:'assault'});if(look.figure)await loadFigureModel(look.figure);
+  const rig=createCharacterRig(look,`streak-${i}`,{skinned:true});rig.root.position.copy(at(ahead,side));
+  const toward=view==='side'?at(ahead,-side):camera.position;rig.root.rotation.y=Math.atan2(rig.root.position.x-toward.x,rig.root.position.z-toward.z);
+  for(let t=0;t<1.3;t+=1/60)rig.update(1/60,{aim:1});world.scene.add(rig.root);rig.root.updateMatrixWorld(true);
+  const muzzle=rig.muzzle?rig.muzzle.getWorldPosition(new THREE.Vector3()):at(ahead,side,1.4);figures.push({rig,muzzle,ahead,side});
+}
+const own=resolveEffectStyle({variant:'mp5-issued',skin:params.get('skin')??undefined}),theirs=resolveEffectStyle({caliberMm:5.56,damage:36});
+const rifle=muzzleBallistics(970);
+const viewScene=new THREE.Scene(),viewCamera=new THREE.PerspectiveCamera(65,W/H,.01,3);viewScene.add(new THREE.HemisphereLight('#dce8ff','#4c4b38',params.get('time')==='night'?.5:2.2));
+  const sun=new THREE.DirectionalLight('#fff1d9',params.get('time')==='night'?.4:3);sun.position.set(2,3,1.5);viewScene.add(sun);
+  const effects=createFpsEffects(world.scene,viewScene,{style:own}),fire=createMuzzleParticles(world.scene,{world:true,most:260});
+  const streaks=effects.streaks;let socket=null;
+  if(view==='own'&&!aimed){
+    const gun=buildServiceWeapon('mp5-inspired'),family=FPS_WEAPONS.findIndex(w=>w.id==='mp5-inspired'),weapon=resolveLoadout(createProfile()).weapons[family];if(weapon)dressWeapon(gun,weapon);
+    createWeaponHandling(gun,family).update(null,false);const rig=new THREE.Group();rig.add(gun);rig.position.set(.2,-.32,-.78);viewScene.add(rig);viewScene.updateMatrixWorld(true);
+    socket=muzzleSocket(gun,'mp5-inspired');effects.attachMuzzle(socket);
+  }
+const rounds=[];
+const muzzleAt=(()=>{const s=socket,p=new THREE.Vector3(.02,-.12,-.6);if(s){s.updateWorldMatrix(true,false);p.setFromMatrixPosition(s.matrixWorld);}return camera.localToWorld(p);})();
+// One plan of shots, so every design is shown the same fight. Repeatable: no design gets luckier spread than another.
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+const spread=(p,r)=>p.clone().add(new THREE.Vector3((rnd()-.5)*r,(rnd()-.5)*r*.7,(rnd()-.5)*r)),plan=[];
+const burst=(t,n,gap,from,to,r,o={})=>{for(let i=0;i<n;i++){const target=spread(to,r),direction=target.sub(from).normalize();plan.push({t:t+i*gap,from:from.clone(),direction,...o});}};
+if(view==='own'){for(const [k,f] of figures.entries())burst(.12+k*.62,5,.08,camera.position,new THREE.Vector3().copy(at(f.ahead,f.side,1.25)),1.1,{own:true,start:muzzleAt});burst(.5,3,.11,figures[1].muzzle,at(0,2.2,1.9),1.4);burst(1.1,4,.11,figures[2].muzzle,at(0,-1.6,2.1),1.2);}
+else if(view==='side'){figures.forEach((f,i)=>{for(let k=0;k<3;k++)burst(.1+i*.17+k*.66,4,.11,f.muzzle,at(f.ahead+(i%2?1:-1),-f.side*1.6,1.4+.2*i),2.2);});}
+else figures.forEach((f,i)=>{for(let k=0;k<3;k++)burst(.1+i*.2+k*.65,4,.11,f.muzzle,at(-1,[1.1,-.9,.5][i],[2,1.5,1.9][i]),.9);});
+plan.sort((a,b)=>a.t-b.t);
+const caster=new THREE.Raycaster();caster.camera=camera;world.scene.updateMatrixWorld(true);
+const solid=[];world.scene.traverseVisible(o=>{let p=o;for(;p;p=p.parent)if(p.userData.fpsEffect||p.userData.noShot)return;if(o.isMesh&&!o.isSkinnedMesh)solid.push(o);});
+for(const shot of plan){caster.set(shot.from,shot.direction);caster.near=shot.own?2:1.2;caster.far=160;const hit=caster.intersectObjects(solid,false).find(h=>h.face);
+  shot.limit=hit?hit.distance:160;shot.hit=hit?{point:hit.point.clone(),normal:hit.face.normal.clone().transformDirection(hit.object.matrixWorld)}:null;if(shot.hit&&shot.hit.normal.dot(shot.direction)>0)shot.hit.normal.negate();}
+const depth=new THREE.WebGLRenderTarget(W,H,{depthTexture:new THREE.DepthTexture(W,H)});streaks.light(params.get('time')==='night'?.13:1);
+let clock=0,fired=0,serial=0;
+function restart(){clock=0;fired=0;rounds.length=0;effects.reset();fire.reset();}
+function step(dt){
+  clock+=dt;const due=[];while(fired<plan.length&&plan[fired].t<=clock)due.push(plan[fired++]);
+  atmosphere.update(1/60,camera);night.update(atmosphere.light.lighting,0,1/60,camera,renderer,atmosphere.look?.uniforms);renderer.toneMappingExposure=atmosphere.light.lighting.exposure;
+  for(const shot of due){
+    const style=gun?.style??(shot.own?own:theirs);rounds.push(Object.assign(createRound(++serial,0,shot.from,shot.direction,gun?.ballistics??(shot.own?muzzleBallistics(650):rifle)),{shot,style,calibre:gun?.calibre??(shot.own?9:5.56),paint:streakPaint(style)}));
+    if(shot.own)effects.fire({recoil:.012,camera});
+    else fire.emit({at:shot.from,right,up,ahead:shot.direction,carry:{x:0,y:0,z:0},power:1.1,size:1,aimed:0,reduced:false,tint:fire.tint(style),share:.5,swell:1.2});
+  }
+  streaks.follow(rounds,streak);
+  for(let i=rounds.length-1;i>=0;i--){const r=rounds[i];if(!advanceRound(r,dt,r.shot.limit).expired)continue;
+    streaks.end(r.id,r.shot.hit?.point??r.position);if(r.shot.hit)effects.impact(r.shot.hit.point,r.shot.hit.normal,'surface',1,r.style.id);rounds.splice(i,1);}
+  streaks.follow(rounds,streak);effects.update(dt,camera);fire.update(dt,camera);
+  renderer.setRenderTarget(depth);renderer.clear();renderer.render(world.scene,camera);
+  renderer.setRenderTarget(null);renderer.clear();renderer.render(world.scene,camera);streaks.bend(renderer,camera,depth.depthTexture);
+  if(view==='own'){renderer.clearDepth();renderer.render(viewScene,viewCamera);}
+}
+const streak=r=>({velocity:r.ballistics.velocity,start:r.shot.start??r.shot.from,origin:r.origin,drop:r.ballistics.drop,calibre:r.calibre,paint:r.paint,own:r.shot.own});
+step(0);window.streaks={step,restart,plan,get clock(){return clock;}};window.ready=true;
+</script></body></html>

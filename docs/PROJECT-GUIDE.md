@@ -535,12 +535,26 @@ flying when you swap lands in the colours of the weapon that fired it.
 
 Every pool is allocated once at a fixed ceiling and drawn as a single object:
 one instanced draw each for the brass, the rings, the dust and the scorches,
-and one batched line list for every spark in the air. Nothing is allocated or
+one batched line list for every spark in the air, and one instanced draw for what
+rounds leave along their path. Nothing is allocated or
 disposed while the trigger is down. The whole world-space tree is flagged so
 gameplay raycasts skip it — brass on the floor can never stop a bullet.
 `pnpm test:fps:effects` drives a real browser through it, issued kit and a
 premium weapon both; on a software renderer pass `EFFECTS_SMOKE_PACE=6`, as the
 other browser smokes need.
+
+**What a round leaves in the air.** `bullet-streaks.ts` draws a short pale flash, a thread of vapour, and churned air that
+bends what is seen through it. The owner chose this over coloured tracers, which looked cartoonish.
+
+- The size of the round sets how big it is (`streakBuild`), and the shooter's skin or tier how much colour it carries
+  (`streakPaint`). Issued and camouflage guns stay colourless. Everyone sees each shooter's own.
+- It starts at the muzzle and eases onto the round's real, falling path. The round itself still leaves from the eye.
+- The bending is a pass over the finished picture, before the gun is drawn, and runs only while air is moving. It needs the
+  depth of the world, so there is none where the world is drawn straight to the canvas (the lightest graphics), nor with
+  reduced effects, through thermal or inside a scope's picture. The flash and the vapour show in all of those.
+- The shooter's own air is bent only for the first few metres, so that nobody being aimed at is warped.
+
+`scripts/fixtures/bullet-streaks.html` shows any gun and skin in a real district.
 
 **Water.** A shot into water is resolved differently from one into concrete.
 Anything tagged water — the Marina bay and museum pond, and every district's

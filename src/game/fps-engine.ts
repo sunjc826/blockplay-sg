@@ -168,6 +168,7 @@ import { setWaterSwimmer } from './water-waves';
 import { setFoliageBodies, type FoliageBody } from './foliage-disturbance';
 import { CAR_BODY, FALCON_ROTOR, gunBlast, roundAir, setAirSources, shotPassed, type RoundAir, type RotorSource, type SlipstreamSource } from './airflow';
 import { createFpsEffects, type ImpactKind } from './fps-effects';
+import { streakPaint, type StreakRound } from './bullet-streaks';
 import { assistCone, assistLook, assistTrack, nearestOnFigure, ASSIST_RANGE } from './aim-assist';
 import { getAimAssist } from './aim-assist-setting';
 import { getHitmarkerSound } from './hitmarker-sound-setting';
@@ -4386,11 +4387,16 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   /** The air each kind of round moves, by bore, speed and muzzle: worked out once. */
   const roundAirs = new Map<string, RoundAir>();
+  /** A vehicle's or a raider's rounds carry nobody's colours. An instant round's streak passes at the speed of a fast one. */
+  const PLAIN_STREAK = streakPaint(ISSUED_STYLE), INSTANT_STREAK = 900;
   function airOfRound(calibre: number, velocity: number, muzzle?: MuzzleDevice) {
     const key = `${calibre}/${velocity}/${muzzle ?? ''}`; let air = roundAirs.get(key);
     if (!air) roundAirs.set(key, air = roundAir(calibre, velocity, muzzle));
     return air;
   }
+  /** What a round leaves in the air: from the muzzle it is seen to leave, in the colours of whoever fired it. */
+  const roundStreak = (round: InFlightRound): StreakRound => ({ origin: round.origin, start: round.muzzle, velocity: round.ballistics.velocity, drop: round.ballistics.drop, calibre: roundCalibre(round),
+    paint: round.paint ?? PLAIN_STREAK, own: round.skipVehicle ? round.skipVehicle === vehicles.active : !round.style });
   const roundCalibre = (round: InFlightRound) => round.calibre ?? specs[round.weapon].caliberMm;
   /** Someone else's gun, whose round has just been seen: its muzzle is about an arm's length down the shot from the eye behind it. */
   function otherGunBlast(from: { x: number; y: number; z: number }, direction: { x: number; y: number; z: number }, key: string, calibre: number, velocity: number, muzzle?: MuzzleDevice) {
@@ -4429,7 +4435,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (!rounds.length) return;
     // Rounds only ever strike visible objects, so hidden ones can keep their matrices.
     if (!drawn) world.scene.updateMatrixWorld();
-    roundIndex.refresh();
+    roundIndex.refresh(); effects.streaks.follow(rounds, roundStreak);
     for (let i = rounds.length - 1; i >= 0; i--) {
       const round = rounds[i], step = advanceRound(round, dt, round.range ?? weaponRange(specs[round.weapon]));
       if (step.distance > 1e-6) {
@@ -4456,7 +4462,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         for (const kind of world.streetProps?.shoot(step.from, stop?.point ?? step.to) ?? []) damage.knocked(kind);
         shotPassed(world.scene, round.id, step.from, stop?.point ?? step.to, round.ballistics.velocity, airOfRound(roundCalibre(round), round.ballistics.velocity));
         hearRoundPass(round, step.from, stop?.point ?? step.to);
-        effects.smokeTrail(step.from, stop?.point ?? step.to, round.travelled - step.distance + (stop?.distance ?? step.distance));
+        if (stop) effects.streaks.end(round.id, stop.point);
         if (segmentHits.length) {
           // The host has the real round: this one only shows where it went.
           const look = round.style ?? weaponStyles[round.weapon]?.id;
@@ -4466,14 +4472,15 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         }
         if (prop) {
           const at = roundOrigin.clone().addScaledVector(roundDirection, prop.distance), soft = !['gas', 'drum', 'extinguisher'].includes(propSites[prop.i].kind);
+          effects.streaks.end(round.id, at);
           // No mark: it would hang in the air once the thing has moved.
           effects.impact(at, roundDirection.clone().negate(), 'surface', .7, weaponStyles[round.weapon]?.id, soft ? 'dirt' : 'metal', 0); impactSound(at, soft ? 'dirt' : 'metal', .8, effects.style.impact);
           rounds.splice(i, 1); continue;
         }
       }
-      if (step.expired) rounds.splice(i, 1);
+      if (step.expired) { effects.streaks.end(round.id, step.to); rounds.splice(i, 1); }
     }
-    effects.trails(rounds);
+    effects.streaks.follow(rounds, roundStreak);
   }
   const vehicleRay = new THREE.Raycaster();
   const vehicleAimPoint = new THREE.Vector3();
@@ -4495,6 +4502,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const projected = (actual?.point.clone() ?? vehicleRay.ray.at(vehicleRay.far, new THREE.Vector3())).project(camera);
     hud.vehicleAimX = (projected.x + 1) * 50; hud.vehicleAimY = (1 - projected.y) * 50;
     hud.vehicleAimVisible = projected.z >= -1 && projected.z <= 1 && Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1;
+  }
+  /** The muzzle in the world, moved to where it is seen: the gun is drawn with a lens of its own, which an aimed sight does not narrow. */
+  function seenMuzzle(muzzle?: THREE.Object3D | null) {
+    if (!muzzle || vehicles.active) return undefined;
+    const at = muzzle.getWorldPosition(new THREE.Vector3()), from = viewCamera.projectionMatrix.elements, to = camera.projectionMatrix.elements;
+    at.x *= from[0] / to[0]; at.y *= from[5] / to[5]; const { x, y, z } = camera.localToWorld(at); return { x, y, z };
   }
   function shoot() {
     if(galloping() || merlionOperating() || weaponSwitch)return;
@@ -4561,7 +4574,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (needsFlight(specs[hud.weapon].ballistics)) {
       arenaRuntime?.shoot(shotOrigin, ray.ray.direction, hud.weapon, rangeLimit, prone);
       if (rounds.length < MAX_ROUNDS_IN_FLIGHT && !vehicles.active)
-        rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shotOrigin, ray.ray.direction.clone(), specs[hud.weapon].ballistics, pierceBudget(hud.weapon)), { range: rangeLimit }));
+        rounds.push(Object.assign(createRound(++roundSerial, hud.weapon, shotOrigin, ray.ray.direction.clone(), specs[hud.weapon].ballistics, pierceBudget(hud.weapon)), { range: rangeLimit, muzzle: seenMuzzle(muzzle), paint: weaponStyles[hud.weapon] && streakPaint(weaponStyles[hud.weapon]) }));
       publish(); return;
     }
     // The host resolves the shot, so it only needs the nearest surface.
@@ -4569,7 +4582,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const hitActor = !!struck && hitBody(struck) !== undefined;
     arenaRuntime?.shoot(shotOrigin, ray.ray.direction, hud.weapon, struck ? Math.min(rangeLimit, struck.distance + (hitActor ? 0.7 : 0)) : rangeLimit, prone);
     const end = struck?.point ?? ray.ray.at(rangeLimit, new THREE.Vector3());
-    effects.beam(muzzlePoint, end);
+    { const shot = Object.assign(createRound(++roundSerial, hud.weapon, shotOrigin, ray.ray.direction.clone(), { velocity: INSTANT_STREAK, drop: 0 }), { muzzle: seenMuzzle(muzzle), paint: weaponStyles[hud.weapon] && streakPaint(weaponStyles[hud.weapon]) }); effects.streaks.follow([...rounds, shot], roundStreak); effects.streaks.end(shot.id, end); }
     // A skip off the water is spray only here.
     if (isWaterHit(struck)) meetWater(struck, ray.ray.direction, 1, hud.weapon);
     else if (struck) strike(struck, ray.ray.direction, 1, weaponStyles[hud.weapon]?.id);
@@ -4600,11 +4613,18 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     figureFullPose = (FIGURE_FULL_POSE_DISTANCE / zoom) ** 2; figureGunNear = (FIGURE_GUN_DISTANCE / zoom) ** 2;
   }
   const shotAt = new THREE.Vector3(), muzzleRight = new THREE.Vector3(), muzzleUp = new THREE.Vector3(), muzzleAhead = new THREE.Vector3(), STILL = { x: 0, y: 0, z: 0 }, othersStyles = new Map<string, EffectStyle>();
+  /** Where each figure's muzzle was when it last fired, by id. */
+  const firedFrom = new Map<string, THREE.Vector3>();
+  /** The look of another person's gun, for its flash and its rounds. */
+  function styleOfActor(actor: ArenaActor) {
+    const variant = actor.variant ?? DEFAULT_VARIANTS[actor.weapon], key = `${variant}|${actor.skin ?? ''}`;
+    let style = othersStyles.get(key); if (!style) { style = resolveEffectStyle({ variant, skin: actor.skin }); othersStyles.set(key, style); if (audio) void festiveShots.load(audio, actor.skin); }
+    return style;
+  }
   /** Somebody else's shot: fewer pieces the further off it is, and larger ones, so that it can still be seen down a street. */
   function drawOthersShot(muzzle: THREE.Object3D, actor: ArenaActor) {
     muzzle.updateWorldMatrix(true, false); muzzle.matrixWorld.extractBasis(muzzleRight, muzzleUp, muzzleAhead); muzzleAhead.negate(); shotAt.setFromMatrixPosition(muzzle.matrixWorld);
-    const away = camera.position.distanceTo(shotAt), variant = actor.variant ?? DEFAULT_VARIANTS[actor.weapon], key = `${variant}|${actor.skin ?? ''}`;
-    let style = othersStyles.get(key); if (!style) { style = resolveEffectStyle({ variant, skin: actor.skin }); othersStyles.set(key, style); if (audio) void festiveShots.load(audio, actor.skin); }
+    const away = camera.position.distanceTo(shotAt), style = styleOfActor(actor); firedFrom.set(actor.id, (firedFrom.get(actor.id) ?? new THREE.Vector3()).copy(shotAt));
     if (away > 220 || figureDetail(shotAt) === FIGURE_POSE.none) return true;
     othersShots.emit({ at: shotAt, right: muzzleRight, up: muzzleUp, ahead: muzzleAhead, carry: STILL, power: 1.1, size: style.flare.size, shape: away < 45 ? style.flare.shape : undefined, aimed: 0,
       reduced: !!getEnvironmentSettings().reducedEffects, tint: othersShots.tint(style), share: away < 12 ? .7 : away < 40 ? .45 : .25, swell: Math.min(2.6, Math.max(1, away / 32)) });
@@ -4653,10 +4673,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const damage = createDamageCount();
   // Dust is drawn unlit, so it is told how bright the sky and the sun or moon are here: their strength and how pale they are.
   const dustTint = new THREE.Color(), paleness = (hex: string) => { dustTint.set(hex); return dustTint.r * .21 + dustTint.g * .72 + dustTint.b * .07; };
-  world.liveProps?.lightBy(at => {
+  function skyLight() {
     const { key, ambient, lighting } = atmosphere.light;
-    return Math.min(1, Math.max(.02, ambient / .58 * paleness(lighting.skyFill) * .6 + key / 1.12 * paleness(lighting.keyColor) * .5) + nightLights.lightAt(at) * .4);
-  });
+    return Math.max(.02, ambient / .58 * paleness(lighting.skyFill) * .6 + key / 1.12 * paleness(lighting.keyColor) * .5);
+  }
+  world.liveProps?.lightBy(at => Math.min(1, skyLight() + nightLights.lightAt(at) * .4));
   /** The loudest running hydrant from here. */
   function hydrantNear() {
     let near = 0, pan = 0;
@@ -4822,8 +4843,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         { self: options.arena.session.id, viewer: camera.position, range: REMOTE_TRACER_RANGE, room: MAX_ROUNDS_IN_FLIGHT - rounds.length, nextId: () => ++roundSerial, styleFor: publishedStyle });
       adopted.forEach(hearCaughtUpRound); rounds.push(...adopted);
       for (const round of adopted) {
-        const key = round.skipVehicle ? `vehicle:${round.skipVehicle}` : `actor:${round.skipActor ?? 'raid'}`, muzzle = round.skipVehicle ? undefined : frame.snapshot?.actors.find(a => a.id === round.skipActor)?.muzzle;
-        otherGunBlast(round.origin, round.direction, key, roundCalibre(round), round.ballistics.velocity, muzzle);
+        const key = round.skipVehicle ? `vehicle:${round.skipVehicle}` : `actor:${round.skipActor ?? 'raid'}`, shooter = round.skipVehicle ? undefined : frame.snapshot?.actors.find(a => a.id === round.skipActor), fired = shooter && firedFrom.get(shooter.id);
+        otherGunBlast(round.origin, round.direction, key, roundCalibre(round), round.ballistics.velocity, shooter?.muzzle);
+        if (shooter) { round.paint = streakPaint(styleOfActor(shooter)); if (fired && fired.distanceTo(soundPoint.set(round.origin.x, round.origin.y, round.origin.z)) < 1.8) round.muzzle = { x: fired.x, y: fired.y, z: fired.z }; }
       }
     }
     if (options.arena && frame.snapshot) for (const shot of gunfireReports(frame.snapshot.actors, heardShots, options.arena.session.id, camera.position)) otherShot(shot.from, shot.calibre, shot.power, shot.after, shot.muzzle, shot.emitter, shot.weaponId, shot.skin);
@@ -5839,6 +5861,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     othersShots.update(dt, camera);
     // After the rest have aged, so that each is on screen from its first instant.
     if (mountedShots.length) { mountedShots.forEach(drawMountedShot); mountedShots.length = 0; othersShots.update(.004, camera); }
+    effects.streaks.light(skyLight());
     effects.update(realDt, camera, brassFloor + .004, particleFloor);
     for (const landing of effects.landings) casingAudio.land(landing, landing.speed, camera.position.distanceTo(landing), panTo(landing), brassSurface(landing));
     impactAudio.update(); bulletFlybys.update(); casingAudio.update();
@@ -5848,7 +5871,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // the pools without the frame paying for four attribute writes.
     const live = effects.counts, census = `${live.casings}/${live.impacts}/${live.sparks}/${live.scorches}`;
     if (census !== canvas.dataset.fxCensus) canvas.dataset.fxCensus = census;
-    if (String(live.shotSmoke) !== canvas.dataset.fxShotSmoke) canvas.dataset.fxShotSmoke = String(live.shotSmoke);
+    if (String(live.streaks) !== canvas.dataset.fxStreaks) canvas.dataset.fxStreaks = String(live.streaks);
     const water = `${live.splashes}/${live.droplets}`;
     if (water !== canvas.dataset.fxSplash) canvas.dataset.fxSplash = water;
     const kicked = kick.pitch.toFixed(4);
@@ -6019,6 +6042,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       canvas.dataset.waterRefraction = String(occlusion.waterRefractionEnabled);
       if (debugDatasets) canvas.dataset.waterWaves = JSON.stringify(occlusion.waterWaves.stats);
       canvas.dataset.rainReflections = String(occlusion.rainReflectionsEnabled);
+      // Over the finished world and under the gun. A thermal sight sees no air, and from overhead there is none to see.
+      const airBent = !vision.thermal && !overviewActive() && effects.streaks.bend(renderer, camera, occlusion.solid);
+      if (debugDatasets) canvas.dataset.bulletAir = String(airBent);
       const descent = hud.phase === 'deploying' ? deploymentIntro.frame(eyeHeight() + vertical, pitch, deploymentRoof) : null;
       const blurAmount = descent && !motionPreference?.matches && !getEnvironmentSettings().reducedEffects ? descent.blur : 0;
       if (peripheralStrength === 0) frameBlur.presentDeployment(blurAmount);
@@ -6122,7 +6148,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (target && shadows) compiling.push(compileSettled(renderer, shadows.set, camera, undefined, asShadowScene(world.scene)));
     }
     renderer.setRenderTarget(previous);
-    compiling.push(vision.warm(), frameBlur.warm());
+    compiling.push(vision.warm(), frameBlur.warm(), effects.streaks.warm(renderer, camera));
     // Every program exists by now and links in the background, so the loading screen can count
     // them. Asking is only free where the driver compiles in parallel; elsewhere it would block.
     const programs = (renderer.info.programs ?? []) as unknown as { isReady(): boolean }[];
@@ -6164,7 +6190,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Occlusion builds its passes and links them on first use, which would otherwise be the first frame of the descent.
     // The hands are hidden from the overview, and both draw them with a material of their own.
     withWarmRenderObjects([rig], () => { occlusion.warm(atmosphere.light.occlusion, sunBlocker); viewOcclusion.prepare(atmosphere.light.occlusion); });
-    frameBlur.use(); lens.warm();
+    frameBlur.use(); effects.streaks.use(renderer, camera); lens.warm();
     occlusion.render(atmosphere.light.occlusion); viewOcclusion.prepare(atmosphere.light.occlusion);
     keepShadersLinked();
     // Redraw with restored visibility in the same task; warm-up is never presented.
@@ -6322,7 +6348,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       lit(() => { occlusion.render(atmosphere.light.occlusion); viewOcclusion.prepare(atmosphere.light.occlusion); }); yield 'occlusion';
       yield* settled();
       // The district being played in has drawn with these. Holding them keeps them when it is put away.
-      lit(() => { occlusion.compile(); frameBlur.compile(); lens.compile(); }); yield 'lens';
+      lit(() => { occlusion.compile(); frameBlur.compile(); effects.streaks.compile(renderer, camera); lens.compile(); }); yield 'lens';
       keepShadersLinked(); roundIndex.refresh(); yield 'rounds';
       prepareAudio(); yield 'sound';
       gunshotSpaces.at('own', { x: position.x, y: vertical + eyeHeight(), z: position.z }, true);

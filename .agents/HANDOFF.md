@@ -1,5 +1,20 @@
 # Blockplay: portable agent handoff
 
+## Bullet streaks (2026-12-29)
+
+- Rounds leave a short pale flash, a thread of vapour and churned air that bends the view behind it, in place of the coloured
+  tracer lines. The owner picked this look from mockups and asked for it to vary with calibre and weapon skin.
+- Everyone now sees each shooter's own colours. Before, every round took the colour of the gun the viewer held.
+- `bullet-streaks.ts` replaces the tracer lines and the grey shot wake (`fps-shot-smoke.ts` and its smoke, both removed).
+  How it works: `docs/PROJECT-GUIDE.md`, "What a round leaves in the air".
+- The world is tone mapped after the streaks are drawn, which greys them, so they are raised to make up for it (`TONED`).
+  Judge brightness in the game, not in the fixture.
+- Training dummies that shoot back never had a visible round, and still do not: the host only decides whether they hit.
+- Seen in the real engine on the software renderer: by day and night, from the hip and through a scope, night vision, thermal,
+  reduced effects, the lightest graphics, a festive skin, and rounds passing close, a 12.7 mm one too. Bots' rounds in a match took
+  their own gun's colours. Not checked: frame time on a real graphics card, vehicle guns by eye, a match with other people, the
+  owner's PC.
+
 ## The Humvee's engine and dust (2026-12-30)
 
 - The engine has gears, idle and a throttle you can hear, made from the one recording there was; the tyre squeal is synthesised. No new

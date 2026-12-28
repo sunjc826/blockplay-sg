@@ -24,6 +24,8 @@ export interface InFlightRound {
   calibre?: number;
   /** The effect style its strike is drawn in, when not the style of `weapon` in this player's hands. */
   style?: string;
+  /** Where its streak is seen to begin, when not where it set off from, and the shooter's colours for it (bullet-streaks.ts). */
+  muzzle?: BallisticPoint; paint?: import('./bullet-streaks').StreakPaint;
 }
 /** Keeps the per-frame raycast budget bounded on a software renderer. */
 export const MAX_ROUNDS_IN_FLIGHT = 48;

@@ -82,7 +82,6 @@
     "test:fps:ammo": "node scripts/fps-ammo-pools-smoke.mjs",
     "test:fps:armor": "node scripts/fps-armor-pickups-smoke.mjs",
     "test:fps:effects": "node scripts/fps-effects-smoke.mjs",
-    "test:fps:shot-smoke": "node scripts/fps-shot-smoke.mjs",
     "test:fps:survival": "node scripts/fps-survival-smoke.mjs",
     "test:fps:aim-toggle": "node scripts/fps-aim-toggle-smoke.mjs",
     "test:fps:radio": "node scripts/fps-radio-smoke.mjs",

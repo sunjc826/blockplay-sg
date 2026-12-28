@@ -4,14 +4,13 @@ import { advanceCasings, casingFade, caseSize, ejectCasing, MAX_CASINGS, type Ca
 import { advanceImpacts, type GroundLookup, clearImpactField, createImpactField, debrisScale, impactDust, impactRing, MAX_DEBRIS, MAX_IMPACTS, MAX_SCORCHES, MAX_SPARKS, recordDecal, recordImpact, scorchAlpha, scorchRelief, sparkHeat, sparkStreak, type ImpactKind } from './fps-impacts';
 import { SURFACE_LOOKS, type DecalKind, type SurfaceKind } from './fps-surfaces';
 import { advanceMuzzle, createMuzzle, igniteMuzzle, muzzleShape, resetMuzzle } from './fps-muzzle';
-import { MAX_ROUNDS_IN_FLIGHT } from './fps-projectiles';
 import { advanceSplashes, clearSplashField, createSplashField, dropletScale, MAX_DROPLETS, MAX_SPLASHES, recordSplash, splashColumn, splashFoam, splashRings } from './fps-splashes';
 import type { ImpactProfile } from './fps-impact-profile';
 import { ISSUED_STYLE, type CaseShape, type EffectStyle } from './fps-effect-styles';
 import { createMuzzleParticles } from './muzzle-particles';
 import { createFestiveCasings } from './festive-casings';
 import { disturbFoliage } from './foliage-disturbance';
-import { advanceShotSmoke, MAX_SHOT_SMOKE, recordShotSmoke, shotSmokeOpacity, type ShotSmoke } from './fps-shot-smoke';
+import { createBulletStreaks } from './bullet-streaks';
 
 /**
  * Everything a shot leaves behind, drawn. The arcs, lifetimes and shapes are
@@ -23,8 +22,8 @@ import { advanceShotSmoke, MAX_SHOT_SMOKE, recordShotSmoke, shotSmokeOpacity, ty
  * one instanced draw for the brass, one for the impact rings, one for the dust
  * and smoke, one for the scorches (every material's mark shares one atlas), one
  * for the chips, splinters, shards and droplets a struck surface throws, one
- * batched `LineSegments` for every spark in the air, one for the faint shot
- * wakes, and four for water: the foam rings and a billboard pool shared by
+ * batched `LineSegments` for every spark in the air, one for what rounds leave
+ * along their path (`bullet-streaks.ts`), and four for water: the foam rings and a billboard pool shared by
  * the spray columns and droplets. Nothing is created or disposed while firing, which is what
  * keeps a held trigger from sawing at the allocator on a software renderer.
  *
@@ -37,8 +36,7 @@ import { advanceShotSmoke, MAX_SHOT_SMOKE, recordShotSmoke, shotSmokeOpacity, ty
  * player can switch weapons while their last burst is still in the air, each
  * spawn is tagged with the style that made it and is drawn in that style for
  * the rest of its life — switching weapons never retints the brass already on
- * the floor or the marks already on the wall. Shot wakes stay neutral grey,
- * distinct from every weapon's coloured, luminous tracer.
+ * the floor or the marks already on the wall.
  */
 export type { ImpactKind };
 
@@ -63,18 +61,6 @@ function radialTexture(size: number, edge: number) {
     const i = (y * size + x) * 4;
     data[i] = data[i + 1] = data[i + 2] = 255;
     data[i + 3] = falloff;
-  }
-  return finishTexture(data, size);
-}
-/** Tapered, slightly curled wisps, rather than repeated round dust blobs. */
-function wakeTexture(size: number) {
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = (x + .5) / size * 2 - 1, v = (y + .5) / size * 2 - 1;
-    const curl = u + Math.sin(v * 5) * .17;
-    const alpha = Math.pow(Math.max(0, 1 - Math.hypot(curl, v)), 1.5) * (.78 + .22 * Math.sin(v * 13 + u * 7));
-    const i = (y * size + x) * 4;
-    data[i] = data[i + 1] = data[i + 2] = 255; data[i + 3] = Math.round(alpha * 255);
   }
   return finishTexture(data, size);
 }
@@ -262,37 +248,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   sparkMesh.name = 'fps-sparks';
   sparkMesh.frustumCulled = false; sparkMesh.userData.fpsEffect = true; root.add(sparkMesh);
 
-  // --- tracers ------------------------------------------------------------
-  const tracerMaterial = hold(new THREE.LineBasicMaterial({ color: '#ffe8b0', vertexColors: true, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  // A plain streak is one stretch of line; a striped one is laid in bands of its two colours.
-  const BEAM_BANDS = 60, TRAIL_BANDS = 8;
-  const streaks = (count: number) => { const g = keep(new THREE.BufferGeometry()); for (const name of ['position', 'color']) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * 6), 3).setUsage(THREE.DynamicDrawUsage)); return g; };
-  const stripe = new THREE.Color(1, 1, 1);
-  const streak = (g: THREE.BufferGeometry, at: number, bands: number, x: number, y: number, z: number, dx: number, dy: number, dz: number) => {
-    const p = g.getAttribute('position'), c = g.getAttribute('color'), n = current.tracer.stripe ? bands : 1;
-    for (let i = 0; i < n; i++) for (const end of [0, 1]) { const k = (at + i) * 2 + end, t = (i + end) / n; p.setXYZ(k, x + dx * t, y + dy * t, z + dz * t); if (i % 2) c.setXYZ(k, stripe.r, stripe.g, stripe.b); else c.setXYZ(k, 1, 1, 1); }
-    p.needsUpdate = c.needsUpdate = true; return at + n;
-  };
-  const beamGeometry = streaks(BEAM_BANDS);
-  const beam = new THREE.LineSegments(beamGeometry, tracerMaterial); beam.frustumCulled = false; beam.visible = false; beam.userData.fpsEffect = true; root.add(beam);
-  const trailGeometry = streaks(MAX_ROUNDS_IN_FLIGHT * TRAIL_BANDS);
-  trailGeometry.setDrawRange(0, 0);
-  // One batched draw for every round in the air, rather than a line object each.
-  const trails = new THREE.LineSegments(trailGeometry, tracerMaterial);
-  trails.frustumCulled = false; trails.visible = false; trails.userData.fpsEffect = true; root.add(trails);
-  let beamTime = 0;
-
-  // Soft, normally blended ribbons stay behind after the bright tracer passes.
-  // One draw, separate from impact dust: thin wakes never borrow its dense alpha.
-  const shotSmoke: ShotSmoke[] = [];
-  const wakeGeometry = keep(new THREE.PlaneGeometry(1, 1));
-  const wakeOpacity = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SHOT_SMOKE), 1).setUsage(THREE.DynamicDrawUsage);
-  wakeGeometry.setAttribute('effectOpacity', wakeOpacity);
-  const wakeMesh = new THREE.InstancedMesh(wakeGeometry, hold(withInstanceOpacity(new THREE.MeshBasicMaterial({
-    color: '#a4a7a9', map: paint(wakeTexture(64)), transparent: true, depthWrite: false,
-  }))), MAX_SHOT_SMOKE);
-  wakeMesh.name = 'fps-shot-smoke'; wakeMesh.count = 0;
-  wakeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); wakeMesh.frustumCulled = false; wakeMesh.userData.fpsEffect = true; root.add(wakeMesh);
+  const streaks = createBulletStreaks(root, { reduced: options.reduced });
 
   const smoke: Smoke[] = [];
   const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), position = new THREE.Vector3(), scale = new THREE.Vector3(), colour = new THREE.Color(), hotSpark = new THREE.Color();
@@ -308,16 +264,14 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
 
   /**
    * Paints the parts of the rig that only ever belong to the weapon in hand:
-   * the flare, its two lights and the tracer. Everything else is painted per
+   * the flare and its two lights. Everything else is painted per
    * spawn in `update`, from the style that spawn was tagged with.
    */
   function applyStyle(style: EffectStyle) {
     current = style; known.set(style.id, style);
     flashCore.color.set(style.flare.core); flashStar.color.set(style.flare.star); burst.paint(style);
     viewLight.color.set(style.flare.light);
-    // With a stripe the vertices carry both colours, since a line can only be darkened from its material's.
-    tracerMaterial.color.set(style.tracer.colour); tracerMaterial.opacity = style.tracer.opacity; stock(style);
-    if (style.tracer.stripe) { const a = tracerMaterial.color, b = stripe.set(style.tracer.stripe); stripe.setRGB(b.r / Math.max(.004, a.r), b.g / Math.max(.004, a.g), b.b / Math.max(.004, a.b)); }
+    stock(style);
     casingMaterial.metalness = style.brass.metalness; casingMaterial.roughness = style.brass.roughness;
     if (worldLight) { worldLight.color.set(style.flare.light); worldLight.distance = 13 * style.flare.reach; }
   }
@@ -338,9 +292,11 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     /** The cases that struck the floor in the last `update`, for whoever makes their sound. */
     landings: landings as readonly CasingLanding[],
     root, flare,
+    /** What rounds leave along their path. The caller feeds it the rounds in the air, and draws the air they churn. */
+    streaks,
     get style() { return current; },
     /** Live counts, surfaced so a browser smoke can assert the effects ran. */
-    get counts() { return { casings: casings.length, impacts: field.impacts.length, sparks: field.sparks.length, scorches: field.scorches.length, debris: field.debris.length, smoke: smoke.length, shotSmoke: shotSmoke.length, splashes: splashField.splashes.length, droplets: splashField.droplets.length }; },
+    get counts() { return { casings: casings.length, impacts: field.impacts.length, sparks: field.sparks.length, scorches: field.scorches.length, debris: field.debris.length, smoke: smoke.length, streaks: streaks.streaks.length, splashes: splashField.splashes.length, droplets: splashField.droplets.length }; },
     /** Re-parents the flare when the equipped weapon changes. */
     attachMuzzle(socket?: THREE.Object3D | null) { if (socket) socket.add(flare); else flare.removeFromParent(); },
     /**
@@ -371,25 +327,6 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
       known.set(ISSUED_STYLE.id, ISSUED_STYLE);
       // Thrown hard enough to clear the roof.
       ejectCasing(casings, position, right, up, back, { x: brass.carry.x + right.x * 1.5, y: brass.carry.y, z: brass.carry.z + right.z * 1.5 }, Math.random, ISSUED_STYLE.id, caseSize(brass.calibre));
-    },
-    /** The streak a hitscan round leaves between the muzzle and where it stopped. */
-    beam(from: THREE.Vector3, to: THREE.Vector3) {
-      beamGeometry.setDrawRange(0, streak(beamGeometry, 0, BEAM_BANDS, from.x, from.y, from.z, to.x - from.x, to.y - from.y, to.z - from.z) * 2);
-      beamTime = .055;
-      recordShotSmoke(shotSmoke, from, to, from.distanceTo(to));
-    },
-    /** Called with the resolved flight segment, including a round's final hit. */
-    smokeTrail(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, travelled: number) {
-      recordShotSmoke(shotSmoke, from, to, travelled);
-    },
-    /** A short streak behind each round still in the air, so a slow shot reads as travelling. */
-    trails(rounds: readonly { position: { x: number; y: number; z: number }; direction: { x: number; y: number; z: number }; travelled: number }[]) {
-      const count = Math.min(rounds.length, MAX_ROUNDS_IN_FLIGHT); let laid = 0;
-      for (let i = 0; i < count; i++) {
-        const round = rounds[i], tail = Math.min(round.travelled, 2.5);
-        laid = streak(trailGeometry, laid, TRAIL_BANDS, round.position.x - round.direction.x * tail, round.position.y - round.direction.y * tail, round.position.z - round.direction.z * tail, round.direction.x * tail, round.direction.y * tail, round.direction.z * tail);
-      }
-      trailGeometry.setDrawRange(0, laid * 2); trails.visible = count > 0;
     },
     /**
      * `style` names the look of the weapon that fired the round, which for one
@@ -435,13 +372,12 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
       advanceCasings(casings, dt, groundY, (casing, speed) => { landings.push({ x: casing.x, y: casing.y, z: casing.z, speed, diameter: casing.diameter, length: casing.length }); });
       advanceImpacts(field, dt, ground);
       advanceSplashes(splashField, dt);
-      advanceShotSmoke(shotSmoke, dt);
+      streaks.update(dt);
       for (let i = smoke.length - 1; i >= 0; i--) {
         const wisp = smoke[i]; wisp.age += Math.max(0, Math.min(dt, .25));
         if (wisp.age >= wisp.life) { smoke.splice(i, 1); continue; }
         wisp.y += wisp.vy * dt; wisp.x += Math.cos(wisp.drift) * .06 * dt; wisp.z += Math.sin(wisp.drift) * .06 * dt;
       }
-      beamTime = Math.max(0, beamTime - dt); beam.visible = beamTime > 0;
 
       burst.update(dt, camera);
       if (lit && flare.parent) {
@@ -530,29 +466,6 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
       }
       puffMesh.instanceMatrix.needsUpdate = true; puffMesh.instanceColor!.needsUpdate = true; puffOpacity.needsUpdate = true;
 
-      // Align each ribbon with the shot, facing the viewer. End-on wakes fade
-      // away instead of stacking into a dark spot over the sights; close ones
-      // also fade as the player walks through them. Real depth testing and fog
-      // keep them behind cover and part of the scene.
-      const wakeStrength = options.reduced?.() ? .45 : 1;
-      for (let i = 0; i < shotSmoke.length; i++) {
-        const wisp = shotSmoke[i], t = wisp.age / wisp.life;
-        position.set(wisp.x, wisp.y, wisp.z);
-        axis.set(wisp.dx, wisp.dy, wisp.dz);
-        back.copy(camera.position).sub(position);
-        const distance = back.length(); back.normalize();
-        right.crossVectors(axis, back);
-        const side = right.length(); right.normalize();
-        up.crossVectors(back, right).normalize();
-        if (side > .01) quaternion.setFromRotationMatrix(matrix.makeBasis(right, up, back));
-        else camera.getWorldQuaternion(quaternion);
-        const width = (.085 + t * .16) * (.85 + Math.sin(wisp.phase) * .15);
-        wakeOpacity.setX(i, shotSmokeOpacity(wisp) * (.18 + .82 * side) * Math.min(1, Math.max(0, (distance - 1.2) / 2)) * wakeStrength);
-        wakeMesh.setMatrixAt(i, matrix.compose(position, quaternion, scale.set(width, Math.max(width * 1.4, wisp.length * side), 1)));
-      }
-      wakeMesh.count = shotSmoke.length;
-      wakeMesh.instanceMatrix.needsUpdate = true; wakeOpacity.needsUpdate = true;
-
       for (let i = 0; i < MAX_SCORCHES; i++) {
         const scorch = field.scorches[i];
         if (!scorch) { scorchOpacity.setX(i, 0); scorchDepth.setX(i, 0); scorchMesh.setMatrixAt(i, hidden); continue; }
@@ -634,10 +547,10 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
       sparkMesh.visible = field.sparks.length > 0;
     },
     reset() {
-      festive.forEach(own => { own.mesh.count = 0; }); casings.length = 0; smoke.length = 0; shotSmoke.length = 0; wakeMesh.count = 0; clearImpactField(field); clearSplashField(splashField); resetMuzzle(muzzle);
-      beamTime = 0; beam.visible = trails.visible = flare.visible = sparkMesh.visible = false;
+      festive.forEach(own => { own.mesh.count = 0; }); casings.length = 0; smoke.length = 0; streaks.reset(); clearImpactField(field); clearSplashField(splashField); resetMuzzle(muzzle);
+      flare.visible = sparkMesh.visible = false;
       burst.reset(); lit = litMount = null; mounts.clear(); viewLight.intensity = 0; if (worldLight) worldLight.intensity = 0;
-      trailGeometry.setDrawRange(0, 0); sparkGeometry.setDrawRange(0, 0);
+      sparkGeometry.setDrawRange(0, 0);
       pools.forEach(mesh => {
         for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, hidden);
         mesh.instanceMatrix.needsUpdate = true;
@@ -650,7 +563,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     dispose() {
       flare.removeFromParent(); viewLight.removeFromParent(); root.removeFromParent();
       pools.forEach(mesh => mesh.dispose()); burst.dispose(); festive.forEach(own => own.dispose());
-      wakeMesh.dispose();
+      streaks.dispose();
       geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose());
     },
   };

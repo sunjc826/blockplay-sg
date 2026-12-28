@@ -1395,7 +1395,8 @@ Desktop Enter/Resume requests browser pointer lock directly from the user click.
   breath of smoke, and a festive skin's own small shapes (drawn in `festive-flash.ts`; there is room for 32, `PICTURES`). They move in the world and are drawn with the
   gun in one call. Colours are the style's `flare`; a muzzle device scales how much there is. Aimed, there is less of it and it is thinner.
 - What a skin may change about a shot is all optional (`FESTIVE_SHOTS` in `fps-effect-styles`): the flash's colours and `flare.shape`, the
-  tracer's `colour` and `stripe`, the spent case (`brass.shape`: candy stick, present, bulb, gold ingot, mandarin, firecracker, ketupat, slice of kueh lapis, reel of gold thread, oil lamp, rocket, chip of tile, orchid bud, clothes peg, bit of murukku, marigold bud, pair of bangles, clay lamp, sweet, finger bone, toy spider or frangipani flower, from `festive-casings.ts`), and the `rounds`
+  tracer's `colour` and `stripe` (what tints the flash and vapour behind a round, `bullet-streaks.ts`; a skin without one can be given a trail in
+  `SKIN_TRAILS` there), the spent case (`brass.shape`: candy stick, present, bulb, gold ingot, mandarin, firecracker, ketupat, slice of kueh lapis, reel of gold thread, oil lamp, rocket, chip of tile, orchid bud, clothes peg, bit of murukku, marigold bud, pair of bangles, clay lamp, sweet, finger bone, toy spider or frangipani flower, from `festive-casings.ts`), and the `rounds`
   seen in a clear magazine. What it does not name stays the weapon's. Other
   players see the skin, the flash and its shapes, but not the spent cases or the magazine rounds. Each festive skin also adds a sound to the shot,
   which others hear close by (`festive-shot-audio.ts`; docs/SOUND-EFFECTS.md, "Festive gun skins").

@@ -50,7 +50,7 @@ export const OCCLUSION_RADIUS = 3;
 
 export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const supported = !softwareRenderer(renderer) && renderer.capabilities.isWebGL2;
-  let sceneTarget: THREE.WebGLRenderTarget | null = null, aoTarget: THREE.WebGLRenderTarget | null = null;
+  let sceneTarget: THREE.WebGLRenderTarget | null = null, aoTarget: THREE.WebGLRenderTarget | null = null, solid: THREE.Texture | null = null;
   let gtao: GTAOPass | null = null, output: OutputPass | null = null, aoTemporal: ReturnType<typeof createAoTemporal> | null = null;
   let smaa: SMAAPass | null = null, smaaTarget: THREE.WebGLRenderTarget | null = null, smaaEnabled = false;
   let setDepthOfField: ReturnType<typeof createDepthOfField> | undefined;
@@ -150,6 +150,8 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
     /** The GTAO pass once built, for review pages that show its buffers. */
     get pass() { return gtao; },
     get godRaysEnabled() { return godRaysEnabled; },
+    /** The depth of the world as last drawn, or null when it went straight to the canvas. */
+    get solid() { return solid; },
     get sunRayOverlay() { return godRaysEnabled ? sunRays?.overlay ?? null : null; },
     get godRaysSize() { return sunRays?.size ?? null; },
     get depthOfFieldEnabled() { return depthOfFieldEnabled; },
@@ -197,11 +199,12 @@ export function createWorldOcclusion(renderer: THREE.WebGLRenderer, scene: THREE
       const volumetric = volumetrics.prepare(camera, supported ? wantVolumetrics : 'off');
       const dome = scene.userData.skyDome as SkyDome | undefined;
       if (!supported || (!want && !depthOfFieldEnabled && !bloomEnabled && !rainReflectionsEnabled && !godRaysEnabled && !smaaEnabled && !waterSurfaceEnabled && !volumetric)) {
-        dome?.setGrade(null); glass.forget();
+        dome?.setGrade(null); glass.forget(); solid = null;
         renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
         return false;
       }
       if (!sceneTarget) build();
+      solid = sceneTarget!.depthTexture;
       if (want && !gtao) buildOcclusion();
       if (godRaysEnabled && !sunRays) sunRays = createSunRays(renderer, camera);
       if (bloomEnabled && !bloom) buildBloom();
