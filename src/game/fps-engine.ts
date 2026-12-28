@@ -183,6 +183,8 @@ import type { VehicleCrewTransfer } from './arena-rules';
 import type { VehicleState } from './vehicle-rules';
 import { createFpsVehicles, vehicleModelSteps } from './fps-vehicles';
 import { CAR_CHASE, createChaseCamera } from './vehicle-chase';
+import { createCarEngine, createTyreSound, tyreSlip } from './vehicle-engine';
+import { createWheelDust, tyreGround, type TyreGround } from './vehicle-dust';
 import { minimapContactRange, MINIMAP_CONTACT_RANGE, type MinimapMarker } from './minimap';
 import { MINIMAP_SIGHT_SECONDS, minimapMarkers, minimapSightings, type MinimapCloud } from './fps-minimap-contacts';
 import type { VehicleKind } from './vehicle-rules';
@@ -1715,6 +1717,27 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   const encikAudio = createEncikAudio(() => audio);
   const earRing = createEarRing(() => audio, () => hud.muted);
+  const carEngine = createCarEngine(), tyreSound = createTyreSound(() => audio), wheelDust = createWheelDust();
+  let carSurface: TyreGround = 'hard', carSurfaceAge = Infinity;
+  /** The car's engine and tyres, heard by whoever is in it or near it, and what its wheels throw up. Returns what the loops need. */
+  function carNoise(dt: number): Pick<WorldSoundState, 'engine' | 'others'> {
+    const traffic = vehicles.traffic(), car = traffic.find(t => t.kind === 'car'), hears = hud.phase === 'playing' && !hud.muted && !conditions.deafened;
+    const others = traffic.filter(t => t.crewed && !t.mine).map(({ kind, v }) => ({ kind, near: distanceGain(Math.hypot(v.x - camera.position.x, v.y + 1 - camera.position.y, v.z - camera.position.z)), pan: panTo({ x: v.x, y: v.y + 1, z: v.z }) }));
+    if (!car) { carEngine.reset(); wheelDust.reset(); tyreSound.update(0, 'hard', false); return { others }; }
+    const own = car.mine && vehicles.seat === 0 && hud.phase === 'playing' ? sharedVehicleControls() : null, v = car.v, away = Math.hypot(v.x - camera.position.x, v.z - camera.position.z);
+    // Pressing against the way it rolls is the foot brake, not the throttle.
+    const foot = own ? own.brake || own.forward * v.speed < -.5 ? 0 : Math.abs(own.forward) : car.crewed ? undefined : 0;
+    if (car.crewed || car.mine) carEngine.advance(v, dt, foot); else carEngine.reset();
+    const pace = Math.hypot(v.speed, v.lateralSpeed ?? 0), slip = tyreSlip(v, !!own?.brake), wet = atmosphere.air.rain; carSurfaceAge += dt;
+    if (pace > 1 && away < 90 && carSurfaceAge > .2) { stepRay.set(soundPoint.set(v.x, v.y + .47, v.z), DOWN); stepRay.near = 0; stepRay.far = 1.6; carSurface = tyreGround(firstVisibleHit(stepRay, birdSurfaces(), true)); carSurfaceAge = 0; }
+    const voice = !hears ? 0 : car.mine ? 1 : distanceGain(away);
+    tyreSound.update(pace > 1 ? slip : 0, carSurface, wet > .15, voice, car.mine ? 0 : panTo({ x: v.x, y: v.y, z: v.z }));
+    const share = hud.phase !== 'playing' ? 0 : Math.max(0, Math.min(1, (90 - away) / 60)) * (getEnvironmentSettings().reducedEffects || motionPreference?.matches ? .4 : 1);
+    const light = 1 - .82 * nightLevel(atmosphere.light.lighting.elevation), puffs = wheelDust.step(v, { surface: carSurface, wet, slip }, dt, share);
+    for (const puff of puffs) combatVisuals.wheelPuff(puff, light);
+    if (debugDatasets) canvas.dataset.carNoise = JSON.stringify({ gear: carEngine.gear, revs: +carEngine.revs.toFixed(2), slip: +slip.toFixed(2), surface: carSurface, puffs: puffs.length, tyres: tyreSound.playing });
+    return { engine: carEngine.sound, others };
+  }
   const slideScrape = createSlideScrape(() => audio, () => hud.muted);
   let slideSurface: ReturnType<typeof surfaceUnder> | null = null;
   const worldLoops = createWorldLoops(() => audio, sfx), carAlarms = createCarAlarmAudio(() => audio);
@@ -5836,7 +5859,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (climb !== canvas.dataset.fxClimb) canvas.dataset.fxClimb = climb;
     if (effects.style.id !== canvas.dataset.fxStyle) canvas.dataset.fxStyle = effects.style.id;
     const mountedSpeed = Math.abs(vehicles.felt?.speed || 0), clockNow = performance.now() / 1000;
-    worldLoops.update(worldLoopTargets({ playing: hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false || hud.phase === 'playing' && !!hud.arenaSelf?.parachuting, deafened: !!conditions.deafened,
+    worldLoops.update(worldLoopTargets({ ...carNoise(realDt), playing: hud.phase === 'playing' && hud.health > 0 && hud.arenaSelf?.alive !== false || hud.phase === 'playing' && !!hud.arenaSelf?.parachuting, deafened: !!conditions.deafened,
       vehicle: vehicles.active ?? null, speed: mountedSpeed, rain: atmosphere.air.rain, wind: atmosphere.air.wind * atmosphere.air.gust, sheltered: atmosphere.air.sheltered, underground: underground(), coastal: !!COASTAL_SEA[region ?? ''],
       hydrant: hydrantNear(), merlionFiring: merlionOperating() && trigger, inMovingLift: wasInMovingLift, parachuting: wasParachuting, transport: transportNear }), hud.muted);
     if (hud.phase === 'playing' && !hud.muted) {
@@ -6671,7 +6694,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); figureGuns.dispose(); othersShots.dispose(); yield 'put away'; if (onScreen) reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); yield 'put away'; undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); yield 'put away'; nightLights.dispose(); yield 'put away'; atmosphere.dispose(); yield 'put away'; playerBody.dispose(); yield 'put away'; world.dispose(); yield 'put away';
       proxyVisuals.dispose();
       stageView?.dispose();
-      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); railEffects.dispose(); gunshots.dispose(); festiveShots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); carAlarms.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
+      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); tyreSound.dispose(); railEffects.dispose(); gunshots.dispose(); festiveShots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); carAlarms.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
       effects.dispose(); yield 'put away';

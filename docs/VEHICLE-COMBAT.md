@@ -39,6 +39,10 @@ Each round slams the gun back on its mount, rocks the car away from where it poi
 
 **The camera behind the car** (`vehicle-chase.ts`) comes round after the car in a turn, falls back under power and at speed, closes up under braking, widens a little at speed and takes the edge off kerbs. It looks over the roof gun rather than through the back window. A wall brings it in at once and lets it out slowly; a post or a trunk going by does not move it. The player's look stays theirs: nothing re-centres it. With reduced motion it keeps one distance and turns with the car. The helicopter's and the boats' camera is as it was.
 
+**What the car sounds like** (`vehicle-engine.ts`): its engine goes up through three gears, dropping its revs at each, answers the driver's foot before the wheels have caught up, and goes quieter and duller off the throttle. For somebody else's car the foot is judged by how it gathers speed. Anybody near hears a car or helicopter that has someone at the controls, from its own side and by distance. Tyres squeal in a slide or under the handbrake.
+
+**What its wheels throw up** (`vehicle-dust.ts`): dust off earth, less off grass, spray in the wet, and smoke on a dry road only in a slide. The ground is read from the colour it is painted (`tyreGround`), vertex colours included, five times a second. The puffs share the pool of blast smoke, which comes first when it is busy; they thin out with distance and with reduced effects. `scripts/fixtures/wheel-dust.html` shows each kind.
+
 The handbrake (Space) locks the wheels: about 17 m to stop from top speed, and the tail comes out if the wheel is turned. The foot brake (S) is shorter.
 
 All tuning lives in `src/game/vehicle-combat.ts`. Damage visuals preserve the equipped wrap and original transforms for reset. Smoke/fire use a fixed 96-particle pool, explosions share the combat renderer's fixed pools, and neither blocks gameplay rays. This is arcade balancing, not a real vehicle specification.

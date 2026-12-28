@@ -1,3 +1,4 @@
+import type { WheelPuff } from './vehicle-dust';
 import { batchRigidMeshes } from './rigid-batches';
 import { helicopterGunPoint } from './helicopter-crew';
 import { airBlast, DRONE_ROTOR, FALCON_ROTOR, TRUCK_BODY, type RotorSource, type SlipstreamSource } from './airflow';
@@ -426,6 +427,17 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
   const fireHot = new THREE.Color('#fff1c4'), fireMid = new THREE.Color('#ff8a2a'), fireCool = new THREE.Color('#3a0e00'), usual = [fireHot, fireMid, fireCool];
   const ropeTop = new THREE.Vector3();
 
+  const puffColours = new Map<string, THREE.Color>();
+  /** Dust, spray or smoke off a tyre (vehicle-dust.ts). `light`: 1 by day, less in the dark, since nothing lights the pool. A busy fight's smoke comes first. */
+  function wheelPuff(p: WheelPuff, light = 1) {
+    if (smoke.length > SMOKE * .7) return;
+    const shade = Math.round(light * 12) / 12, key = `${p.colour}|${shade}`; let tone = puffColours.get(key);
+    if (!tone) puffColours.set(key, tone = new THREE.Color(p.colour).multiplyScalar(shade));
+    const cloud = particle(position.set(p.x, p.y, p.z), 0, 0, p.life, p.size, p.grow, tone);
+    cloud.vx = p.vx; cloud.vy = p.vy; cloud.vz = p.vz; cloud.lift = p.lift; cloud.opacity = p.opacity;
+    // Already thick as it leaves the tyre: at speed the usual slow start would leave a gap behind the car.
+    cloud.age = p.life * .1; add(smoke, SMOKE, cloud);
+  }
   function step(list: Particle[], dt: number, gravity: number, drag: number) {
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i];
@@ -730,7 +742,7 @@ export function createCombatEventVisuals(scene: THREE.Scene, cast: CombatCast, o
     for (const list of Object.values(props)) for (const p of list) { p.owner = ''; p.model.visible = false; p.extra = undefined; }
   }
   return {
-    update, blast, hullBlast, hullBurn, spot, landingOf, reset, prewarm,
+    update, blast, hullBlast, hullBurn, wheelPuff, spot, landingOf, reset, prewarm,
     rotors: rotors as readonly RotorSource[], bodies: bodies as readonly SlipstreamSource[],
     /** Live pool sizes, for smokes and tests. */
     get counts() {

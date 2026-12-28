@@ -209,7 +209,9 @@ state, so all the mixing rules are in one tested function. The batch cost 940 cr
 
 | What | Group | Rule |
 | --- | --- | --- |
-| Your car or helicopter | `world-car-loop`, `world-heli-loop` | The car revs with speed. The old synth tone stays as the fallback until these load |
+| Your car or helicopter | `world-car-loop`, `world-heli-loop` | The car follows its engine (`vehicle-engine.ts`): three gears, idle, and louder and brighter with the foot down. The old synth tone stays as the fallback until these load |
+| Somebody else's car or helicopter | Same recordings | By distance and side; a far one is duller. Silent with nobody at the controls |
+| Tyres sliding | none: made in `vehicle-engine.ts` | A squeal and scrub on a dry road, only the scrub on grass, earth or a wet one |
 | A transport nearby | Same, plus `world-boat-loop` | By its kind and distance, replacing the synth tone once loaded |
 | Doors, seats, crashes | `world-vehicle-door`, `world-seat`, `world-vehicle-crash` | A crash is 5 m/s lost in a frame |
 | Dragon boat | `world-dragon-drum`, `world-paddle` | Strokes quicken with speed |

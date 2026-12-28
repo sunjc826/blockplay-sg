@@ -381,6 +381,11 @@ export function createFpsVehicles(scene: THREE.Scene, obstacles: Obstacle[], ski
     get mounted() { return active ? states[active] : null; },
     /** The hull as its rider feels it: what the driver's own controls have already done to it, else the host's word. */
     get felt() { return active ? driving.active ? visual[active] : states[active] : null; },
+    /** Every motor vehicle in one piece, as it is drawn, with whether somebody has its controls. */
+    traffic() {
+      return (['car', 'helicopter'] as const).filter(kind => !states[kind].despawned && states[kind].health > 0).map(kind => ({ kind, v: shared ? visual[kind] : states[kind], mine: active === kind,
+        crewed: shared ? !!shared.find(v => v.kind === kind)?.occupants[0] : active === kind }));
+    },
     /** How far the car this player drives is drawn from where it is reckoned to be, in metres; null when they drive none. */
     get driveError() { return driving.active ? driving.error : null; },
     hud(player: { x: number; z: number }, names: Record<string, string> = {}) {

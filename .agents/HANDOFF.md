@@ -1,13 +1,22 @@
 # Blockplay: portable agent handoff
 
+## The Humvee's engine and dust (2026-12-30)
+
+- The engine has gears, idle and a throttle you can hear, made from the one recording there was; the tyre squeal is synthesised. No new
+  recordings were made. Other people's cars and helicopters were silent before; now they are heard coming.
+- Dust, spray and tyre smoke from the back wheels. Rules: `docs/VEHICLE-COMBAT.md`; pictures: `scripts/fixtures/wheel-dust.html`.
+- Sound levels were measured, not listened to. The owner should judge them by ear.
+- To film a car in a district here, mind the frame rate: the host brakes a car it has not heard from for 0.35 s, so under about three
+  frames a second it crawls. That is this VM without a graphics card, not the game.
+- This ends the list of Humvee improvements the owner agreed to.
+
 ## The Humvee: the drawing delay and the camera (2026-12-30)
 
-The car you drive now moves in the frame you press the key (`vehicle-prediction.ts`); it used to be drawn a fifth of a second
-or more late. The camera behind it has some give (`vehicle-chase.ts`) and looks over the roof. Both are explained in
+The car you drive now moves in the frame you press the key (`vehicle-prediction.ts`); it used to be drawn a
+tenth of a second late and more (a fifth was measured here, at this machine's low frame rate). The camera behind it has some give (`vehicle-chase.ts`) and looks over the roof. Both are explained in
 `docs/VEHICLE-COMBAT.md`. `canvas.dataset.vehicleDrawn` carries the drawn pose, the host's, and how far apart they are being
 eased. Driven in the real engine on the training ground, slowly (8 to 12 frames a second here). Not checked: a match with
 other people, hilly districts, the owner's PC. Only the car: the helicopter could be done the same way.
-Still on the list, waiting for the owner: engine sound and dust.
 
 ## The Humvee's roof gun (2026-12-30)
 

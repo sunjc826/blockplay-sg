@@ -22,6 +22,13 @@ describe('what keeps sounding', () => {
     expect(Math.abs(targets({ vehicle: 'helicopter', speed: 60 }).vehicle!.rate! - 1)).toBeLessThan(.1);
     expect(targets({ vehicle: 'dragon-boat-red' }).vehicle).toBeUndefined();
   });
+  it("takes the car's pitch and loudness from its engine, and lets others' vehicles be heard by how near they are", () => {
+    const engine = { rate: 1.2, level: .6, cutoff: 3000 }; expect(targets({ vehicle: 'car', engine }).vehicle).toMatchObject(engine);
+    const heard = (near: number) => targets({ engine, others: [{ kind: 'car', near, pan: -.4 }, { kind: 'helicopter', near, pan: .2 }] });
+    expect(heard(1)['near-car']).toMatchObject({ group: 'world-car-loop', pan: -.4 }); expect(heard(.2)['near-car']!.level).toBeLessThan(heard(1)['near-car']!.level * .3); expect(heard(.2)['near-car']!.cutoff).toBeLessThan(heard(1)['near-car']!.cutoff! / 2);
+    expect(heard(1)['near-heli']!.group).toBe('world-heli-loop'); expect(heard(0)['near-car']).toBeUndefined();
+    expect(targets({ vehicle: 'car', others: [{ kind: 'car', near: 1, pan: 0 }] })['near-car']).toBeUndefined();
+  });
   it('quietens rain and wind under cover and in a cab, and has none in dry calm', () => {
     expect(targets({}).rain).toBeUndefined(); expect(targets({}).wind).toBeUndefined();
     expect(targets({ rain: .8, sheltered: true }).rain!.level).toBeLessThan(targets({ rain: .8 }).rain!.level);
