@@ -1,0 +1,52 @@
+import { reloadLength } from './fps-rules';
+import { WALL_PRESS } from './viewmodel-wall-press';
+import { READY_BEATS, READY_SECONDS, smoothStep } from './fps-weapon-motion';
+
+/**
+ * Where a gun is carried when it is neither aimed nor being run with: metres in front of the eye and radians. The
+ * running, reload, inspection and wall poses are all added on top.
+ */
+export interface GunHold { x: number; y: number; z: number; pitch: number; yaw: number; roll: number }
+const ARMS_LENGTH: GunHold = { x: .20, y: -.32, z: -.78, pitch: 0, yaw: 0, roll: 0 };
+interface OwnHold { carry: GunHold; /** Added while the magazine is changed. */ change: GunHold; /** How much of the way out to arm's length it goes to be racked, after a reload and on spawning. */ rack: number; ready: number; /** In place of the wall pose every other gun takes. */ wall: GunHold }
+// A bullpup at arm's length shows the player its butt plate and little else. The SAR 21 is tucked in under the eye instead,
+// so the butt runs off the bottom of the picture and the sight and handguard are what is seen. Its magazine is then out of the
+// picture too, so the gun comes up and across to have it changed.
+const holds: Readonly<Record<string, OwnHold>> = {
+  'sar21-inspired': {
+    carry: { x: .085, y: -.325, z: -.407, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22,
+    wall: { x: -.05, y: .06, z: -.06, pitch: .42, yaw: .42, roll: -.34 },
+  },
+};
+const AXES = ['x', 'y', 'z', 'pitch', 'yaw', 'roll'] as const;
+const toward = (from: GunHold, to: GunHold, by: number) => {
+  const pose = { ...from };
+  for (const axis of AXES) pose[axis] += (to[axis] - from[axis]) * by;
+  return pose;
+};
+
+/** What the hands are doing with the gun, each null when they are not: a reload's progress, the spawn rack's, an inspection's. `free` falls to 0 as the gun is rested on its legs, where it is changed as it stands. */
+export interface HandWork { reload?: number | null; empty?: boolean; ready?: number | null; inspect?: number | null; free?: number }
+export function gunHold(weaponId: string, { reload = null, empty = false, ready = null, inspect = null, free = 1 }: HandWork = {}): GunHold {
+  const own = holds[weaponId];
+  if (!own) return ARMS_LENGTH;
+  // Turned over for a look, the whole gun has to fit in the picture.
+  if (inspect !== null) return toward(own.carry, ARMS_LENGTH, smoothStep(inspect / .2) * (1 - smoothStep((inspect - .78) / .22)));
+  if (ready !== null) {
+    const seconds = ready * READY_SECONDS;
+    return toward(own.carry, ARMS_LENGTH, own.ready * (1 - smoothStep((seconds - READY_BEATS.returns) / (READY_SECONDS - READY_BEATS.returns))));
+  }
+  if (reload === null) return own.carry;
+  const time = reload * reloadLength(empty), changed = empty ? .92 : .98;
+  const change = free * smoothStep(time / .16) * (1 - smoothStep((time - .74) / (changed - .74)));
+  const rack = empty ? free * own.rack * smoothStep((time - .74) / .2) * (1 - smoothStep((time - 1.22) / .26)) : 0;
+  const pose = toward(own.carry, ARMS_LENGTH, rack);
+  for (const axis of AXES) pose[axis] += own.change[axis] * change;
+  return pose;
+}
+
+const WALL: GunHold = { x: -WALL_PRESS.across, y: -WALL_PRESS.down, z: WALL_PRESS.back, pitch: WALL_PRESS.pitch, yaw: WALL_PRESS.yaw, roll: WALL_PRESS.roll };
+/** What is added to the hold with a wall hard against the muzzle. A gun already at the chest has nowhere further back to go. */
+export const wallHold = (weaponId: string) => holds[weaponId]?.wall ?? WALL;

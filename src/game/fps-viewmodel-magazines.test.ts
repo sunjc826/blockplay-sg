@@ -7,6 +7,7 @@ import { reloadSoundContact } from './fps-weapon-motion';
 import { buildServiceWeapon } from './service-weapon-models';
 import { createWeaponHandling } from './fps-viewmodel';
 
+const LEAN = .236;
 function fixture() {
   const world = new THREE.Group(), body = new THREE.Group(), source = new THREE.Group(); world.add(body); body.add(source);
   body.position.set(1, .9, 2); body.rotation.y = .7; source.position.set(-.1, .1, -.2);
@@ -15,7 +16,8 @@ function fixture() {
   parent.position.set(.2, -.32, -.78); parent.rotation.set(-.1, .2, -.4);
   // Deliberately use the authored GLB convention: vertices offset from an
   // identity mesh transform. Aligning object origins misses the real magazine.
-  const geometry = new THREE.BoxGeometry(.043, .18, .074); geometry.translate(0, -.05, .245);
+  // It leans foot forward, as the SAR 21's does.
+  const geometry = new THREE.BoxGeometry(.043, .18, .074); geometry.rotateX(LEAN); geometry.translate(0, -.05, .245);
   const magazine = new THREE.Mesh(geometry); magazine.name = 'sar21-inspired__magazine'; model.add(magazine);
   const handling = createWeaponHandling(model, 0), camera = new THREE.PerspectiveCamera(65, 1, .01, 100);
   camera.position.set(1, 1.75, 2); camera.rotation.set(-1, .7, 0, 'YXZ'); camera.updateMatrixWorld(true);
@@ -101,10 +103,11 @@ it('winds an open palm below the seated magazine and strikes its base at the sea
     return f.model.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
   };
   const wind = at(.72), impact = at(.74);
-  expect(impact.y - wind.y).toBeCloseTo(.085, 5);
-  // Authored magazine spans y=-.14..+.04; the palm's front face lands at its base.
+  const along = new THREE.Vector3(0, Math.cos(LEAN), Math.sin(LEAN));
+  expect(impact.clone().sub(wind).dot(along)).toBeCloseTo(.085, 5);
+  // The magazine reaches .09 either way along its lean; the palm's front face lands at its base.
   const contact = new THREE.Vector3(0, 0, .022).applyMatrix4(hand.matrixWorld);
-  expect(f.model.worldToLocal(contact).y).toBeCloseTo(-.14, 5);
+  expect(f.model.worldToLocal(contact).sub(new THREE.Vector3(0, -.05, .245)).dot(along)).toBeCloseTo(-.09, 5);
   expect(hand.getObjectByName('grip-finger-0')!.rotation.x).toBeCloseTo(.12);
   expect(f.magazine.visible).toBe(true);
   expect(f.model.getObjectByName('reload-carried-magazine')!.visible).toBe(false);

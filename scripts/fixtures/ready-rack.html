@@ -6,6 +6,7 @@ body{margin:0;background:#18222a;color:#e4ebed;font:14px system-ui;overflow:hidd
 header{position:absolute;inset:12px 16px auto;display:flex;gap:12px;align-items:center;background:#18222ae8;padding:10px;border-radius:8px}
 input[type=range]{width:300px}button,select{font:inherit}
 </style></head><body><header><select id="weapon"></select><button id="play">Play</button><select id="speed"><option value="1">Full speed</option><option value=".25">Quarter speed</option></select><input id="time" type="range" min="0" step=".001"><span id="state"></span></header><script type="module">
+import { gunHold } from '/src/game/weapon-hold.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildServiceWeapon } from '/src/game/service-weapon-models.ts';
@@ -35,7 +36,7 @@ function pose(seconds){
   const p=Math.max(0,Math.min(1,seconds/DEPLOYMENT_READY)),motion=readyMotion(p,spec.id==='sar21-inspired'?'top':'right');
   const energy=energies.readyEnergy?.(p,spec);
   if(energy)for(const axis of['x','y','z','pitch','yaw','roll'])motion[axis]+=energy[axis];
-  rig.position.set(.20+motion.x,-.32+motion.y,-.78+motion.z);rig.rotation.set(motion.pitch,motion.yaw,motion.roll);
+  const hold=gunHold(spec.id,{ready:p});rig.position.set(hold.x+motion.x,hold.y+motion.y,hold.z+motion.z);rig.rotation.set(hold.pitch+motion.pitch,hold.yaw+motion.yaw,hold.roll+motion.roll);
   const kick=energies.readyViewKick?.(p,spec)??{pitch:0,roll:0};worldCamera.rotation.set(kick.pitch,0,kick.roll);
   handling.update(null,false,undefined,p,undefined,{rounds:spec.capacity,capacity:spec.capacity});
   // Where the working hand and the handle are in view space, for measuring the stroke.

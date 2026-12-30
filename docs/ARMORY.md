@@ -309,6 +309,22 @@ left out: the outrank model assumes every round lands, so a slower gun always
 reads as worse than the issued one, whatever it gains in accuracy. It needs a
 rate switch on one gun, or an outrank model that counts accuracy.
 
+## The SAR 21's shape and hold
+
+The model was rebuilt from photographs on 2026-12-30, because the old one was far too deep in the body.
+
+- **Shape.** Length is the published 805 mm. Heights and outline were measured off a side photo scaled to that length, and the
+  handguard's thickness off a head-on photo. No photo settled how thick the middle and the butt are: those are estimates.
+  The numbers are in `asset-pack/scripts/build_assets.py` (run it with `-- --sar-only`, then copy the model to
+  `public/models/field-kit`).
+- **What sits on it.** The hands (`weapon-hands.ts`), add-ons (`weapon-fittings.ts`, `weapon-accessory-models.ts`), rounds
+  (`magazine-ammo.ts`), sights (`weapon-optics.ts`, `weapon-sight-housings.ts`), cocking lever (`fps-viewmodel.ts`) and the marks on
+  Three by Three (`edition-finish.ts`) are all placed by number. Change the model and check each of its nine versions.
+- **Hold.** Other guns are carried at arm's length. The owner chose Modern Warfare's hold for this one: tucked in under the eye, so the
+  butt runs off the bottom of the picture instead of showing its end. `weapon-hold.ts` has the place, how the gun comes up
+  and across for a reload so the magazine can be seen, and its own pose at a wall. Running is in `fps-weapon-run.ts`.
+- **Looking at it.** `scripts/fixtures/sar21.html` shows any version from any side, and aimed, run with, reloaded, racked, inspected or at a wall.
+
 ## The MP5
 
 The submachine gun (family 19, since 2026-12-27) is free to everybody in its plain

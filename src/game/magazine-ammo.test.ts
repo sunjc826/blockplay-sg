@@ -31,7 +31,7 @@ it('makes only the SAR shell translucent and restores the shipped multi-material
   meshes.forEach((mesh, i) => { if (mesh !== shell) expect(mesh.material).toBe(originals[i]); });
   const follower = root.getObjectByName('magazine-follower')!;
   const fullY = follower.position.y;
-  updateMagazineAmmo(root, 1, 30); expect(follower.position.y).toBeGreaterThan(fullY + .15);
+  updateMagazineAmmo(root, 1, 30); expect(follower.position.y).toBeGreaterThan(fullY + .09);
   updateMagazineAmmo(root, 0, 30);
   expect((root.getObjectByName('magazine-cartridges') as THREE.InstancedMesh).count).toBe(0);
   expect(follower.visible).toBe(true);

@@ -5,12 +5,12 @@
     "category": "Weapon",
     "description": "SAR 21-inspired silhouette with elevated optic, olive polymer and detachable rear magazine.",
     "file": "/models/sar21-inspired.glb",
-    "triangles": 17556,
-    "bytes": 1069800,
+    "triangles": 27908,
+    "bytes": 1373852,
     "dimensions": [
-      0.085,
-      0.51,
-      0.856
+      0.07,
+      0.302,
+      0.805
     ],
     "sockets": [
       "sar21-inspired__socket_eject",

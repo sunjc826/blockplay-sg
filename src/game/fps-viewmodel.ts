@@ -174,8 +174,8 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   // bridge between its legs, run back along a slot towards the rear leg.
   const side = handleSide(FPS_WEAPONS[index].id);
   if (side === 'top') {
-    control.scale.set(.6, 1.55, .9); control.position.set(0, .277, -.085);
-    box(additions, .007, .002, .105, 0, .2655, -.045, pad);
+    control.scale.set(.6, 1.55, .9); control.position.set(0, .2495, -.038);
+    box(additions, .007, .002, .105, 0, .2411, .002, pad);
   }
   // Belt-fed guns use the right hand on their right-side handle. Other guns
   // retain their support-hand pose, including the SAR's top lever.

@@ -67,7 +67,7 @@ export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: num
       if (node instanceof THREE.Mesh && (Array.isArray(node.material) ? node.material : [node.material]).some(material => /parkerized/i.test(material.name)))
         smoke(node, material => /parkerized/i.test(material.name));
     });
-    add(magazine, .068, .184, .239, .009, .005, 30);
+    add(magazine, .146, .110, .187, -.028, .005, 30);
   } else {
     const bodies: THREE.Mesh[] = [];
     magazine.traverse(node => { if (node instanceof THREE.Mesh && node.name === `${id}__magazine-body`) bodies.push(node); });

@@ -68,6 +68,37 @@ def profile(name,points,width,m,side=0,bevel=.002):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
     return finish(o,name,m,bevel)
+def shell(name,points,width,rim,inset,m,bevel=.002):
+    """A side profile whose edges are cut back: `width` thick on its flats, `rim` round the outline. Points run clockwise from the rear foot."""
+    n=len(points); inner=[]
+    for i in range(n):
+        a,b,c=[Vector(points[(i+k)%n]) for k in (-1,0,1)]; u=(b-a).normalized(); w=(c-b).normalized(); p,q=Vector((u.y,-u.x)),Vector((w.y,-w.x)); d=(p+q).normalized()
+        inner.append(b+d*inset/max(.5,d.dot(p)))
+    rings=[[(s*wide/2,l,h) for l,h in ring] for s,wide,ring in [(-1,width,inner),(-1,rim,points),(1,rim,points),(1,width,inner)]]
+    faces=[tuple(range(n-1,-1,-1)),tuple(range(3*n,4*n))]+[(r*n+i,r*n+(i+1)%n,(r+1)*n+(i+1)%n,(r+1)*n+i) for r in range(3) for i in range(n)]
+    mesh=bpy.data.meshes.new(name); mesh.from_pydata([p for ring in rings for p in ring],[],faces); mesh.update()
+    o=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    return finish(o,name,m,bevel)
+def loft(name,sections,shape,m):
+    """A body rounded across: `shape` is its half cross-section, (share of half-width, share of height) from top to bottom, and each section gives (forward, top, bottom, half-width)."""
+    pts=[Vector(p) for p in shape]; curve=[]
+    for i in range(len(pts)-1):
+        a,b,c,d=pts[max(0,i-1)],pts[i],pts[i+1],pts[min(len(pts)-1,i+2)]
+        for t in (0,1/3,2/3):curve.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+    curve.append(pts[-1]); half=[(min(1,p.x),p.y) for p in curve]; n=2*len(half)
+    rings=[[(w*x,l,top-(top-low)*h) for x,h in half]+[(-w*x,l,top-(top-low)*h) for x,h in reversed(half)] for l,top,low,w in sections]
+    faces=[tuple(range(n)),tuple((len(rings)-1)*n+i for i in range(n))]+[(r*n+i,r*n+(i+1)%n,(r+1)*n+(i+1)%n,(r+1)*n+i) for r in range(len(rings)-1) for i in range(n)]
+    mesh=bpy.data.meshes.new(name); mesh.from_pydata([p for ring in rings for p in ring],[],faces); mesh.update()
+    o=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    return finish(o,name,m,.0016)
+def pill(name,p,size,tilt,side,m):
+    """A round-ended slot on a flank that leans in at the top by `tilt` degrees, standing a hair proud of it."""
+    r=size[1]/2; run=size[0]/2-r; ends=[(run*(1 if i<9 else -1)+math.sin(math.pi*(i%9)/8)*r*(1 if i<9 else -1),math.cos(math.pi*(i%9)/8)*r*(1 if i<9 else -1)) for i in range(18)]
+    o=profile(name,ends,.0030,m,bevel=.0004); o.location=v(p); o.rotation_euler[1]=-side*math.radians(tilt); return o
 def rod(name,a,b,r,m):
     d=v(b)-v(a); o=cyl(name,tuple((a[i]+b[i])/2 for i in range(3)),r,d.length,m,axis='z',verts=12)
     o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return o
@@ -105,42 +136,63 @@ def end(id,title,category,description):
     catalog.append(dict(id=id,title=title,category=category,description=description,file=f'/models/{id}.glb',triangles=sum(len(o.data.polygons) for o in meshes),bytes=out.stat().st_size,dimensions=[round(hi[0]-lo[0],3),round(hi[2]-lo[2],3),round(hi[1]-lo[1],3)],sockets=[o.name for o in children if o.type=='EMPTY'],root=ROOT.name))
     return ROOT
 
+# The SAR 21, measured off a side photo scaled to its published 805 mm; widths off a head-on photo (docs/ARMORY.md, "The SAR 21's
+# shape"). The hands, sights and add-ons in src/game sit on these numbers: move one and move its number there too.
 begin('sar21-inspired')
-profile('Bullpup shell',[(-.425,.065),(-.425,.218),(-.33,.245),(.225,.235),(.275,.185),(.255,.11),(.09,.09),(.015,.075),(-.14,.09),(-.28,.07)],.071,olive,.0,.007)
-box('Butt pad',(-.433,0,.14),(.022,.078,.167),rubber,.006)
-profile('Upper receiver',[(-.31,.225),(-.30,.265),(.18,.263),(.224,.232)],.057,steel,bevel=.003)
-profile('Cheek panel',[(-.4,.195),(-.38,.235),(-.20,.245),(-.13,.209)],.076,olive2,bevel=.003)
-profile('Pistol grip',[(-.02,.12),(.037,.1),(.00,-.047),(-.048,-.063),(-.066,-.033)],.037,olive,bevel=.006)
-profile('Trigger guard lower',[(-.049,-.044),(.07,-.034),(.107,.098),(.089,.1),(.06,-.017),(-.04,-.028)],.022,olive,bevel=.003)
-profile('Trigger',[(.032,.085),(.044,.082),(.047,.045),(.031,.023),(.023,.03),(.032,.05)],.009,steel,bevel=.001)
-for i in range(5):box('Grip texture',(-.029,0,-.027+i*.018),(.046,.040,.004),rubber,.001)
+GUARD=[(.40,0),(.58,.06),(.80,.25),(.97,.46),(1,.60),(.96,.78),(.80,.91),(.45,1)]
+SLAB=[(.74,0),(.95,.08),(1,.18),(1,.80),(.95,.92),(.74,1)]
+STOCK=[(.34,0),(.66,.05),(.89,.17),(1,.40),(1,.75),(.97,1)]
+loft('Handguard',[(.2545,.213,.160,.0285),(.2505,.217,.156,.0315),(.1815,.2380,.155,.0335),(.090,.2380,.155,.0335),(.074,.2378,.157,.0328),(.056,.2365,.166,.0290),(.050,.2350,.171,.0245)],GUARD,olive)
+loft('Handguard face',[(.2565,.207,.166,.0245),(.2535,.211,.162,.0272)],GUARD,rubber)
+loft('Receiver',[(.056,.2326,.172,.0222),(-.150,.2326,.172,.0222)],SLAB,olive)
+loft('Butt',[(-.134,.2330,.174,.0222),(-.156,.2382,.174,.0240),(-.250,.2385,.174,.0250),(-.396,.2378,.174,.0250)],STOCK,olive)
+shell('Magazine well and stock',[(-.388,.0985),(-.3955,.180),(-.138,.180),(-.150,.144),(-.222,.1045),(-.233,.1045),(-.2405,.130),(-.322,.139),(-.338,.118),(-.352,.0985)],.043,.035,.005,olive,.0025)
+profile('Butt pad',[(-.3835,.0965),(-.3930,.180),(-.3930,.2380),(-.4045,.2368),(-.4035,.205),(-.3995,.160),(-.3885,.0985),(-.3855,.0955)],.046,rubber,bevel=.003)
+box('Stock seam',(-.319,0,.1755),(.150,.0508,.0016),rubber,.0004)
+box('Cheek cover',(-.264,-.0232,.2145),(.150,.006,.026),olive2,.0028)
+box('Ejection port',(-.236,.0236,.2005),(.044,.0045,.018),rubber,.0015)
+box('Case deflector',(-.207,.0245,.2005),(.012,.007,.022),olive2,.0028)
+profile('Receiver rail',[(.050,.2135),(.050,.2405),(-.112,.2405),(-.119,.2135)],.0454,steel,bevel=.0025)
+profile('Rear hinge',[(-.108,.228),(-.110,.2405),(-.1165,.2492),(-.1245,.2505),(-.152,.2405),(-.152,.228)],.034,steel,bevel=.002)
+cyl('Hinge pin',(-.1245,0,.2415),.0042,.037,edge,'w',16)
+profile('Pistol grip',[(-.040,.176),(-.0535,.1472),(-.0655,.117),(-.0640,.0901),(-.0606,.0686),(-.0600,.0570),(-.0842,.0565),(-.0976,.0598),(-.1057,.080),(-.1015,.117),(-.0810,.1506),(-.0785,.176)],.031,olive,bevel=.0065)
+profile('Trigger guard',[(.0557,.174),(.047,.168),(-.0189,.072),(-.0304,.0565),(-.066,.0565),(-.066,.0686),(-.0337,.0686),(-.027,.0747),(.0201,.1608),(.0201,.174)],.020,olive,bevel=.0025)
+profile('Trigger',[(-.0105,.176),(-.030,.176),(-.026,.156),(-.021,.1445),(-.0145,.146),(-.0125,.158)],.008,steel,bevel=.001)
 for s in [-1,1]:
-    profile('Handguard inset',[(.085,.13),(.235,.142),(.251,.184),(.083,.181)],.002,olive2,side=s*.0365)
-    for i in range(5):box('Handguard vent',(.103+i*.025,s*.039,.2),(.015,.002,.008),rubber,.002)
-    box('Ejection recess',(-.235,s*.037,.164),(.075,.003,.022),steel)
-    cyl('Selector dial',(-.076,s*.04,.13),.011,.005,steel,'w')
-cyl('Barrel',(.304,0,.197),.012,.135,steel)
-cyl('Gas collar',(.257,0,.197),.02,.025,steel)
-cyl('Muzzle shroud',(.387,0,.197),.017,.048,steel)
-cyl('Muzzle dark face',(.4115,0,.197),.010,.001,rubber)
-for s in [-1,1]:
-    for i in range(3):box('Muzzle slots',(.375+i*.009,s*.016,.197),(.004,.001,.013),rubber,.0004)
-# Distinctive elevated integrated optic, with open space below.
+    for i in range(5):pill('Handguard vent',(.173-i*.0228,s*.0247,.2205),(.0168,.0076),25,s,rubber)
+    for i in range(4):pill('Rail slot',(.012-i*.0315,s*.0227,.2255),(.024,.0075),0,s,rubber)
+    pill('Laser switch',(.166,s*.0334,.184),(.026,.0070),0,s,rubber)
+    cyl('Stock catch',(-.3048,s*.0215,.1570),.0092,.0024,rubber,'w',24); cyl('Stock catch rim',(-.3048,s*.0212,.1570),.0110,.0016,olive2,'w',24)
+cyl('Barrel',(.302,0,.197),.0076,.114,steel)
+cyl('Barrel collar',(.350,0,.197),.0090,.012,steel)
+cyl('Flash hider',(.3775,0,.197),.0111,.045,steel)
+cyl('Muzzle dark face',(.3998,0,.197),.0070,.001,rubber)
+for a in range(6):
+    t=a*math.pi/3+math.pi/6; o=box('Flash hider slot',(.381,math.cos(t)*.0109,.197+math.sin(t)*.0109),(.024,.0014,.0030),rubber,.0004); o.rotation_euler[1]=-t
+cyl('Gas regulator',(.266,0,.1815),.0080,.026,steel); cyl('Gas regulator cap',(.2805,0,.1815),.0060,.004,edge)
+box('Sling post',(.262,0,.2085),(.010,.006,.012),steel,.0015)
+bpy.ops.mesh.primitive_torus_add(major_radius=.0062,minor_radius=.0019,major_segments=20,minor_segments=8,location=v((.262,0,.2185)),rotation=(0,math.pi/2,0)); finish(bpy.context.object,'Sling ring',steel)
+screws([(-.3815,.208)],.0508); screws([(-.367,.165),(-.234,.139)],.0438); screws([(.046,.180)],.0446)
+# The carry-handle sight: a thin tube running into a thicker one, on two raked legs, with the cocking lever under it.
 PART='optic'
-for l in [-.15,.13]:profile('Optic bridge',[(l-.028,.256),(l+.025,.256),(l+.015,.315),(l-.015,.319)],.035,olive,bevel=.003)
-cyl('Optic tube',(-.015,0,.328),.026,.30,olive)
-for l in [-.174,.144]:cyl('Optic housing',(l,0,.328),.032,.035,rubber)
-for l in [-.192,.162]:cyl('Optic lens',(l,0,.328),.024,.001,glass)
-cyl('Optic turret',(-.03,0,.36),.014,.018,steel,'z')
-box('Optic top rib',(-.01,0,.356),(.24,.017,.007),olive)
-PART='body'
-screws([(-.36,.115),(-.11,.186),(.06,.215),(.21,.15)],.075)
+profile('Sight front leg',[(.1090,.2370),(.0860,.2370),(.0455,.2830),(.0660,.2830)],.015,steel,bevel=.0018)
+profile('Sight foot',[(.1120,.2360),(.1090,.2425),(.0800,.2425),(.0760,.2360)],.022,steel,bevel=.0015)
+profile('Sight rear leg',[(-.1090,.2400),(-.1235,.2480),(-.1428,.2800),(-.1230,.2800),(-.1115,.2560)],.016,steel,bevel=.0018)
+cyl('Sight front tube',(.0295,0,.2890),.0120,.076,steel)
+cyl('Sight objective rim',(.0660,0,.2890),.0129,.004,rubber)
+cyl('Sight rear tube',(-.0610,0,.2890),.0174,.106,steel,'l',40)
+cyl('Sight eyepiece',(-.1288,0,.2890),.0168,.0295,rubber,'l',40)
+cyl('Optic lens',(.0683,0,.2890),.0104,.001,glass); cyl('Optic lens',(-.1436,0,.2890),.0148,.001,glass)
+cyl('Sight drum',(.0030,0,.3030),.0072,.010,steel,'z',20); cyl('Sight side drum',(.0030,-.0140,.2890),.0068,.012,steel,'w',20)
+profile('Front post',[(.0290,.299),(.0290,.3040),(.0235,.3100),(.0205,.3100),(.0180,.299)],.005,steel,bevel=.0008)
+profile('Rear blade',[(-.1250,.304),(-.1262,.3092),(-.1300,.3092),(-.1315,.304)],.0055,steel,bevel=.0008)
 PART='magazine'
-profile('Magazine',[(-.274,.104),(-.208,.103),(-.19,-.099),(-.209,-.142),(-.272,-.132),(-.28,-.068)],.035,steel,bevel=.004)
-for s in [-1,1]:
-    for i in range(3):box('Magazine ribs',(-.261+i*.02,s*.019,-.022),(.005,.002,.165),edge,.001)
-box('Magazine base',(-.241,0,-.134),(.071,.041,.014),rubber)
-PART='body'; socket('socket_muzzle',(.414,0,.197)); socket('socket_grip',(0,0,0)); socket('socket_support',(.17,0,.105)); socket('socket_sight',(-.19,0,.328)); socket('socket_eject',(-.23,.043,.164))
+front=lambda h:-.1246-(h-.036)*.2404+.045*max(0,h-.036)*(.150-h); rear=lambda h:front(h+.0178)-.0690
+profile('Magazine',[(front(h),h) for h in (.150,.12,.09,.06,.036)]+[(rear(h),h) for h in (.014,.04,.07,.10,.150)],.026,steel,bevel=.002)
+for h in (.1165,.0835,.0560):
+    f,b=front(h),rear(h-.0215); profile('Magazine rib',[(f+.0012,h),(f+.0012,h-.0042),(b-.0012,h-.0257),(b-.0012,h-.0215)],.0282,rubber,bevel=.0008)
+profile('Magazine base',[(-.1210,.0385),(-.1220,.0315),(-.1945,.0075),(-.1965,.0150)],.031,rubber,bevel=.0015)
+PART='body'; socket('socket_muzzle',(.400,0,.197)); socket('socket_grip',(-.0755,0,.117)); socket('socket_support',(.155,0,.155)); socket('socket_sight',(-.143,0,.289)); socket('socket_eject',(-.236,.028,.2005))
 sar=end('sar21-inspired','SAR 21 / Bullpup','Weapon','SAR 21-inspired silhouette with elevated optic, olive polymer and detachable rear magazine.')
 
 # Fast, reproducible optic update without rebuilding the other assets or studio renders.

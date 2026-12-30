@@ -6,6 +6,7 @@ import { createWeaponHandling } from './fps-viewmodel';
 import { buildServiceWeapon } from './service-weapon-models';
 import { reloadEnergy } from './fps-reload-energy';
 import { pouchWeaponOffset } from './fps-pouch-reload';
+import { gunHold } from './weapon-hold';
 
 const rifles = FPS_WEAPONS.filter(w => w.id !== 'p30-inspired' && w.feed !== 'belt' && w.feed !== 'drum');
 
@@ -14,10 +15,11 @@ it.each(rifles)('keeps the $name stock below the eye and the muzzle up through r
     for (let time = .16; time <= (empty ? 1.24 : .80); time += .005) {
       const progress = time / reloadLength(empty), pose = weaponReloadMotion(progress, empty, weapon);
       const energy = reloadEnergy(progress, empty, weapon), pouch = pouchWeaponOffset(progress, empty);
-      const rotation = new THREE.Euler(pose.pitch + energy.pitch * energyScale,
-        pose.yaw + energy.yaw * energyScale + pouch.yaw, pose.roll + energy.roll * energyScale + pouch.roll);
-      const position = new THREE.Vector3(.20 + pose.x + energy.x * energyScale + pouch.x,
-        -.32 + pose.y + energy.y * energyScale + pouch.y, -.78 + pose.z + energy.z * energyScale + pouch.z);
+      const hold = gunHold(weapon.id, { reload: progress, empty });
+      const rotation = new THREE.Euler(hold.pitch + pose.pitch + energy.pitch * energyScale,
+        hold.yaw + pose.yaw + energy.yaw * energyScale + pouch.yaw, hold.roll + pose.roll + energy.roll * energyScale + pouch.roll);
+      const position = new THREE.Vector3(hold.x + pose.x + energy.x * energyScale + pouch.x,
+        hold.y + pose.y + energy.y * energyScale + pouch.y, hold.z + pose.z + energy.z * energyScale + pouch.z);
       // Upper rear stock envelope, deliberately wider/taller than the butt pad.
       const stock = new THREE.Vector3(.05, .30, .43).applyEuler(rotation).add(position);
       expect(stock.y, `${weapon.id} at ${time}`).toBeLessThan(-.06);
@@ -97,9 +99,9 @@ describe('throwing the spent magazine', () => {
     const camera = new THREE.PerspectiveCamera(65, 16 / 9, .01, 20);
     camera.updateMatrixWorld(true); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     const frame = (time: number) => {
-      const pose = weaponReloadMotion(time, false, spec), energy = reloadEnergy(time, false, spec), pouch = pouchWeaponOffset(time, false);
-      rig.position.set(.20 + pose.x + energy.x + pouch.x, -.32 + pose.y + energy.y + pouch.y, -.78 + pose.z + energy.z + pouch.z);
-      rig.rotation.set(pose.pitch + energy.pitch, pose.yaw + energy.yaw + pouch.yaw, pose.roll + energy.roll + pouch.roll);
+      const pose = weaponReloadMotion(time, false, spec), energy = reloadEnergy(time, false, spec), pouch = pouchWeaponOffset(time, false), hold = gunHold(spec.id, { reload: time });
+      rig.position.set(hold.x + pose.x + energy.x + pouch.x, hold.y + pose.y + energy.y + pouch.y, hold.z + pose.z + energy.z + pouch.z);
+      rig.rotation.set(hold.pitch + pose.pitch + energy.pitch, hold.yaw + pose.yaw + energy.yaw + pouch.yaw, hold.roll + pose.roll + energy.roll + pouch.roll);
       rig.updateMatrixWorld(true);
       handling.update(time, false, undefined, undefined, undefined, { rounds: spec.capacity, capacity: spec.capacity });
       rig.updateMatrixWorld(true);

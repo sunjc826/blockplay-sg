@@ -30,7 +30,7 @@ describe('fixed weapon optics', () => {
     const root = new THREE.Group(), native = new THREE.Group(); native.name = 'sar21-inspired__optic'; root.add(native);
     const removeIssued = fitWeaponOptic(root, FPS_WEAPONS[0]);
     expect(native.visible).toBe(true); expect(root.getObjectByName('fps-reflex-optic')).toBeUndefined();
-    expect(getWeaponSight(root)?.aimHeight).toBe(.328); removeIssued();
+    expect(getWeaponSight(root)?.aimHeight).toBe(.289); removeIssued();
     const removeReflex = fitWeaponOptic(root, { ...FPS_WEAPONS[0], optic: 'reflex', aimFov: HIP_FOV });
     expect(native.visible).toBe(false); expect(root.getObjectByName('fps-reflex-optic')).toBeDefined();
     expect(getWeaponSight(root)?.magnification).toBeCloseTo(1); removeReflex();

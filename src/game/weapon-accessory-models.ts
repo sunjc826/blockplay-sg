@@ -24,7 +24,7 @@ const RAIL: Record<string, RailMount> = {
   // The P30's dust cover ends at y .1545, ahead of the trigger guard at z -.023.
   'p30-inspired': { x: 0, y: .137, z: -.066, under: true },
   // Right side of each handguard, which the GLBs put at x ±.040 and ±.032.
-  'sar21-inspired': { x: .052, y: .19, z: -.2, under: false },
+  'sar21-inspired': { x: .0485, y: .185, z: -.155, under: false },
   'ultimax-inspired': { x: .044, y: .18, z: -.29, under: false },
   'xm8-inspired': { x: .054, y: .20, z: -.245, under: false },
   'g36-inspired': { x: .055, y: .20, z: -.27, under: false },
@@ -32,7 +32,7 @@ const RAIL: Record<string, RailMount> = {
 /** The muzzle device's bore radius and length, by platform. */
 const MUZZLE: Record<string, { radius: number; suppressor: number; compensator: number }> = {
   'p30-inspired': { radius: .0165, suppressor: .15, compensator: .042 },
-  'sar21-inspired': { radius: .021, suppressor: .17, compensator: .06 },
+  'sar21-inspired': { radius: .0195, suppressor: .17, compensator: .06 },
   'ultimax-inspired': { radius: .021, suppressor: .17, compensator: .06 },
   'xm8-inspired': { radius: .021, suppressor: .17, compensator: .06 },
   'g36-inspired': { radius: .021, suppressor: .17, compensator: .06 },

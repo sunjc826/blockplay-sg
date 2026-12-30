@@ -295,7 +295,8 @@ import { ammoBlocked, ammoTarget, utilityPickup, focusLoot, lootCard, withinReac
 import { armorPickup, type ArmorPickupAction } from './armor-pickup';
 import { createSunShadows } from './fps-sun-shadows';
 import { createViewmodelSunShade } from './viewmodel-sun-shade';
-import { createViewmodelWallPress, WALL_PRESS } from './viewmodel-wall-press';
+import { createViewmodelWallPress } from './viewmodel-wall-press';
+import { gunHold, wallHold } from './weapon-hold';
 import { createWorldOcclusion } from './world-occlusion';
 import { createViewmodelOcclusion } from './viewmodel-occlusion';
 import { createVisionSystem } from './fps-vision';
@@ -3727,23 +3728,26 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const eyeDepth = THREE.MathUtils.lerp(handling[hud.weapon]?.aimDepth ?? -.47, offsetSight?.aimDepth ?? 0, offsetSight ? cant : 0);
     // Integral modes keep the parent gun's carry and fitted weight.
     const run = runningWeaponMotion(bodyMotion, specs[primaryWeaponFamily(hud.weapon)], aim, !!motionPreference?.matches);
+    // A gun mode built into another gun is carried as that gun is.
+    const hold = gunHold(specs[primaryWeaponFamily(hud.weapon)].id, { reload: progress, free: reloadTravel, empty: emptyReload[hud.weapon], ready: readyProgress, inspect: inspectElapsed === null ? null : inspectElapsed / INSPECT_DURATION });
     // Sliding, the gun rolls in across the chest, still pointed where the shots go.
     const slideCant = slideWeight * motionScale * (1 - aim);
-    rig.position.set(THREE.MathUtils.lerp(.20, -eyeX, aim) + sway + run.x - slideCant * .05 + motion.x * reloadTravel + lookLagX,
-      THREE.MathUtils.lerp(-.32, -eyeY, aim) + Math.abs(sway) + run.y - slideCant * .03 - mantleWeight * motionScale * .16 + bodyFollow + motion.y * reloadTravel + lookLagY,
-      THREE.MathUtils.lerp(-.78, eyeDepth, aim) + run.z + pose.push + motion.z * reloadTravel + bodyMotion.surge * motionScale * (1 - aim));
+    rig.position.set(THREE.MathUtils.lerp(hold.x, -eyeX, aim) + sway + run.x - slideCant * .05 + motion.x * reloadTravel + lookLagX,
+      THREE.MathUtils.lerp(hold.y, -eyeY, aim) + Math.abs(sway) + run.y - slideCant * .03 - mantleWeight * motionScale * .16 + bodyFollow + motion.y * reloadTravel + lookLagY,
+      THREE.MathUtils.lerp(hold.z, eyeDepth, aim) + run.z + pose.push + motion.z * reloadTravel + bodyMotion.surge * motionScale * (1 - aim));
     // The weapon carries the buck, the sideways half of the pattern and the roll
     // that goes with it; the camera only ever takes the view coupling above.
     // `recoilPose` sizes them; aiming in is the only thing damped here, because
     // a shouldered weapon is held against the shooter rather than by the hands.
-    rig.rotation.set(pose.pitch * (1 - aim * .8) + run.pitch + bodyFollow * 1.2 + motion.pitch * reloadTravel,
-      run.yaw + motion.yaw * reloadTravel + pose.yaw * (1 - aim * .6), run.roll + motion.roll * reloadTravel + pose.roll * (1 - aim * .5) + sway * .7 + roll * Math.max(aim, .35) + slideCant * .3);
+    rig.rotation.set(hold.pitch * (1 - aim) + pose.pitch * (1 - aim * .8) + run.pitch + bodyFollow * 1.2 + motion.pitch * reloadTravel,
+      hold.yaw * (1 - aim) + run.yaw + motion.yaw * reloadTravel + pose.yaw * (1 - aim * .6), hold.roll * (1 - aim) + run.roll + motion.roll * reloadTravel + pose.roll * (1 - aim * .5) + sway * .7 + roll * Math.max(aim, .35) + slideCant * .3);
     // Nose to a wall, the gun comes in to the chest and cants up across the body (viewmodel-wall-press). A picture only.
     const pressed = wallPress.update(dt, camera.getWorldPosition(pressEye), camera.getWorldDirection(pressAhead), hud.shots !== pressShots,
       hud.phase === 'playing' && !vehicles.active && !wet && progress === null && readyProgress === undefined && inspectElapsed === null ? (1 - aim) * reloadTravel * (1 - mantleWeight) : 0) * (motionPreference?.matches ? .4 : 1);
     pressShots = hud.shots; canvas.dataset.wallPress = pressed.toFixed(2);
-    rig.position.x -= pressed * WALL_PRESS.across; rig.position.y -= pressed * WALL_PRESS.down; rig.position.z += pressed * WALL_PRESS.back;
-    rig.rotation.x += pressed * WALL_PRESS.pitch; rig.rotation.y += pressed * WALL_PRESS.yaw; rig.rotation.z += pressed * WALL_PRESS.roll;
+    const wall = wallHold(specs[primaryWeaponFamily(hud.weapon)].id);
+    rig.position.x += pressed * wall.x; rig.position.y += pressed * wall.y; rig.position.z += pressed * wall.z;
+    rig.rotation.x += pressed * wall.pitch; rig.rotation.y += pressed * wall.yaw; rig.rotation.z += pressed * wall.roll;
     const inspection = inspectMotion(inspectElapsed === null ? 0 : inspectElapsed / INSPECT_DURATION);
     // Keep the hands on the weapon; reduced motion uses a smaller turn and lift.
     const inspectScale = motionPreference?.matches ? .25 : 1;

@@ -34,9 +34,9 @@ const ANCHORS: Record<string, Anchors> = {
     magazine: { name: 'm16-inspired__magazine', drum: false, bottom: -.138, width: .034, depth: .071, face: 0, band: 0 },
   },
   'sar21-inspired': {
-    axisY: .197, barrel: { from: -.292, to: -.405, radius: .018 }, muzzle: -.412, gas: -.342,
-    rear: { y: .140, z: .456, width: .066, height: .152 },
-    magazine: { name: 'sar21-inspired__magazine', drum: false, bottom: -.141, width: .043, depth: .074, face: .241, band: 0 },
+    axisY: .197, barrel: { from: -.258, to: -.392, radius: .0095 }, muzzle: -.398, gas: -.306,
+    rear: { y: .168, z: .413, width: .045, height: .134 },
+    magazine: { name: 'sar21-inspired__magazine', drum: false, bottom: .024, width: .031, depth: .071, face: .158, band: 0 },
   },
   'ultimax-inspired': {
     axisY: .198, barrel: { from: -.315, to: -.566, radius: .018 }, muzzle: -.574, gas: -.352,

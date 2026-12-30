@@ -1,6 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Reload motion review</title><style>
 body{margin:0;background:#18222a;color:#e4ebed;font:14px system-ui}canvas{display:block}header{position:absolute;inset:12px 16px auto;display:flex;gap:12px;align-items:center;background:#18222ae8;padding:12px;border-radius:8px}button,select,input{font:inherit}input[type=range]{width:240px}#state{position:absolute;bottom:20px;left:24px;white-space:pre}
 </style></head><body><header><select id="family"></select><button id="play">Play</button><input id="time" type="range" min="0" max="1.5" step=".001" value="0"><label><input id="empty" type="checkbox">Empty</label><label><input id="energy" type="checkbox" checked>Energy</label><label><input id="reduced" type="checkbox">Reduced motion</label><select id="speed"><option value="1">Full speed</option><option value=".35">Slow motion</option></select></header><div id="state"></div><script type="module">
+import { gunHold } from '/src/game/weapon-hold.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildServiceWeapon } from '/src/game/service-weapon-models.ts';
@@ -29,8 +30,9 @@ function draw(time=clock){
   const base=weaponReloadMotion(progress,empty,spec);
   const energy=reloadEnergy(progress,empty,spec),scale=$('energy').checked?($('reduced').checked?.25:1):0;
   const pocket=pouchWeaponOffset(progress,empty);
-  parent.position.set(.20+base.x+energy.x*scale+pocket.x,-.32+base.y+energy.y*scale+pocket.y,-.78+base.z+energy.z*scale+pocket.z);
-  parent.rotation.set(base.pitch+energy.pitch*scale,base.yaw+energy.yaw*scale+pocket.yaw,base.roll+energy.roll*scale+pocket.roll);
+  const hold=gunHold(spec.id,{reload:progress,empty});
+  parent.position.set(hold.x+base.x+energy.x*scale+pocket.x,hold.y+base.y+energy.y*scale+pocket.y,hold.z+base.z+energy.z*scale+pocket.z);
+  parent.rotation.set(hold.pitch+base.pitch+energy.pitch*scale,hold.yaw+base.yaw+energy.yaw*scale+pocket.yaw,hold.roll+base.roll+energy.roll*scale+pocket.roll);
   source.visible=time<.47;const pending=time>=.47&&time<.74;
   handling.update(progress,empty,undefined,undefined,{source:input,magazineOut:time>=.38&&time<.74,pending,capacity:spec.capacity,baseCapacity:spec.capacity,saved:progress},{rounds:time<.38?(empty?0:spec.capacity-1):time<.74?0:spec.capacity,capacity:spec.capacity});
   scene.updateMatrixWorld(true);renderer.render(scene,camera);$('time').value=String(time);

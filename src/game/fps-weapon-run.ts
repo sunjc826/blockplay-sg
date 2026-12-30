@@ -10,7 +10,7 @@ const supportSway: Pose = [.016, .011, .008, .018, .020, .025];
 // Keep the firing and support hands attached to the same rig throughout.
 const carries: Readonly<Record<string, RunCarry>> = {
   // Short bullpups tuck close; longer rifles lie diagonally across the chest.
-  'sar21-inspired': { pose: [-.035, -.065, .075, -.16, .42, .32], sway: rifleSway, mass: 3.8 },
+  'sar21-inspired': { pose: [-.030, -.010, -.065, -.12, .40, .32], sway: rifleSway, mass: 3.8 },
   'cc-gatekeeper': { pose: [-.045, -.070, .080, -.14, .46, .35], sway: rifleSway, mass: 3.5 },
   'xm8-inspired': { pose: [-.032, -.080, .065, -.20, .35, .27], sway: [.028, .016, .012, .030, .035, .045], mass: 3.4 },
   'm16-inspired': { pose: [-.046, -.078, .045, -.17, .49, .32], sway: rifleSway, mass: 3.3 },

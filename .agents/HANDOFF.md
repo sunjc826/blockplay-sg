@@ -1,5 +1,15 @@
 # Blockplay: portable agent handoff
 
+## The SAR 21, rebuilt and held closer (2026-12-30)
+
+- The rifle was redrawn from photographs, and is carried the way Modern Warfare carries its bullpups. The owner picked the hold and
+  approved both from pictures. What sits where, and what was only estimated: `docs/ARMORY.md`, "The SAR 21's shape and hold".
+- Only this gun has its own hold (`weapon-hold.ts`). The owner has asked for the other guns to be improved the same way: real
+  measurements and photos first, then pictures for approval, a few at a time.
+- All its menu, outline and kill feed pictures were redrawn. The asset pack's studio picture and Blender file were not, and still
+  show the old rifle; a full asset build makes both.
+- Played in a real match here. Not checked: frame time (the model has about 10,000 more triangles), the owner's PC.
+
 ## Bullet streaks (2026-12-29)
 
 - Rounds leave a short pale flash, a thread of vapour and churned air that bends the view behind it, in place of the coloured

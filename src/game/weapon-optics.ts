@@ -282,9 +282,9 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
   const folded: THREE.Object3D[] = [];
   root.traverse(node => { if (mount?.folds.includes(node.name) && node.visible) folded.push(node); });
   folded.forEach(node => { node.visible = false; });
-  const aimHeight = mount?.main.y ?? built?.height ?? (integrated ? .328 : sar ? .343 : .350);
-  const rearZ = integrated ? .194 : sar ? .12 : .15;
-  const radius = mount?.main.radius ?? built?.radius ?? (integrated ? .0235 : .042);
+  const aimHeight = mount?.main.y ?? built?.height ?? (integrated ? .289 : sar ? .3185 : .350);
+  const rearZ = integrated ? .1441 : sar ? .12 : .15;
+  const radius = mount?.main.radius ?? built?.radius ?? (integrated ? .0147 : .042);
   let housing: ReturnType<typeof buildReflexHousing> | undefined;
   let scopeGlass: ReturnType<typeof createOpticGlass> | undefined;
   if (mount) {
@@ -325,7 +325,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     backing.surface.position.copy(main.lens.position); backing.surface.position.z -= .003;
     group.add(backing.surface);
   }
-  const sight: WeaponSight = { reticle, illuminated: scopeReticleIlluminated(reticle), scopeFocus: main.scopeFocus, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.36 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision, viewScale: main.viewScale,
+  const sight: WeaponSight = { reticle, illuminated: scopeReticleIlluminated(reticle), scopeFocus: main.scopeFocus, liveAtOne: magnified && weapon.zoomSteps?.includes(1), scopeEye: magnified ? main.scopeEye : undefined, scopeBox: magnified ? main.scopeBox : undefined, aimHeight, aimDepth: mount?.main.aimDepth ?? built?.aimDepth ?? (integrated ? -.248 : -.47), radius, magnification, lens: main.lens, visibility: main.visibility, nightVision: main.nightVision, viewScale: main.viewScale,
     reflection: scopeGlass?.reflection ?? housing?.reflection, aimX, roll: 0 };
   // The offset dot is a second sight in its own right: its own lens, glass and
   // place for the eye, mounted turned over by the roll that stands it upright.

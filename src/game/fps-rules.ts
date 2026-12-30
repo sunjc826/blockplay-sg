@@ -75,7 +75,7 @@ export const FPS_WEAPONS: readonly WeaponSpec[] = [
   // weapon trades that away for its volume of fire. Paid variants lift both bands.
   // The support weapon also kicks harder and settles slower than the rifle, which
   // is what its volume of fire is bought with.
-  { caliberMm: 5.56, id: 'sar21-inspired', weightKg: 3.8, name: 'SAR 21', role: 'Bullpup rifle', capacity: 30, reserve: 120, interval: 0.12, reload: 1.8, recoil: 0.018, recoilRecovery: 1, sightHeight: 0.328, damage: 36, aimFov: magnifiedFov(1.5), mobility: 1, ergonomics: 72, optic: 'integrated', ballistics: muzzleBallistics(970),
+  { caliberMm: 5.56, id: 'sar21-inspired', weightKg: 3.8, name: 'SAR 21', role: 'Bullpup rifle', capacity: 30, reserve: 120, interval: 0.12, reload: 1.8, recoil: 0.018, recoilRecovery: 1, sightHeight: 0.289, damage: 36, aimFov: magnifiedFov(1.5), mobility: 1, ergonomics: 72, optic: 'integrated', ballistics: muzzleBallistics(970),
     traits: [{ kind: 'falloff', near: 30, far: 90, minScale: 0.55 }, { kind: 'precision', multiplier: 1.6 }] },
   { caliberMm: 5.56, id: 'ultimax-inspired', feed: 'drum', bolt: 'open', bipod: 'standard', weightKg: 5, name: 'Ultimax', role: 'Support weapon', capacity: 60, reserve: 180, interval: 0.085, reload: 2.5, recoil: 0.026, recoilRecovery: 0.85, sightHeight: 0.28, damage: 30, aimFov: HIP_FOV, mobility: 1, ergonomics: 60, optic: 'reflex', ballistics: muzzleBallistics(970),
     traits: [{ kind: 'falloff', near: 14, far: 45, minScale: 0.40 }, { kind: 'precision', multiplier: 1.5 }] },

@@ -29,6 +29,21 @@ export function localBounds(object: THREE.Object3D) {
   });
   return result;
 }
+// The carried magazine is the pouch's plain box, stretched to the size of the one it becomes. One that leans in its well has to be
+// measured along its own length: an upright box round it would be far too deep. Radians, foot forward (docs/ARMORY.md, "The SAR 21's shape and hold").
+const LEAN: Readonly<Record<string, number>> = { 'sar21-inspired__magazine': .236 };
+/** `localBounds` of a magazine stood upright from its lean, centred on the same point of it as the box `upright` turned back. */
+function leaningBounds(magazine: THREE.Object3D, upright: THREE.Quaternion) {
+  magazine.updateWorldMatrix(true, true);
+  const box = new THREE.Box3(), toMagazine = magazine.matrixWorld.clone().invert(), matrix = new THREE.Matrix4(), point = new THREE.Vector3();
+  magazine.traverse(node => {
+    if (!(node instanceof THREE.Mesh) || node instanceof THREE.InstancedMesh) return;
+    matrix.multiplyMatrices(toMagazine, node.matrixWorld);
+    const at = node.geometry.getAttribute('position');
+    for (let i = 0; i < at.count; i++) box.expandByPoint(point.fromBufferAttribute(at, i).applyMatrix4(matrix).applyQuaternion(upright));
+  });
+  return box;
+}
 const pose = new THREE.Quaternion().setFromEuler(new THREE.Euler(.12, -.18, -.22));
 
 /** Park the gun to the right while the support hand works on the carrier. */
@@ -55,6 +70,8 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
   const grip = new THREE.Vector3(), shoulder = new THREE.Vector3(), wrist = new THREE.Vector3(), elbow = new THREE.Vector3(), direction = new THREE.Vector3(), pole = new THREE.Vector3(), worldElbow = new THREE.Vector3(), cuff = new THREE.Vector3();
   const magazineBounds = magazine ? localBounds(magazine) : new THREE.Box3();
   const wellCentre = magazineBounds.getCenter(new THREE.Vector3()), wellSize = magazineBounds.getSize(new THREE.Vector3());
+  const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), magazine && LEAN[magazine.name] || 0), upright = lean.clone().invert(), leans = lean.x !== 0;
+  let leaning: THREE.Box3 | undefined;
   const wellPosition = magazine?.position.clone() ?? new THREE.Vector3(), wellRotation = magazine?.quaternion.clone() ?? new THREE.Quaternion();
   const wellMatrix = new THREE.Matrix4(), targetSize = new THREE.Vector3(), targetScale = new THREE.Vector3();
   const carriedMapping = new THREE.Matrix4(), fit = new THREE.Vector3();
@@ -111,7 +128,9 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
       sourceMatrix.multiplyMatrices(input.worldToView, input.model.matrixWorld);
       sourceMatrix.decompose(sourcePosition, sourceRotation, sourceScale);
       if (time <= RELOAD_POINTS.take || source !== input.model) {
-        const bounds = localBounds(magazine); bounds.getCenter(wellCentre); bounds.getSize(wellSize);
+        // Every vertex is read for a leaning one, so once a pouch rather than once a frame.
+        const bounds = !leans ? localBounds(magazine) : source === input.model && leaning || (leaning = leaningBounds(magazine, upright));
+        bounds.getCenter(wellCentre).applyQuaternion(lean); bounds.getSize(wellSize);
       }
       if (source !== input.model) {
         carried?.removeFromParent(); source = input.model;
@@ -127,10 +146,10 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
       if (options?.mountMatrix) wellMatrix.copy(options.mountMatrix); else wellMatrix.compose(wellPosition, wellRotation, magazine.scale);
       wellMatrix.premultiply(model.matrixWorld);
       to.copy(wellCentre).applyMatrix4(wellMatrix);
-      wellMatrix.decompose(sourcePosition, targetRotation, targetScale); targetSize.copy(wellSize).multiply(targetScale);
+      wellMatrix.decompose(sourcePosition, targetRotation, targetScale); targetSize.copy(wellSize).multiply(targetScale); targetRotation.multiply(lean);
       const up = Y.clone().transformDirection(sourceMatrix);
       lift.copy(from).addScaledVector(up, .15).add(new THREE.Vector3(0, 0, -.035));
-      const gunUp = Y.clone().transformDirection(model.matrixWorld);
+      const gunUp = Y.clone().applyQuaternion(lean).transformDirection(model.matrixWorld);
       lead.copy(to).addScaledVector(gunUp, -.09);
       control.copy(lift).lerp(lead, .5); control.x -= .09; control.z -= .10;
       const extract = reloadDrive((time - RELOAD_POINTS.take) / (.56 - RELOAD_POINTS.take));

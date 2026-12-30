@@ -63,7 +63,7 @@ it('extends the rifle magazine below its floor plate instead of scaling it', () 
   expect(magazine.scale.y).toBe(1);
   // The extension rides the magazine, so a reload still drops the whole thing.
   expect(magazine.children.length).toBeGreaterThan(0);
-  expect(Math.min(...magazine.children.map(child => child.position.y))).toBeLessThan(-.141);
+  expect(Math.min(...magazine.children.map(child => child.position.y))).toBeLessThan(.007);
 });
 it('clears a heavy barrel with the gas block that sits on it', () => {
   const light = model('sar21-inspired'), heavy = model('sar21-inspired');

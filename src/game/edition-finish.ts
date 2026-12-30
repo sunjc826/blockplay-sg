@@ -62,7 +62,7 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
   const mark = boxMarks[id];
   if (mag && mark) stencil(mag, mark[0], mark[1], -mark[2], 0, .006, .09);
   if (id === 'sar-three') {
-    for (let i = 0; i < 3; i++) block(root, '#dcd7c6', -.034, .15, .085 + i * .009, .004, .015, .004);
+    for (let i = 0; i < 3; i++) block(root, '#dcd7c6', -.0222, .195, .085 + i * .009, .004, .015, .004);
   } else if (id === 'mag-shift') {
     const prism = root.getObjectByName('sight-prism');
     if (prism) block(prism, '#c7c3a4', .025, .36, -.044, .003, .023, .012);
