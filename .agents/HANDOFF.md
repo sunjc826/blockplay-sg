@@ -23578,3 +23578,13 @@ a crown shows through the gaps there as it does to the eye.
   Geylang's field and Chinatown Complex a little less. Sentosa's beach station and Northpoint have more. The minimap's cover labels
   were set to what is measured now. An arena at Lorong 8 may want more cover.
 - Fails, and did before: `check:maps` on eight maps, and the plain-white-material test on the Botanic Gardens and Pulau Ubin.
+
+## 2026-12-30: A mark for every surface
+
+- The owner saw one concrete-looking bullet hole on everything. Shots fired from random spots in ten maps showed why: 51 to 83% of
+  them read as concrete, tarmac, plaster, tower glass and painted steel included.
+- `fps-finish.ts` now reads the finish of what was struck, for looks and the impact's sound only. Nine new marks (plaster, brick, tile,
+  stone, tarmac, painted steel, bark, turf, sand), a redrawn concrete one, and fragments and dust to go with each. What a round goes
+  through, footsteps, echo and the damage bill still read the seven kinds. Rules: `docs/ARMORY.md`, "What was struck".
+- Parked cars, drinks machines, hydrants and shutters threw dirt when shot in a match. They now ring or shatter (`live-prop-finish.ts`).
+- The finish is a guess from colour where nothing is named, so some walls will read wrong. Name the material to settle one.

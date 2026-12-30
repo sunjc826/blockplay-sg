@@ -1,9 +1,10 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Impact materials</title><style>
 body{margin:0;background:#161e25;color:#d9e4e9;font:14px system-ui}canvas{display:block}header{position:absolute;top:14px;left:20px;text-shadow:0 1px 2px #000}header small{display:block;color:#c3d0d8;margin-top:4px}
-</style></head><body><header>Impact materials • fps-surfaces → fps-effects<small>window.show(seconds, focus, side, weapon) fires a burst at each surface and advances the effects; focus is a panel index or -1 for all</small></header><script type="module">
+</style></head><body><header>Impact materials • fps-finish → fps-effects<small>window.show(seconds, focus, side, weapon) fires a burst at each surface and advances the effects; focus is a panel index or -1 for all. window.board(seconds, plain, weapon) draws every finish close up; plain draws them as the seven kinds alone</small></header><script type="module">
 import * as THREE from '/node_modules/three/build/three.module.js';
 import { createFpsEffects } from '/src/game/fps-effects.ts';
 import { hitSurface } from '/src/game/fps-surfaces.ts';
+import { hitFinish } from '/src/game/fps-finish.ts';
 import { impactSurfaceNormal } from '/src/game/fps-impact-normal.ts';
 import { createCharacterRig } from '/src/game/character-rig.ts';
 import { arenaCharacterLook } from '/src/game/character-looks.ts';
@@ -31,8 +32,8 @@ function fire(from,target,jitter){
   const aim=target.at.clone().add(new THREE.Vector3((Math.random()-.5)*jitter,(Math.random()-.5)*jitter,0));
   const direction=aim.sub(from).normalize();ray.set(from,direction);ray.far=60;
   const hit=ray.intersectObjects(solids(),true)[0];if(!hit)return null;
-  impactSurfaceNormal(hit,direction,normal);const surface=hitSurface(hit,normal.y);
-  effects.impact(hit.point,normal,'surface',1,undefined,surface);
+  impactSurfaceNormal(hit,direction,normal);const struck=hitFinish(hit,normal.y),surface=struck.finish;
+  effects.impact(hit.point,normal,'surface',1,undefined,surface,undefined,struck.colour);
   if(surface==='flesh'){splat.set(hit.point,direction);splat.near=.05;splat.far=2.4;
     const behind=splat.intersectObjects(solids(),true).find(h=>hitSurface(h)!=='flesh');
     if(behind)effects.decal(behind.point,impactSurfaceNormal(behind,direction,new THREE.Vector3()),'blood',.09+behind.distance/2.4*.14);}
@@ -64,6 +65,34 @@ window.splash=(seconds=.2,weapon=0,grazing=false)=>{
   effects.splash(new THREE.Vector3(0,.02,-1.2),direction,1,profile);
   for(let t=0;t<seconds;t+=1/60)effects.update(Math.min(1/60,seconds-t)||1/60,camera,0);
   renderer.render(world,camera);return {weapon:spec.name,counts:effects.counts};
+};
+// Every finish on a panel of its own, in colours the districts really use; the last row lies on the ground.
+const PANELS=[
+  ['raw concrete','#aaa99f'],['painted plaster','#d9b86a'],['painted plaster','#9fb4c6'],['clay','#b0644a'],['glazed tile','#8fb0c9',{},{name:'wall tile'}],
+  ['stone cladding','#b9b2a0',{},{name:'stone'}],['painted steel','#2f6b78',{roughness:.58}],['painted steel','#a8402f',{roughness:.5,metalness:.3}],['bare steel','#b0b8bb',{metalness:.8,roughness:.35}],['tower glass','#5f8798',{metalness:.42,roughness:.18}],
+  ['timber','#7b6148'],['bark','#6f5a45',{},{name:'tree bark wood'}],
+  ['paving','#b6b5af',{roughness:.88},{flat:true}],['tarmac','#565c5f',{roughness:.9},{flat:true}],['lawn','#7d9661',{},{flat:true}],['earth','#7a6249',{roughness:.96},{flat:true,terrain:true}],['beach','#d8cda6',{roughness:.9},{flat:true}]];
+const boardWorld=new THREE.Scene();boardWorld.background=new THREE.Color('#b8d9ef');boardWorld.add(new THREE.HemisphereLight('#e4efff','#576350',1.9));
+const boardSun=new THREE.DirectionalLight('#fff4dd',2.6);boardSun.position.set(-4,5,5);boardWorld.add(boardSun);
+const boardEffects=createFpsEffects(boardWorld,new THREE.Scene(),{worldLight:false}),cells=PANELS.map(([label,color,extra={},own={}],i)=>{
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(2,2,.1),mat(color,extra));panel.name=own.name??'';panel.userData.terrain=own.terrain;panel.position.set(i*6,0,0);if(own.flat)panel.rotation.x=-Math.PI/2;boardWorld.add(panel);panel.updateMatrixWorld(true);return {label,panel,flat:!!own.flat};});
+window.board=(seconds=.12,plain=false,weapon=0)=>{
+  const columns=5,rows=Math.ceil(cells.length/columns),w=1500/columns,h=250,read=[];document.querySelector('header').style.display='none';
+  const spec=FPS_WEAPONS[weapon]??FPS_WEAPONS[0];boardEffects.setStyles([resolveEffectStyle({caliberMm:spec.caliberMm,damage:spec.damage})]);
+  renderer.setSize(1500,rows*h);renderer.setScissorTest(true);document.querySelectorAll('.cell').forEach(e=>e.remove());
+  cells.forEach((cell,i)=>{
+    // The pools are small, so each panel is shot, drawn and cleared in turn.
+    boardEffects.reset();const at=cell.panel.position,eye=cell.flat?new THREE.Vector3(at.x,.95,.75):new THREE.Vector3(at.x+.25,.1,1.1),view=new THREE.PerspectiveCamera(42,w/h,.02,50);
+    view.position.copy(eye);view.lookAt(at.x,cell.flat?.12:0,0);view.updateMatrixWorld(true);let name='';
+    [[-.26,.07],[.02,-.1],[.28,.09]].forEach(([dx,dy],shot)=>{
+      const aim=cell.flat?new THREE.Vector3(at.x+dx,.05,-dy):new THREE.Vector3(at.x+dx,dy,.05),direction=aim.sub(eye).normalize();ray.set(eye,direction);ray.far=9;const hit=ray.intersectObject(cell.panel)[0];
+      impactSurfaceNormal(hit,direction,normal);const struck=plain?{finish:hitSurface(hit,normal.y)}:hitFinish(hit,normal.y);name=struck.finish;
+      boardEffects.impact(hit.point,normal,'surface',1,undefined,struck.finish,undefined,struck.colour);});
+    for(let t=0;t<seconds;t+=1/60)boardEffects.update(Math.min(1/60,seconds-t)||1/60,view,-3);
+    const x=i%columns*w,y=Math.floor(i/columns)*h;renderer.setViewport(x,(rows-1)*h-y,w,h);renderer.setScissor(x,(rows-1)*h-y,w,h);renderer.render(boardWorld,view);
+    const tag=document.createElement('div');tag.className='cell';tag.style.cssText=`position:absolute;left:${x+8}px;top:${y+6}px;font:600 14px system-ui;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000`;tag.textContent=`${cell.label}: ${name}`;document.body.append(tag);read.push([cell.label,name]);
+  });
+  return read;
 };
 window.show(.08);window.ready=true;
 </script></body></html>

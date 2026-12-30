@@ -34,15 +34,14 @@ const noise = (x: number, y: number) => {
 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Chipped masonry: the original crater. */
+/** Raw concrete: a deep hole in a ring of paler broken cement, with the stones in the mix showing. */
 const CRATER: DecalPainter = {
   height: craterHeight,
-  paint(u, v, h) {
-    const grain = Math.sin(u * 173 + Math.cos(v * 113)) * Math.sin(v * 157 + u * 71);
-    const shade = .32 + h * 1.1 + grain * .025;
-    const angle = Math.atan2(v, u);
-    const radius = Math.hypot(u, v) / (.84 + .035 * Math.sin(angle * 5));
-    return [shade, shade, shade, 1 - smooth(.82, 1, radius)];
+  paint(u, v) {
+    const r = Math.hypot(u, v), edge = r / ragged(u, v, .72, .16, 17), p = pieces(u * 5.5 + 2, v * 5.5), hole = 1 - smooth(.16, .48, r * (1 + .3 * grit(u, v, 8)));
+    const stone = p.id > .66 ? smooth(.1, .24, p.seam) * .16 : 0, broken = .56 + p.id * .13 + stone + grit(u, v, 32) * .14 - (p.seam < .07 ? .1 : 0);
+    const shade = mix(broken - .16 * smooth(.86, 1, edge), .1, hole);
+    return [shade, shade * .985, shade * .95, 1 - smooth(.94, 1.06, edge)];
   },
 };
 /** Torn timber: a hole stretched along the grain, ringed by pale raised fibres. */
@@ -87,7 +86,7 @@ const CRACK: DecalPainter = {
     let line = 0;
     for (const spoke of CRACK_SPOKES) {
       // Distance from this pixel to the spoke's ray, with a slight wander.
-      const a = spoke.angle + Math.sin(r * 9 + spoke.angle * 3) * .05;
+      const a = spoke.angle + Math.sin(r * 9 + spoke.angle * 3) * .014;
       const along = u * Math.cos(a) + v * Math.sin(a), across = -u * Math.sin(a) + v * Math.cos(a);
       if (along > 0 && along < spoke.length) line = Math.max(line, Math.exp(-across * across / .00035) * (1 - along / spoke.length * .5));
     }
@@ -133,15 +132,164 @@ const BLOOD: DecalPainter = {
   },
   cavity: () => 0,
 };
-const PAINTERS: Record<DecalKind, DecalPainter> = { crater: CRATER, splinter: SPLINTER, dent: DENT, crack: CRACK, soil: SOIL, blood: BLOOD };
+/** Broken pieces: the nearest of a jittered grid of points, how far the next is (0 on the crack between two), and which piece it is. */
+const cells = new Map<number, readonly [number, number, number]>();
+const cellAt = (gx: number, gy: number) => {
+  const key = (gx + 512) * 1024 + gy + 512; let cell = cells.get(key);
+  if (!cell) cells.set(key, cell = [gx + .15 + .7 * hash(gx, gy), gy + .15 + .7 * hash(gx + 31, gy + 17), hash(gx + 7, gy + 3)]);
+  return cell;
+};
+function pieces(x: number, y: number) {
+  const ix = Math.floor(x), iy = Math.floor(y); let near = 9, next = 9, id = 0, cx = 0, cy = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const cell = cellAt(ix + i, iy + j), ex = cell[0] - x, ey = cell[1] - y, d = Math.sqrt(ex * ex + ey * ey);
+    if (d < near) { next = near; near = d; id = cell[2]; cx = cell[0]; cy = cell[1]; } else if (d < next) next = d;
+  }
+  return { seam: next - near, id, x: cx, y: cy };
+}
+/** Radius of a broken outline: `rough` of slow wander, a third as much of quick. */
+const ragged = (u: number, v: number, radius: number, rough: number, seed: number) => {
+  const angle = Math.atan2(v, u), cx = Math.cos(angle), cy = Math.sin(angle);
+  return radius * (1 + rough * 2 * (noise(cx * 2.2 + seed, cy * 2.2 + seed) - .5) + rough * .7 * (noise(cx * 8 + seed, cy * 8) - .5));
+};
+/** A line from the middle outwards that wanders: how much of it covers this point. */
+const rays = (u: number, v: number, angles: readonly number[], from: number, reach: (i: number) => number, width: number) => {
+  const r = Math.hypot(u, v); let line = 0;
+  angles.forEach((angle, i) => {
+    const a = angle + Math.sin(r * 11 + i * 2.3) * .07, along = u * Math.cos(a) + v * Math.sin(a), across = -u * Math.sin(a) + v * Math.cos(a), end = reach(i);
+    if (along > from && along < end) line = Math.max(line, Math.exp(-across * across / (width * width)) * (1 - smooth(end * .5, end, along)));
+  });
+  return line;
+};
+const grit = (u: number, v: number, n = 30) => noise(u * n, v * n) - .5;
+
+const FLAKE_CRACKS = [.4, 1.7, 2.9, 4.1, 5.5];
+const flakeEdge = (u: number, v: number) => { const p = pieces(u * 5 + 3, v * 5 + 8); return Math.hypot(mix(u, (p.x - 3) / 5, .55), mix(v, (p.y - 8) / 5, .55)) / ragged(u, v, .62, .22, 4); };
+/** Painted render: a crisp many-sided flake off the coat, the pale undercoat bare inside it, and a small deep hole. */
+const FLAKE: DecalPainter = {
+  height(u, v) {
+    const edge = flakeEdge(u, v), r = Math.hypot(u, v);
+    return -.05 * (1 - smooth(.94, 1.03, edge)) - .2 * (1 - smooth(.06, .26, r)) + .012 * grit(u, v, 14) * (1 - smooth(.8, 1, edge));
+  },
+  paint(u, v) {
+    const edge = flakeEdge(u, v), r = Math.hypot(u, v), hole = 1 - smooth(.13, .24, r * (1 + .3 * grit(u, v, 9)));
+    const coat = .79 + grit(u, v, 26) * .12 - .1 * noise(u * 5 + 9, v * 5), lip = Math.exp(-Math.pow((edge - .98) / .045, 2)) * (v > -.1 ? .3 : .12);
+    const shade = mix(coat - lip, .2, hole), crack = rays(u, v, FLAKE_CRACKS, .4, i => .72 + hash(i, 5) * .22, .011) * smooth(1, 1.05, edge);
+    const inside = 1 - smooth(1, 1.05, edge);
+    return inside > crack ? [shade, shade * .975, shade * .92, inside] : [.3, .28, .26, crack * .75];
+  },
+};
+/** Fired clay: a blunt crumbled bite with a dusty skirt. Greys only: it takes the clay's own colour. */
+const CRUMBLE: DecalPainter = {
+  height(u, v) {
+    const r = Math.hypot(u, v) / ragged(u, v, .6, .3, 9), p = pieces(u * 4.5, v * 4.5);
+    return (-.2 + .09 * p.id) * (1 - smooth(.55, 1, r)) + .025 * Math.exp(-Math.pow((r - 1.05) / .09, 2));
+  },
+  paint(u, v) {
+    const r = Math.hypot(u, v) / ragged(u, v, .6, .3, 9), p = pieces(u * 4.5, v * 4.5), hole = 1 - smooth(.12, .5, r);
+    const face = .74 + p.id * .26 + grit(u, v) * .14 - (p.seam < .1 ? .22 : 0), shade = mix(face, .26, hole);
+    const skirt = (1 - smooth(1, 1.5, r)) * (.35 + .4 * noise(u * 9, v * 9)), bite = 1 - smooth(.95, 1.05, r);
+    return bite > .5 ? [shade, shade * .94, shade * .9, bite] : [1, .93, .86, Math.max(bite, skirt * .6) * (1 - smooth(.85, .96, Math.hypot(u, v)))];
+  },
+};
+const SHATTER_RAYS = [.2, .95, 1.6, 2.4, 3.05, 3.9, 4.6, 5.5];
+const slivers = (u: number, v: number) => pieces(u * 3.4 + 2, v * 3.4 + 5), lost = (p: ReturnType<typeof pieces>) => Math.hypot((p.x - 2) / 3.4, (p.y - 5) / 3.4) < .27 + p.id * .24;
+/** Glazed tile: whole slivers of the face gone to the biscuit body under it, sharp black cracks between those left. */
+const SHATTER: DecalPainter = {
+  height(u, v) { return (lost(slivers(u, v)) ? -.08 : 0) - .16 * (1 - smooth(.04, .2, Math.hypot(u, v))); },
+  paint(u, v) {
+    const p = slivers(u, v), r = Math.hypot(u, v), gone = lost(p), hole = 1 - smooth(.09, .17, r);
+    const reach = 1 - smooth(.62, .86, r), seam = (1 - smooth(.02, .06, p.seam)) * reach, ray = rays(u, v, SHATTER_RAYS, .15, i => .62 + hash(i, 11) * .32, .012), crack = Math.max(seam, ray);
+    if (gone) { const body = mix(.78 + grit(u, v, 22) * .1 + p.id * .08, .2, Math.max(hole, crack * .55)); return [body, body * .92, body * .78, 1]; }
+    return [.13, .13, .14, crack * .9];
+  },
+};
+const SPALL_RAYS = [.5, 1.35, 2.2, 3.3, 4.2, 5.2, 5.9];
+const spallEdge = (u: number, v: number) => { const angle = Math.atan2(v, u), p = pieces(u * 4 + 1, v * 4 + 6); return Math.hypot(u, v) / (ragged(u, v, .46, .2, 2) * (1 + .3 * Math.pow(Math.abs(Math.sin(angle * 2.5 + .6)), 5))) + (p.id - .5) * .16; };
+/** Hard stone: no hole to speak of, only a shallow star of clean facets round a white bruise. */
+const SPALL: DecalPainter = {
+  height(u, v) { const e = spallEdge(u, v), p = pieces(u * 4 + 1, v * 4 + 6); return (-.11 + .06 * p.id) * (1 - smooth(.85, 1.02, e)) - .06 * (1 - smooth(.03, .16, Math.hypot(u, v))); },
+  paint(u, v) {
+    const e = spallEdge(u, v), p = pieces(u * 4 + 1, v * 4 + 6), r = Math.hypot(u, v), bruise = 1 - smooth(.08, .34, r), pit = 1 - smooth(.07, .17, r);
+    const shade = mix(mix(.66 + p.id * .2 + grit(u, v, 34) * .16 - (p.seam < .08 ? .12 : 0), .98, bruise * .7), .24, pit);
+    const inside = 1 - smooth(.97, 1.05, e), powder = (1 - smooth(.35, .92, r)) * (.3 + .5 * noise(u * 8 + 3, v * 8)) * .55, scratch = rays(u, v, SPALL_RAYS, .3, i => .6 + hash(i, 21) * .3, .02) * .5;
+    return inside > .5 ? [shade, shade * .99, shade * .965, inside] : [.96, .95, .92, Math.max(inside, powder, scratch) * (1 - smooth(.86, .96, r))];
+  },
+};
+/** Tarmac: the binder scooped out black, with the pale stones in it laid bare, and crumbs left lying round it. */
+const GRAVEL: DecalPainter = {
+  height(u, v) {
+    const r = Math.hypot(u, v) / ragged(u, v, .62, .34, 6), p = pieces(u * 7.5, v * 7.5), stone = smooth(.05, .4, p.seam);
+    return -.17 * (1 - smooth(.35, 1, r)) + .07 * stone * (p.id > .4 ? 1 : .2) * (1 - smooth(.8, 1, r));
+  },
+  paint(u, v) {
+    const r = Math.hypot(u, v) / ragged(u, v, .62, .34, 6), p = pieces(u * 7.5, v * 7.5), stone = p.id > .4 ? smooth(.12, .26, p.seam) : 0, deep = 1 - smooth(.08, .42, r);
+    const shade = mix(mix(.12 + grit(u, v) * .06, .42 + p.id * .3, stone), .06, deep), inside = 1 - smooth(.93, 1.05, r);
+    const crumb = p.id > .72 ? smooth(.2, .3, p.seam) * (1 - smooth(1.15, 1.5, r)) : 0, worn = (1 - smooth(1, 1.4, r)) * .3;
+    return inside > .4 ? [shade, shade * .98, shade * .95, inside] : [.13, .13, .13, Math.max(inside, crumb * .9, worn) * (1 - smooth(.86, .96, Math.hypot(u, v)))];
+  },
+};
+const chipEdge = (u: number, v: number) => { const p = pieces(u * 6 + 4, v * 6 + 2); return Math.hypot(mix(u, (p.x - 4) / 6, .6), mix(v, (p.y - 2) / 6, .6)) / ragged(u, v, .6, .26, 13); };
+/** Painted steel: a clean punched hole with a bright torn lip, bare metal round it, and a rim of red primer where the coat let go. */
+const CHIPPED: DecalPainter = {
+  height(u, v) { const r = Math.hypot(u, v); return -.24 * (1 - smooth(.12, .22, r)) + .09 * Math.exp(-Math.pow((r - .27) / .05, 2)) - .05 * (1 - smooth(.25, .6, r)) - .02 * (1 - smooth(.96, 1.02, chipEdge(u, v))); },
+  paint(u, v) {
+    const r = Math.hypot(u, v), angle = Math.atan2(v, u), edge = chipEdge(u, v), hole = 1 - smooth(.17, .21, r * (1 + .1 * Math.sin(angle * 5)));
+    const lip = Math.exp(-Math.pow((r - .26) / .045, 2)), brushed = .56 + .12 * Math.sin(angle * 37 + noise(u * 6, v * 6) * 5) * (1 - smooth(.3, .6, r));
+    const primer = smooth(.76, .82, edge + grit(u, v, 12) * .16), steel = brushed + lip * .34;
+    const inside = 1 - smooth(.99, 1.04, edge);
+    return [mix(mix(steel, .4, primer), .03, hole), mix(mix(steel * 1.01, .17, primer), .03, hole), mix(mix(steel * 1.03, .12, primer), .035, hole), inside];
+  },
+};
+/** A living trunk: a tall gouge through dark bark to the wet yellow wood, its edge torn along the grain. */
+const GOUGE: DecalPainter = {
+  height(u, v) {
+    const e = gougeEdge(u, v), hole = Math.hypot(u / .17, v / .24);
+    return -.1 * (1 - smooth(.8, 1.02, e)) - .15 * (1 - smooth(.4, 1, hole)) + .05 * Math.exp(-Math.pow((e - 1.06) / .07, 2)) + .02 * Math.sin(u * 60 + noise(u * 4, v * 3) * 5) * (1 - smooth(.8, 1, e));
+  },
+  paint(u, v) {
+    const e = gougeEdge(u, v), hole = 1 - smooth(.6, 1.05, Math.hypot(u / .17, v / .24) * (1 + .25 * grit(u, v, 9))), string = .5 + .5 * Math.sin(u * 60 + noise(u * 4, v * 3) * 5);
+    const fresh = 1 - smooth(.62, .9, e + grit(u, v, 10) * .15), under = [mix(.42, .86, fresh), mix(.27, .7, fresh), mix(.16, .44, fresh)] as const, shade = .82 + .18 * string;
+    return [mix(under[0] * shade, .12, hole), mix(under[1] * shade, .075, hole), mix(under[2] * shade, .04, hole), 1 - smooth(.97, 1.06, e)];
+  },
+};
+/** How far out of the gouge a point is: tall and narrow, with long teeth top and bottom where the grain tore. */
+function gougeEdge(u: number, v: number) { const teeth = noise(u * 13 + 4, v > 0 ? 1.5 : 7.5), end = .5 + .38 * teeth; return Math.hypot(u / (.34 + .1 * (noise(v * 5 + 2, u > 0 ? 3 : 9) - .5)), v / end); }
+/** A lawn: a dark scrape of earth, with bent and torn blades standing in over its edge. */
+const DIVOT: DecalPainter = {
+  height(u, v) { const r = Math.hypot(u, v) / ragged(u, v, .5, .34, 21); return -.15 * (1 - smooth(.2, 1, r)) + .04 * grit(u, v, 12) * (1 - smooth(.8, 1.1, r)); },
+  paint(u, v) {
+    const r = Math.hypot(u, v), edge = r / ragged(u, v, .5, .34, 21), angle = Math.atan2(v, u) + r * .5;
+    const lane = angle * 14, id = hash(Math.floor(lane), 41), side = Math.abs(fract(lane) - .5) * 2, start = .3 + id * .2, end = .55 + hash(Math.floor(lane), 43) * .36;
+    const blade = r > start && r < end && side < .8 * (1 - (r - start) / (end - start)) + .12 ? 1 : 0;
+    if (blade) { const lit = .62 + id * .5 - side * .18; return [.38 * lit, .5 * lit, .2 * lit, 1 - smooth(end * .92, end, r) * .5]; }
+    const shade = .2 + grit(u, v, 20) * .1 - .07 * (1 - smooth(0, .5, edge));
+    return [shade * 1.12, shade * .84, shade * .58, (1 - smooth(.85, 1.2, edge)) * .95];
+  },
+};
+/** Sand: a soft cone with a pushed-up rim and rays thrown out of it. Greys only: it takes the beach's own colour. */
+const DIMPLE: DecalPainter = {
+  height(u, v) { const r = Math.hypot(u, v); return -.2 * (1 - smooth(0, .46, r)) + .09 * Math.exp(-Math.pow((r - .52) / .1, 2)); },
+  paint(u, v) {
+    const r = Math.hypot(u, v), angle = Math.atan2(v, u), thrown = noise(Math.cos(angle) * 6 + 3, Math.sin(angle) * 6 + 3);
+    const shade = mix(.97, .58, 1 - smooth(.05, .44, r)) + grit(u, v, 36) * .08, reach = .62 + thrown * .32;
+    return [shade, shade * .98, shade * .95, (1 - smooth(reach * .72, reach, r)) * .92];
+  },
+};
+const PAINTERS: Record<DecalKind, DecalPainter> = {
+  crater: CRATER, splinter: SPLINTER, dent: DENT, crack: CRACK, soil: SOIL, blood: BLOOD, flake: FLAKE, crumble: CRUMBLE, shatter: SHATTER,
+  spall: SPALL, gravel: GRAVEL, chipped: CHIPPED, gouge: GOUGE, divot: DIVOT, dimple: DIMPLE,
+};
 
 function paintTile(colour: Uint8Array, normal: Uint8Array, stride: number, x0: number, y0: number, size: number, painter: DecalPainter) {
   const step = 2 / size, byte = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 255);
+  // Each height once, with a rim of one more all round: the slope at a pixel is between its neighbours'.
+  const wide = size + 2, heights = new Float32Array(wide * wide);
+  for (let y = 0; y < wide; y++) for (let x = 0; x < wide; x++) heights[y * wide + x] = painter.height((x - .5) * step - 1, (y - .5) * step - 1);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = (x + .5) * step - 1, v = (y + .5) * step - 1;
-    const h = painter.height(u, v), i = ((y0 + y) * stride + x0 + x) * 4;
-    const dx = (painter.height(u + step, v) - painter.height(u - step, v)) / (2 * step);
-    const dy = (painter.height(u, v + step) - painter.height(u, v - step)) / (2 * step);
+    const u = (x + .5) * step - 1, v = (y + .5) * step - 1, n = (y + 1) * wide + x + 1;
+    const h = heights[n], i = ((y0 + y) * stride + x0 + x) * 4;
+    const dx = (heights[n + 1] - heights[n - 1]) / (2 * step), dy = (heights[n + wide] - heights[n - wide]) / (2 * step);
     const length = Math.hypot(dx, dy, 1);
     normal[i] = Math.round((-.5 * dx / length + .5) * 255);
     normal[i + 1] = Math.round((-.5 * dy / length + .5) * 255);
@@ -171,7 +319,7 @@ export function createBulletHoleTextures(size = 128) {
   return decalTextures(colour, normal, size);
 }
 /** Square tiles per side of the decal atlas; square, so the normal map's slopes stay isotropic. */
-export const DECAL_ATLAS_COLUMNS = 3;
+export const DECAL_ATLAS_COLUMNS = 4;
 export const decalTile = (kind: DecalKind) => Math.max(0, DECAL_KINDS.indexOf(kind));
 /** The marks as painted, by tile size: the same every time, and a visible pause to paint again. Only read once made. */
 const painted = new Map<number, { colour: Uint8Array<ArrayBuffer>; normal: Uint8Array<ArrayBuffer> }>();

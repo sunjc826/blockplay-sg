@@ -143,7 +143,9 @@ import { createFpsBody } from './fps-body';
 import { beginWeaponSwitch, weaponSwitchFrame, carryViewPose, weaponCarryClass, type WeaponSwitch } from './fps-weapon-carry';
 import { buildServiceWeapon } from './service-weapon-models';
 import { impactSurfaceNormal } from './fps-impact-normal';
-import { hitSurface } from './fps-surfaces';
+import { hitFinish } from './fps-finish';
+import { propFinish } from './live-prop-finish';
+import { hitSurface, SURFACE_LOOKS } from './fps-surfaces';
 import * as THREE from 'three';
 import { requestFpsPointerLock, requiresFpsPointerLock, turnFpsLook, clampFpsPitch } from './fps-pointer';
 import { bodySolid, stepPastBodies } from './body-blocking';
@@ -3976,12 +3978,12 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
    */
   function strike(hit: THREE.Intersection, direction: THREE.Vector3, energy: number, style?: string) {
     const normal = surfaceNormal(hit, direction), kind = impactKind(hit);
-    const material = kind === 'surface' ? hitSurface(hit, normal.y) : undefined;
+    const struck = kind === 'surface' ? hitFinish(hit, normal.y) : undefined, material = struck && SURFACE_LOOKS[struck.finish].sound;
     // Cosmetic rounds touch interpolated figures, equipment and friendly rigs.
     // Only the host's confirmed wound events may produce arena blood.
     if (arenaRuntime && material === 'flesh') return;
     // A narrow part of merged street furniture says how large a mark it has room for (street-fixtures.ts).
-    effects.impact(hit.point, normal, kind, energy, style, material, (hit.object.userData.markLimit as ((hit: THREE.Intersection) => number) | undefined)?.(hit));
+    effects.impact(hit.point, normal, kind, energy, style, struck?.finish, (hit.object.userData.markLimit as ((hit: THREE.Intersection) => number) | undefined)?.(hit), struck?.colour);
     const profile = (style ? publishedStyles.get(style)?.impact ?? weaponStyles.find(look => look.id === style)?.impact : undefined) ?? effects.style.impact;
     impactSound(hit.point, material ?? 'metal', energy, profile);
     if (material === 'flesh') bloodSpatter(hit.point, direction, energy);
@@ -4484,10 +4486,11 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           round.pierced -= segmentHits.length;
         }
         if (prop) {
-          const at = roundOrigin.clone().addScaledVector(roundDirection, prop.distance), soft = !['gas', 'drum', 'extinguisher'].includes(propSites[prop.i].kind);
+          const at = roundOrigin.clone().addScaledVector(roundDirection, prop.distance), site = propSites[prop.i];
+          const met = propFinish(site, world.liveProps?.sites.findIndex(s => s.x === site.x && s.z === site.z) ?? 0, at.y), sound = SURFACE_LOOKS[met.finish].sound;
           effects.streaks.end(round.id, at);
           // No mark: it would hang in the air once the thing has moved.
-          effects.impact(at, roundDirection.clone().negate(), 'surface', .7, weaponStyles[round.weapon]?.id, soft ? 'dirt' : 'metal', 0); impactSound(at, soft ? 'dirt' : 'metal', .8, effects.style.impact);
+          effects.impact(at, roundDirection.clone().negate(), 'surface', .7, weaponStyles[round.weapon]?.id, met.finish, 0, met.colour); impactSound(at, sound, .8, effects.style.impact);
           rounds.splice(i, 1); continue;
         }
       }

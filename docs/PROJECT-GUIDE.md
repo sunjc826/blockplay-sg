@@ -373,7 +373,9 @@ ground speed, and tumbles, bounces and settles on the deck you are standing on.
 Where a round stops it opens a bright ring on the surface, sprays sparks that
 cool from white to ember as they fall, lifts a dust puff and leaves a scorch
 that outlives all three. A round that stops on a range target reads differently:
-brighter, shorter sparks, no dust and no mark on the map behind it. A round that
+brighter, shorter sparks, no dust and no mark on the map behind it. What it struck
+picks the mark, the fragments and the dust (`fps-finish.ts`; ARMORY.md, "What was
+struck"). A round that
 has already punched through a wall lands visibly weaker on the far side, because
 the spray is scaled by the damage the round has left. A worked barrel gives off
 smoke; a single aimed shot does not.

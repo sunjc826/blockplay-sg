@@ -29,7 +29,7 @@ it('marks concrete and leaves a target clean', () => {
   clearImpactField(field);
   recordImpact(field, wall, out, 'target', 1, () => .5);
   expect(field.scorches).toHaveLength(0);
-  expect(impactDust(field.impacts[0])).toEqual({ scale: 0, rise: 0, brightness: 0 });
+  expect(impactDust(field.impacts[0])).toEqual({ scale: 0, rise: 0, out: 0, sag: 0, brightness: 0 });
   // A target hit reads brighter and shorter than the wall behind it.
   expect(impactRing(field.impacts[0]).brightness).toBeGreaterThan(1);
   expect(field.impacts[0].life).toBeLessThan(.42);

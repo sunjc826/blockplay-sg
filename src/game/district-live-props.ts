@@ -1,4 +1,5 @@
 import { DRINKS_MACHINES, DURIAN_STALLS, LIVE_PROP_SITES, SHUTTERS } from './live-prop-sites';
+import { propFinish } from './live-prop-finish';
 import { createLivePropVisuals } from './live-prop-visuals';
 import { LIVE_PROPS, type LivePropSite } from './live-props';
 import { parkedCars } from './parked-cars';
@@ -16,9 +17,10 @@ export function districtLiveProps(id: RegionId, scene: THREE.Scene): LivePropSit
 /** The boxes of a car and a drinks machine, undrawn and a finger inside the ones rounds are checked against: what they hide and shelter, on every thread. */
 function boxCover(sites: readonly LivePropSite[]) {
   const group = new THREE.Group(), material = new THREE.MeshBasicMaterial({ visible: false, colorWrite: false }), shapes = new Map<object, THREE.BufferGeometry>(); group.name = 'Live prop cover';
-  for (const site of sites) for (const box of LIVE_PROPS[site.kind].boxes ?? []) if (!box.loose) {
+  for (const [index, site] of sites.entries()) for (const box of LIVE_PROPS[site.kind].boxes ?? []) if (!box.loose) {
     let shape = shapes.get(box); if (!shape) shapes.set(box, shape = new THREE.BoxGeometry(box.w - .06, box.high - box.low - .03, box.d - .06));
     const mesh = new THREE.Mesh(shape, material); mesh.position.set(site.x + Math.sin(site.yaw) * box.z, site.y + (box.low + box.high) / 2, site.z + Math.cos(site.yaw) * box.z); mesh.rotation.y = site.yaw; group.add(mesh);
+    mesh.userData.struckAs = (at: THREE.Vector3, normalY: number) => propFinish(site, index, at.y, normalY);
   }
   return { group, dispose() { group.removeFromParent(); shapes.forEach(s => s.dispose()); material.dispose(); } };
 }

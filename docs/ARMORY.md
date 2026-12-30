@@ -555,6 +555,25 @@ keep their firing weapon's style when landing after a swap. Water still splashes
 and practice targets still omit smoke and persistent holes. Surface normals
 include instance transforms, so marks align on rotated batched scenery.
 
+### What was struck
+
+`fps-surfaces.ts` sorts a hit into seven kinds, which also settle armour-piercing depth, footsteps and echo.
+For the look of a hit alone, `fps-finish.ts` splits those into sixteen finishes: raw concrete, painted plaster, brick
+and clay, glazed tile, stone and paving, tarmac, bare steel, painted steel, glass, timber, bark, leaves, turf,
+earth, sand and flesh. Each has its own mark (leaves and bodies take none), one or two sorts of fragment and
+its own dust in `SURFACE_LOOKS`; `sound` there names the kind it is heard as.
+
+- The finish is read from the colour really drawn: the material's, times the copy's own on instanced blocks,
+  times the corners' on painted hills. So most scenery needs no tag. Where the reading is wrong, name the
+  material (`brick`, `tile`, `stone`, `bark`) or set `userData.impactSurface`.
+- Flakes, dust and some marks take the struck colour, so a red container sheds red paint.
+- An undrawn shape that stands for something else answers through `userData.struckAs`; parked cars and drinks
+  machines do (`live-prop-finish.ts`), so a windscreen crazes and a door rings.
+- A new finish needs a row in `SURFACE_LOOKS` and a painter in `fps-impact-material.ts`. The atlas has room for
+  one more mark at four to a side. Fragment counts stay at a dozen or fewer, since a burst shares one pool.
+- `scripts/fixtures/impact-materials.html` draws them all: `window.board(1.6)` for the marks, `window.board(.12)`
+  for the burst, and `window.board(1.6, true)` for the seven kinds alone.
+
 ## Range and hit zones
 
 Damage is no longer a single number per weapon. `hitDamage` resolves each round

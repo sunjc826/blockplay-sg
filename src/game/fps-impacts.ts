@@ -1,5 +1,5 @@
 import { DEFAULT_IMPACT_PROFILE, sanitizeImpactProfile, type ImpactProfile } from './fps-impact-profile';
-import { SURFACE_LOOKS, type DecalKind, type SurfaceKind } from './fps-surfaces';
+import { SURFACE_LOOKS, type DecalKind, type FinishKind } from './fps-surfaces';
 /**
  * What a round leaves where it stops: a flash ring on the surface, a spray of
  * cooling sparks, a dust puff and a scorch that outlives all three.
@@ -15,7 +15,9 @@ import { SURFACE_LOOKS, type DecalKind, type SurfaceKind } from './fps-surfaces'
  *
  * A surface hit can also say what it struck (see fps-surfaces): metal throws
  * more sparks and a dent, wood splinters, glass shards and a crack star, a body
- * a red mist and droplets with no mark on it. Without one, a hit keeps the
+ * a red mist and droplets with no mark on it. A finish (fps-finish) says it more
+ * closely still, plaster from brick from tarmac, and brings the struck colour,
+ * which flakes, dust and some marks take. Without either, a hit keeps the
  * original generic look: sparks, dust and a crater.
  */
 export interface ImpactVector { x: number; y: number; z: number }
@@ -27,11 +29,11 @@ export type ImpactKind = 'surface' | 'target';
  * renderer can go on drawing a mark in the colours of the weapon that left it
  * once the player has switched to another one.
  */
-export interface Impact { x: number; y: number; z: number; nx: number; ny: number; nz: number; age: number; life: number; kind: ImpactKind; profile: ImpactProfile; spin: number; style?: string; surface?: SurfaceKind }
+export interface Impact { x: number; y: number; z: number; nx: number; ny: number; nz: number; age: number; life: number; kind: ImpactKind; profile: ImpactProfile; spin: number; style?: string; surface?: FinishKind; colour?: string }
 /** What a falling particle remembers of the ground under it: the last floor sampled, and where it was sampled. */
 interface Grounded { floorY?: number; floorX?: number; floorZ?: number }
 export interface Spark extends Grounded { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; style?: string }
-export interface Scorch { x: number; y: number; z: number; nx: number; ny: number; nz: number; radius: number; depth: number; spin: number; age: number; life: number; style?: string; decal: DecalKind }
+export interface Scorch { x: number; y: number; z: number; nx: number; ny: number; nz: number; radius: number; depth: number; spin: number; age: number; life: number; style?: string; decal: DecalKind; /** The struck colour, and how much of it the mark takes. */ colour?: string; own?: number }
 /** A solid fragment: a chip, splinter, shard, leaf or droplet. It tumbles and shrinks away. */
 export interface Debris extends Grounded {
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
@@ -111,10 +113,11 @@ function coneDirection(n: ImpactVector, u: ImpactVector, v: ImpactVector, width:
  * Records one impact and everything it throws off. `energy` scales the spray —
  * the engine passes the damage scale a round has left, so a shot that has
  * already punched through a wall lands visibly weaker on the far side.
- * `surface` names what was struck; a target ignores it. `widest` is the largest mark the struck part has room for.
+ * `surface` names what was struck; a target ignores it. `widest` is the largest mark the struck part has room for,
+ * and `colour` the colour it is drawn in, where that is known.
  */
 export function recordImpact(field: ImpactField, point: ImpactVector, normal: ImpactVector, kind: ImpactKind = 'surface',
-  energy = 1, random: () => number = Math.random, style?: string, profile: ImpactProfile = DEFAULT_IMPACT_PROFILE, surface?: SurfaceKind, widest = Infinity): Impact {
+  energy = 1, random: () => number = Math.random, style?: string, profile: ImpactProfile = DEFAULT_IMPACT_PROFILE, surface?: FinishKind, widest = Infinity, colour?: string): Impact {
   const n = unit(normal), scale = Math.max(0.05, Math.min(1.5, Number.isFinite(energy) ? energy : 1));
   const look = kind === 'surface' && surface ? SURFACE_LOOKS[surface] : undefined;
   const authored = sanitizeImpactProfile(profile);
@@ -126,7 +129,7 @@ export function recordImpact(field: ImpactField, point: ImpactVector, normal: Im
   const impact = push(field.impacts, {
     x: point.x, y: point.y, z: point.z, nx: n.x, ny: n.y, nz: n.z,
     age: 0, life: kind === 'target' ? TARGET_IMPACT_LIFE : resolved.smokeLifetime, kind, profile: resolved, spin: random() * Math.PI * 2, style,
-    ...(look ? { surface } : {}),
+    ...(look ? { surface } : {}), ...(look && colour ? { colour } : {}),
   }, MAX_IMPACTS);
   const u = tangent(n), v = { x: n.y * u.z - n.z * u.y, y: n.z * u.x - n.x * u.z, z: n.x * u.y - n.y * u.x };
   const sparkCount = Math.round(authored.sparkCount * (look?.sparks ?? 1));
@@ -146,15 +149,14 @@ export function recordImpact(field: ImpactField, point: ImpactVector, normal: Im
   if (look) {
     // Calibre and power set how much is thrown and how big it is; a round that
     // has already spent itself on a wall throws less of both.
-    const debris = look.debris, count = Math.round(debris.count * visibility(authored.debrisCount, IMPACT_VISIBILITY.debrisCount) * Math.sqrt(scale));
-    for (let i = 0; i < count; i++) {
+    for (const debris of look.debris) for (let i = Math.round(debris.count * visibility(authored.debrisCount, IMPACT_VISIBILITY.debrisCount) * Math.sqrt(scale)); i > 0; i--) {
       const d = coneDirection(n, u, v, debris.spread, random), speed = debris.speed * (.45 + random() * .9) * Math.sqrt(scale) * Math.pow(authored.debrisSize, .25);
       const size = debris.size * (.6 + random() * .8) * visibility(authored.debrisSize, IMPACT_VISIBILITY.debrisSize), axis = unit({ x: random() - .5, y: random() - .5, z: random() - .5 });
       push(field.debris, {
         x: point.x + n.x * .01, y: point.y + n.y * .01, z: point.z + n.z * .01, vx: d.x * speed, vy: d.y * speed + debris.speed * .25, vz: d.z * speed,
         ax: axis.x, ay: axis.y, az: axis.z, angle: random() * Math.PI * 2, spin: (6 + random() * 18) * (random() < .5 ? -1 : 1),
         sx: size * debris.shape[0], sy: size * debris.shape[1], sz: size * debris.shape[2], gravity: debris.gravity, drag: debris.drag,
-        age: 0, life: debris.life * (.6 + random() * .7) * IMPACT_VISIBILITY.debrisLifetime, colour: debris.colours[Math.floor(random() * debris.colours.length) % debris.colours.length],
+        age: 0, life: debris.life * (.6 + random() * .7) * IMPACT_VISIBILITY.debrisLifetime, colour: colour && debris.own && random() < debris.own ? colour : debris.colours[Math.floor(random() * debris.colours.length) % debris.colours.length],
         flutter: debris.gravity < 5 ? .8 + random() * .8 : 0, bounce: surface === 'foliage' || surface === 'flesh' ? 0 : DEBRIS_BOUNCE,
       }, MAX_DEBRIS);
     }
@@ -165,19 +167,22 @@ export function recordImpact(field: ImpactField, point: ImpactVector, normal: Im
     const full = authored.holeRadius * (look?.decalScale ?? 1) * (.85 + random() * .3) * (.8 + .2 * Math.sqrt(scale)), radius = Math.min(full, widest);
     // Heavy rounds spall the face around the hole: smaller, shallower chips of
     // the same kind, scattered just past its rim in the plane of the surface.
+    const mark = { style, decal, ...(colour && look?.decalOwn ? { colour, own: look.decalOwn } : {}) };
+    // A trunk's grain runs up it and a board's along or up the wall; anything else may lie any way round.
+    const turn = () => look?.decalTurn === 'upright' ? (random() - .5) * .3 : look?.decalTurn === 'square' ? Math.floor(random() * 4) * Math.PI / 2 + (random() - .5) * .08 : random() * Math.PI * 2;
     const spalls = radius < full ? 0 : Math.round(authored.spallMarks * Math.min(1, scale));
     for (let i = 0; i < spalls; i++) {
       const theta = random() * Math.PI * 2, reach = radius * (.9 + random() * .6);
       const along = { x: u.x * Math.cos(theta) + v.x * Math.sin(theta), y: u.y * Math.cos(theta) + v.y * Math.sin(theta), z: u.z * Math.cos(theta) + v.z * Math.sin(theta) };
       push(field.scorches, {
         x: point.x + along.x * reach, y: point.y + along.y * reach, z: point.z + along.z * reach, nx: n.x, ny: n.y, nz: n.z,
-        radius: radius * (.28 + random() * .2), depth: resolved.holeDepth * .5, spin: random() * Math.PI * 2, age: 0, life: SCORCH_LIFE, style, decal,
+        radius: radius * (.28 + random() * .2), depth: resolved.holeDepth * .5, spin: turn(), age: 0, life: SCORCH_LIFE, ...mark,
       }, MAX_SCORCHES);
     }
     // The main hole goes last, so it draws over the spall chips around it.
     push(field.scorches, {
       x: point.x, y: point.y, z: point.z, nx: n.x, ny: n.y, nz: n.z,
-      radius, depth: resolved.holeDepth, spin: random() * Math.PI * 2, age: 0, life: SCORCH_LIFE, style, decal,
+      radius, depth: resolved.holeDepth, spin: turn(), age: 0, life: SCORCH_LIFE, ...mark,
     }, MAX_SCORCHES);
   }
   return impact;
@@ -263,12 +268,12 @@ export const impactRing = (impact: Impact) => {
   const flash = impact.surface ? SURFACE_LOOKS[impact.surface].flash : 1;
   return { scale: (0.05 + t * (impact.kind === 'target' ? 0.26 : 0.34)) * caliberScale, brightness: fade * fade * (impact.kind === 'target' ? 1.4 : flash) };
 };
-/** Dust lifted off a struck surface; a target throws none. */
+/** Dust lifted off a struck surface; a target throws none. `out` is a jet straight off it, and `sag` heavy powder sinking. */
 export const impactDust = (impact: Impact) => {
-  if (impact.kind === 'target') return { scale: 0, rise: 0, brightness: 0 };
+  if (impact.kind === 'target') return { scale: 0, rise: 0, out: 0, sag: 0, brightness: 0 };
   const t = Math.max(0, Math.min(1, impact.age / impact.life));
   const dust = impact.surface ? SURFACE_LOOKS[impact.surface].dust : undefined, size = impact.profile.smokeSize * (dust?.scale ?? 1);
-  return { scale: (0.08 + t * 0.5) * size, rise: t * 0.3 * Math.sqrt(size), brightness: Math.min(.95, impact.profile.smokeOpacity * (dust?.opacity ?? 1)) * Math.min(1, t / 0.12) * Math.pow(1 - t, 1.6) };
+  return { scale: (0.08 + t * 0.5) * size, rise: t * 0.3 * Math.sqrt(size), out: (dust?.jet ?? 0) * eased(t * 2.5) * Math.sqrt(size), sag: (dust?.sag ?? 0) * t * t * Math.sqrt(size), brightness: Math.min(.95, impact.profile.smokeOpacity * (dust?.opacity ?? 1)) * Math.min(1, t / 0.12) * Math.pow(1 - t, 1.6) };
 };
 /** Fragments hold their size, then shrink out over the last part of their life. */
 export const debrisScale = (piece: Debris) => {

@@ -2,7 +2,7 @@ import { createBulletHoleMaterial, createDecalAtlas, decalTile, withInstanceOpac
 import * as THREE from 'three';
 import { advanceCasings, casingFade, caseSize, ejectCasing, MAX_CASINGS, type Casing } from './fps-casings';
 import { advanceImpacts, type GroundLookup, clearImpactField, createImpactField, debrisScale, impactDust, impactRing, MAX_DEBRIS, MAX_IMPACTS, MAX_SCORCHES, MAX_SPARKS, recordDecal, recordImpact, scorchAlpha, scorchRelief, sparkHeat, sparkStreak, type ImpactKind } from './fps-impacts';
-import { SURFACE_LOOKS, type DecalKind, type SurfaceKind } from './fps-surfaces';
+import { SURFACE_LOOKS, type DecalKind, type FinishKind } from './fps-surfaces';
 import { advanceMuzzle, createMuzzle, igniteMuzzle, muzzleShape, resetMuzzle } from './fps-muzzle';
 import { advanceSplashes, clearSplashField, createSplashField, dropletScale, MAX_DROPLETS, MAX_SPLASHES, recordSplash, splashColumn, splashFoam, splashRings } from './fps-splashes';
 import type { ImpactProfile } from './fps-impact-profile';
@@ -251,7 +251,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
   const streaks = createBulletStreaks(root, { reduced: options.reduced });
 
   const smoke: Smoke[] = [];
-  const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), position = new THREE.Vector3(), scale = new THREE.Vector3(), colour = new THREE.Color(), hotSpark = new THREE.Color();
+  const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), position = new THREE.Vector3(), scale = new THREE.Vector3(), colour = new THREE.Color(), hotSpark = new THREE.Color(), ownColour = new THREE.Color();
   const axis = new THREE.Vector3(), forward = new THREE.Vector3(0, 0, 1), spin = new THREE.Quaternion();
   const right = new THREE.Vector3(), up = new THREE.Vector3(), back = new THREE.Vector3();
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -331,14 +331,15 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     /**
      * `style` names the look of the weapon that fired the round, which for one
      * still in the air need not be the weapon now in hand. `surface` names what
-     * it struck, which picks the debris, dust and mark (see fps-surfaces);
-     * `widest` is the largest mark a narrow part has room for.
+     * it struck, or better its finish (fps-finish), which picks the debris, dust
+     * and mark; `widest` is the largest mark a narrow part has room for, and
+     * `struck` the colour it is drawn in, for the flakes and powder off it.
      */
-    impact(point: THREE.Vector3, normal: THREE.Vector3, kind: ImpactKind = 'surface', energy = 1, style?: string, surface?: SurfaceKind, widest?: number) {
+    impact(point: THREE.Vector3, normal: THREE.Vector3, kind: ImpactKind = 'surface', energy = 1, style?: string, surface?: FinishKind, widest?: number, struck?: string) {
       const source = styleOf(style);
-      recordImpact(field, point, normal, kind, energy, Math.random, source.id, source.impact, surface, widest);
+      recordImpact(field, point, normal, kind, energy, Math.random, source.id, source.impact, surface, widest, struck);
       // A round into or beside a plant shakes it: more for a strike on leaves or wood than for a wall nearby.
-      if (kind === 'surface') disturbFoliage(world, point, surface === 'foliage' || surface === 'wood' ? 2.6 : 1.5, Math.min(2.2, .55 + energy * .5));
+      if (kind === 'surface') disturbFoliage(world, point, surface === 'foliage' || surface === 'wood' || surface === 'bark' ? 2.6 : 1.5, Math.min(2.2, .55 + energy * .5));
     },
     /** A mark with no impact of its own, such as blood thrown onto a wall behind a body. */
     decal(point: THREE.Vector3, normal: THREE.Vector3, kind: DecalKind, radius: number) {
@@ -449,13 +450,15 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
           const layer = i % PUFFS_PER_IMPACT, phase = impact.spin + layer * 2.094;
           const spread = dust.scale * dustStyle.dustScale * (1 - layer * .16);
           // A known surface lends the cloud its own colour: grey powder, sawdust, red mist.
-          if (impact.surface) puffMesh.setColorAt(i, colour.set(SURFACE_LOOKS[impact.surface].dust.colour).lerp(hotSpark.set(dustStyle.smoke), .15 + layer * .1).multiplyScalar(impact.surface === 'flesh' ? 1 : .8));
+          const powder = impact.surface && SURFACE_LOOKS[impact.surface].dust;
+          if (powder) puffMesh.setColorAt(i, (impact.colour && powder.own ? colour.set(powder.colour).lerp(ownColour.set(impact.colour), powder.own) : colour.set(powder.colour)).lerp(hotSpark.set(dustStyle.smoke), .15 + layer * .1).multiplyScalar(impact.surface === 'flesh' ? 1 : .8));
           else puffMesh.setColorAt(i, colour.set(dustStyle.dust).lerp(hotSpark.set(dustStyle.smoke), .65 + layer * .15).multiplyScalar(.65));
           puffOpacity.setX(i, Math.max(0, Math.min(.95, dust.brightness * 1.25 * (1 - layer * .15))));
           puffMesh.setMatrixAt(i, spread > 0 ? matrix.compose(
-            position.set(impact.x + impact.nx * dust.rise + Math.cos(phase) * dust.scale * .12,
-              impact.y + impact.ny * dust.rise + dust.rise * (.35 + layer * .3),
-              impact.z + impact.nz * dust.rise + Math.sin(phase) * dust.scale * .12),
+            // The puffs of a jet string out along it, the last of them still near the hole.
+            position.set(impact.x + impact.nx * (dust.rise + dust.out * (1.4 - layer * .5)) + Math.cos(phase) * dust.scale * .12,
+              impact.y + impact.ny * (dust.rise + dust.out * (1.4 - layer * .5)) + dust.rise * (.35 + layer * .3) - dust.sag * (.5 + layer * .5),
+              impact.z + impact.nz * (dust.rise + dust.out * (1.4 - layer * .5)) + Math.sin(phase) * dust.scale * .12),
             quaternion, scale.set(spread, spread, 1)) : hidden);
         } else if (wisp) {
           const t = wisp.age / wisp.life, size = .06 + t * .3;
@@ -472,7 +475,8 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         quaternion.setFromUnitVectors(forward, axis.set(scorch.nx, scorch.ny, scorch.nz));
         quaternion.multiply(spin.setFromAxisAngle(forward, scorch.spin));
         // Blood is not powder burn, so the weapon's scorch darkness never reaches it.
-        scorchMesh.setColorAt(i, colour.setScalar(scorch.decal === 'blood' ? 1 : Math.max(.1, 1.7 - styleOf(scorch.style).scorch)));
+        colour.setScalar(1); if (scorch.colour && scorch.own) colour.lerp(ownColour.set(scorch.colour), scorch.own);
+        scorchMesh.setColorAt(i, colour.multiplyScalar(scorch.decal === 'blood' ? 1 : Math.max(.1, 1.7 - styleOf(scorch.style).scorch)));
         scorchTile.setX(i, decalTile(scorch.decal));
         scorchOpacity.setX(i, scorchAlpha(scorch));
         scorchDepth.setX(i, scorchRelief(scorch));
