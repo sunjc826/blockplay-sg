@@ -25,14 +25,14 @@
     "id": "ultimax-inspired",
     "title": "Ultimax / Support",
     "category": "Weapon",
-    "description": "Ultimax-inspired support weapon with drum magazine, carry handle and folded bipod.",
+    "description": "Ultimax-inspired support weapon with drum magazine, carry handle and front grip.",
     "file": "/models/ultimax-inspired.glb",
-    "triangles": 21232,
-    "bytes": 1075052,
+    "triangles": 33178,
+    "bytes": 1448292,
     "dimensions": [
-      0.198,
-      0.411,
-      1.091
+      0.136,
+      0.233,
+      1.025
     ],
     "sockets": [
       "ultimax-inspired__socket_eject",

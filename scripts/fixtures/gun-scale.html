@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Guns to scale</title><style>body{margin:0;background:#8a959b;font:600 15px system-ui}canvas{display:block}.l{position:absolute;padding:3px 8px;color:#10161a}</style></head><body>
+<!-- Guns from the side and from above at one true scale, over 10 cm squares. ?only=1,3,5 (families)  ?mm=1.1 (millimetres a pixel)  ?w=1000&h=420 (a cell)  ?cols=2  &bare leaves it as modelled  &left looks from the other side  &file=/a.glb shows another model of it  ?item=mp5-post dresses the one gun as that armoury item -->
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { buildServiceWeapon } from '/src/game/service-weapon-models.ts';
+import { dressWeapon } from '/src/game/armory-visuals.ts';
+import { createProfile, equip, resolveLoadout } from '/src/game/armory-state.ts';
+import { itemById } from '/src/game/armory-catalog.ts';
+import { FPS_WEAPONS } from '/src/game/fps-rules.ts';
+const q=new URLSearchParams(location.search),mm=Number(q.get('mm')??1.2)/1000,W=Number(q.get('w')??1000),H=Number(q.get('h')??420),cols=Number(q.get('cols')??2),only=q.get('only')?.split(',').map(Number)??FPS_WEAPONS.map((_,i)=>i);
+const loadout=resolveLoadout(createProfile()),loader=new GLTFLoader(),rows=Math.ceil(only.length/cols);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W*cols,H*rows);renderer.setClearColor('#8a959b');renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.5;renderer.setScissorTest(true);document.body.append(renderer.domElement);window.stats=[];
+for(const [i,index] of only.entries()){const spec=FPS_WEAPONS[index],model=buildServiceWeapon(spec.id)??(await loader.loadAsync(q.get('file')??`/models/field-kit/${spec.id}.glb`)).scene;
+  const item=q.get('item'),profile=createProfile(),worn=item?resolveLoadout(equip({...profile,xp:1e7,owned:[...profile.owned,item]},item,itemById(item).family)).weapons[index]:loadout.weapons[index];if(worn&&!q.has('bare'))dressWeapon(model,worn);
+  const scene=new THREE.Scene();scene.add(model,new THREE.HemisphereLight('#e8f2ff','#5b6150',2.4));const key=new THREE.DirectionalLight('#fff3e0',3);key.position.set(q.has('left')?-2:2,3,-1);scene.add(key);
+  const box=new THREE.Box3();model.updateMatrixWorld(true);model.traverseVisible(o=>{if(o.isMesh)box.expandByObject(o,true);});const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());
+  const grid=new THREE.GridHelper(4,40,'#6f7a80','#7b868c');grid.rotation.z=Math.PI/2;grid.position.set(q.has('left')?2:-2,c.y,c.z);scene.add(grid);
+  const x=i%cols*W,y=(rows-1-Math.floor(i/cols))*H,top=Math.round(H*.28);
+  const draw=(px,py,w,h,from,up)=>{const cam=new THREE.OrthographicCamera(-w*mm/2,w*mm/2,h*mm/2,-h*mm/2,.01,8);cam.position.copy(c).add(from);cam.up.copy(up);cam.lookAt(c);renderer.setViewport(px,py,w,h);renderer.setScissor(px,py,w,h);renderer.render(scene,cam);};
+  draw(x,y+top,W,H-top,new THREE.Vector3(q.has('left')?-3:3,0,0),new THREE.Vector3(0,1,0));grid.visible=false;draw(x,y,W,top,new THREE.Vector3(0,3,0),new THREE.Vector3(-1,0,0));
+  const stat={index,id:spec.id,name:spec.name,length:Math.round(s.z*1000),height:Math.round(s.y*1000),width:Math.round(s.x*1000)};window.stats.push(stat);
+  const l=document.createElement('div');l.className='l';l.textContent=`${index} · ${spec.name} · ${stat.length} × ${stat.height} × ${stat.width} mm`;l.style.left=x+'px';l.style.top=Math.floor(i/cols)*H+'px';document.body.append(l);}
+window.ready=true;
+</script></body></html>

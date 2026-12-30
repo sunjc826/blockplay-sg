@@ -1,10 +1,20 @@
 # Blockplay: portable agent handoff
 
+## The P30, G36 and Ultimax, rebuilt and held closer (2026-12-30)
+
+- Redrawn from photographs and maker's drawings, and held close like the SAR 21. The owner approved them from pictures. What sits
+  where, and what was estimated: `docs/ARMORY.md`, "The P30's, G36's and Ultimax's shapes".
+- The Ultimax is cocked with the left hand now, on its left side, as the real one is.
+- A reload from a pouch shows the gun's own magazine in the hand, for every gun fed by one, in place of a plain dark box.
+- `scripts/fixtures/sar21.html` is now `gun-in-hand.html` and shows any gun.
+- Next, a few at a time and pictures first: M16, XM8, MG4, the two SCARs, then the rest. The MP5 is already close.
+- The asset pack's studio picture and Blender file still show the old Ultimax. Not checked: frame time, the owner's PC.
+
 ## The SAR 21, rebuilt and held closer (2026-12-30)
 
 - The rifle was redrawn from photographs, and is carried the way Modern Warfare carries its bullpups. The owner picked the hold and
   approved both from pictures. What sits where, and what was only estimated: `docs/ARMORY.md`, "The SAR 21's shape and hold".
-- Only this gun has its own hold (`weapon-hold.ts`). The owner has asked for the other guns to be improved the same way: real
+- At first only this gun had its own hold (`weapon-hold.ts`). The owner has asked for the other guns to be improved the same way: real
   measurements and photos first, then pictures for approval, a few at a time.
 - All its menu, outline and kill feed pictures were redrawn. The asset pack's studio picture and Blender file were not, and still
   show the old rifle; a full asset build makes both.

@@ -81,7 +81,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   const pistolGripRotation = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
     new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
   const pistolThumbHome = left.getObjectByName('grip-thumb')!.position.clone();
-  const pistolSlide = pistol ? model.children.filter(part => ['slide', 'slide-serration', 'front-sight', 'rear-sight'].some(name => part.name === `${id}__${name}`))
+  const pistolSlide = pistol ? model.children.filter(part => ['slide', 'slide-serration', 'front-sight', 'rear-sight', 'sight-dot'].some(name => part.name === `${id}__${name}`))
     .map(part => ({ part, z: part.position.z })) : [];
   const manualBolt = FPS_WEAPONS[index].action === 'bolt';
   const rightCharges = FPS_WEAPONS[index].feed === 'belt' || manualBolt;
@@ -164,11 +164,11 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   };
   // Animated control is decorative; gameplay ammunition remains owned by weapon rules.
   const authoredControl = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__charging-handle`) : undefined;
-  const control = authoredControl ?? box(additions, .023, .014, .025, .049, index ? .211 : .257, index ? .05 : .10, steel);
+  const control = authoredControl ?? box(additions, .023, .014, .025, index ? -.031 : .049, index ? .2161 : .257, index ? -.019 : .10, steel);
   if (!authoredControl) control.name = `${id}__charging-handle`;
   if (pistol) {
     // A hidden slide-top anchor replaces the decorative rifle-style side lever.
-    control.position.set(0, .2245, .015); control.visible = false;
+    control.position.set(0, .2123, .030); control.visible = false;
   }
   // The SAR 21 cocks like a FAMAS: a lever on the receiver top, under the optic
   // bridge between its legs, run back along a slot towards the rear leg.

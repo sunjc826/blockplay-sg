@@ -50,12 +50,16 @@ it('paints its added hardware in the variant accent, so it reads as one weapon',
 });
 it('grows the drum for a deeper one and shrinks it for a lighter one', () => {
   const grown = model('ultimax-inspired'), lightened = model('ultimax-inspired'), issued = model('ultimax-inspired');
+  for (const { magazine } of [grown, lightened, issued]) magazine.add(new THREE.Object3D());
   fitWeaponHardware(grown.root, weaponFor('ult-bastion'));
   fitWeaponHardware(lightened.root, weaponFor('ult-patrol'));
   fitWeaponHardware(issued.root, weaponFor('ult-issued'));
-  expect(grown.magazine.scale.x).toBeGreaterThan(1);
-  expect(lightened.magazine.scale.x).toBeLessThan(1);
-  expect(issued.magazine.scale.x).toBe(1);
+  // The drum's own shell changes size, hung from the neck where it meets the gun; its node keeps its place for the reload.
+  const shell = ({ magazine }: typeof grown) => magazine.children[0];
+  expect(shell(grown).scale.x).toBeGreaterThan(1); expect(shell(grown).position.y).toBeLessThan(0);
+  expect(shell(lightened).scale.x).toBeLessThan(1); expect(shell(lightened).position.y).toBeGreaterThan(0);
+  for (const { magazine } of [grown, lightened, issued]) expect(magazine.scale.x).toBe(1);
+  expect(shell(issued).scale.x).toBe(1);
 });
 it('extends the rifle magazine below its floor plate instead of scaling it', () => {
   const { root, magazine } = model('sar21-inspired');

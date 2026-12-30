@@ -22,20 +22,20 @@ interface RailMount {
 }
 const RAIL: Record<string, RailMount> = {
   // The P30's dust cover ends at y .1545, ahead of the trigger guard at z -.023.
-  'p30-inspired': { x: 0, y: .137, z: -.066, under: true },
+  'p30-inspired': { x: 0, y: .154, z: -.034, under: true },
   // Right side of each handguard, which the GLBs put at x ±.040 and ±.032.
   'sar21-inspired': { x: .0485, y: .185, z: -.155, under: false },
-  'ultimax-inspired': { x: .044, y: .18, z: -.29, under: false },
+  'ultimax-inspired': { x: .031, y: .178, z: -.175, under: false },
   'xm8-inspired': { x: .054, y: .20, z: -.245, under: false },
-  'g36-inspired': { x: .055, y: .20, z: -.27, under: false },
+  'g36-inspired': { x: .040, y: .20, z: -.27, under: false },
 };
 /** The muzzle device's bore radius and length, by platform. */
 const MUZZLE: Record<string, { radius: number; suppressor: number; compensator: number }> = {
-  'p30-inspired': { radius: .0165, suppressor: .15, compensator: .042 },
+  'p30-inspired': { radius: .0125, suppressor: .15, compensator: .042 },
   'sar21-inspired': { radius: .0195, suppressor: .17, compensator: .06 },
-  'ultimax-inspired': { radius: .021, suppressor: .17, compensator: .06 },
+  'ultimax-inspired': { radius: .0145, suppressor: .17, compensator: .06 },
   'xm8-inspired': { radius: .021, suppressor: .17, compensator: .06 },
-  'g36-inspired': { radius: .021, suppressor: .17, compensator: .06 },
+  'g36-inspired': { radius: .0145, suppressor: .17, compensator: .06 },
   'mg4-inspired': { radius: .023, suppressor: .18, compensator: .065 },
 };
 
@@ -76,18 +76,20 @@ export function fitWeaponAccessories(root: THREE.Object3D, weapon: EquippedWeapo
     const parade = weapon.id === 'ultimax-inspired';
     const cloth = material(parade ? '#b4ad8c' : '#696746', .98, 0);
     const shape = new THREE.Shape();
-    shape.moveTo(-.355, .165);
+    // The Ultimax's barrel comes off, so its sling starts at the front of the body.
+    const front = parade ? -.262 : -.355;
+    shape.moveTo(front, .165);
     shape.quadraticCurveTo(-.10, -.135, .38, .112);
     shape.lineTo(.38, .131);
-    shape.quadraticCurveTo(-.10, -.110, -.355, .184);
+    shape.quadraticCurveTo(-.10, -.110, front, .184);
     shape.closePath();
     const ribbon = new THREE.ExtrudeGeometry(shape, { depth: .005, bevelEnabled: false, curveSegments: 24 });
     ribbon.rotateY(-Math.PI / 2);
-    const sling = mesh(ribbon, cloth, parade ? -.048 : -.025, 0, 0);
+    const sling = mesh(ribbon, cloth, parade ? -.030 : -.025, 0, 0);
     sling.name = parade ? 'ultimax-canvas-sling' : 'm16-canvas-sling';
     if (parade) sling.scale.z = 1.15;
     const buckle = material('#99834f', .58, .55);
-    const slide = mesh(new RoundedBoxGeometry(.009, .029, .013, 2, .002), buckle, parade ? -.05 : -.027, .042, parade ? .207 : .18);
+    const slide = mesh(new RoundedBoxGeometry(.009, .029, .013, 2, .002), buckle, parade ? -.032 : -.027, .042, parade ? .207 : .18);
     slide.rotation.x = -.33; slide.name = `${sling.name}-buckle`;
   }
 

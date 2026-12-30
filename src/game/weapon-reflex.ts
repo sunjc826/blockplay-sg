@@ -17,9 +17,9 @@ export function buildReflexHousing(group: THREE.Group, height: number, rear: num
   const box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, material = steel) =>
     add(name, new RoundedBoxGeometry(w, h, d, 2, .002), material, x, y, z);
   const mid = rear - .037;
-  // The Ultimax top cover ends at y=.2435. This short rail sits directly on it,
-  // between the existing rear aperture and carry handle, without bridging air.
-  const railY = sar ? .273 : .252, railLength = sar ? .30 : .126, railZ = sar ? .015 : .108;
+  // The rib along the Ultimax's upper tube tops out at y=.2288. This short rail sits
+  // directly on it, just ahead of the rear sight.
+  const railY = sar ? .273 : .2377, railLength = sar ? .30 : .126, railZ = sar ? .015 : .108;
   box('optic-receiver-rail', .046, .018, railLength, 0, railY, railZ);
   for (let i = 0; i < (sar ? 12 : 6); i++)
     box('optic-rail-tooth', .051, .006, .007, 0, railY + .010, railZ - railLength / 2 + .01 + i * (sar ? .024 : .021));

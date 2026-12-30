@@ -45,7 +45,7 @@ it('clasps the slide from above with fingers and thumb on opposite sides', () =>
 
 it('pulls the real slide and its sights together, then lets them snap home below the released hand', () => {
   const f = fixture();
-  const parts = f.model.children.filter(part => /__(slide|slide-serration|front-sight|rear-sight)$/.test(part.name));
+  const parts = f.model.children.filter(part => /__(slide|slide-serration|front-sight|rear-sight|sight-dot)$/.test(part.name));
   const homes = parts.map(part => part.position.z);
   const frame = f.model.getObjectByName('p30-inspired__frame')!, frameHome = frame.position.clone();
   f.at(.94); const palmStart = f.hand.position.z;
@@ -149,19 +149,24 @@ describe('flicking the spent magazine out one-handed', () => {
   it('throws a whole magazine, hidden inside the grip while seated', () => {
     const f = viewed(); f.at(0);
     expect(new THREE.Box3().setFromObject(f.magazine).getSize(new THREE.Vector3()).y).toBeGreaterThan(.1);
-    // Seen from the side, every corner of the body is behind the frame's outline or the base plate.
-    const body = f.model.getObjectByName(`${spec.id}__magazine-body`) as THREE.Mesh, frame = f.model.getObjectByName(`${spec.id}__frame`) as THREE.Mesh;
+    // Seen from the side, every corner of the body is behind the frame's or the grip's outline, or the base plate.
+    const body = f.model.getObjectByName(`${spec.id}__magazine-body`) as THREE.Mesh, frame = f.model.getObjectByName(`${spec.id}__frame`) as THREE.Mesh, fixed = f.model.children.filter(part => part.name.includes('__parts-'));
+    const slide = f.model.getObjectByName(`${spec.id}__slide`)!;
     f.model.updateMatrixWorld(true);
     const intoModel = f.model.matrixWorld.clone().invert(), toWorld = new THREE.Matrix3().setFromMatrix4(f.model.matrixWorld);
     frame.geometry.computeBoundingBox(); body.geometry.computeBoundingBox();
-    const half = frame.geometry.boundingBox!.max.x, { min, max } = body.geometry.boundingBox!, inset = .0005, ray = new THREE.Raycaster();
-    for (const x of [min.x, max.x]) for (const y of [min.y + inset, max.y - inset]) for (const z of [min.z + inset, max.z - inset]) {
-      const corner = new THREE.Vector3(x, y, z).applyMatrix4(body.matrixWorld);
-      expect(Math.abs(corner.clone().applyMatrix4(intoModel).x)).toBeLessThan(half);
-      const across = new THREE.Vector3(-1, 0, 0).applyMatrix3(toWorld).normalize();
-      ray.set(corner.clone().addScaledVector(across, -1), across);
-      expect(ray.intersectObjects([frame, f.magazine], false).length, `corner ${x},${y},${z}`).toBeGreaterThan(0);
+    const half = frame.geometry.boundingBox!.max.x, ray = new THREE.Raycaster(), surface = body.geometry.attributes.position;
+    // The magazine's corners are rounded, so its own surface is checked rather than the box around it.
+    const across = new THREE.Vector3(-1, 0, 0).applyMatrix3(toWorld).normalize(), checked = new Set<string>();
+    for (let i = 0; i < surface.count; i++) {
+      const { x, y, z } = new THREE.Vector3().fromBufferAttribute(surface, i), key = [x, y, z].map(value => value.toFixed(4)).join();
+      if (checked.has(key)) continue; checked.add(key);
+      const point = new THREE.Vector3(x, y, z).applyMatrix4(body.matrixWorld);
+      expect(Math.abs(point.clone().applyMatrix4(intoModel).x)).toBeLessThan(half);
+      ray.set(point.clone().addScaledVector(across, -1), across);
+      expect(ray.intersectObjects([frame, slide, ...fixed, f.magazine], false).length, `point ${key}`).toBeGreaterThan(0);
     }
+    expect(checked.size).toBeGreaterThan(50);
     f.done();
   });
 
