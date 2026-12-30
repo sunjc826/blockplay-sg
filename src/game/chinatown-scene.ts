@@ -205,19 +205,8 @@ export function* buildChinatownSteps() {
     for (let x = fromX; x <= toX; x += 9) for (const side of [-1, 1]) {
       if (label === 'PAGODA STREET' && side === 1) continue;
       const stallZ = z + side * 8.5, cloth = label === 'PAGODA STREET' ? plaster : (Math.round(x / 9) + side) % 2 ? canopyRed : canopyYellow;
-      // Stall body, counter and the goods stacked on it.
-      box(x, 1.2, stallZ, 6.4, 2.4, 3.6, shopColors[Math.abs(Math.round(x / 9) + side) % shopColors.length]); solid(x, stallZ, 6.6, 3.8);
-      box(x, 2.5, stallZ - side * 1.9, 6.8, 0.28, 0.7, wood);
-      for (const dx of [-2.1, 0, 2.1]) box(x + dx, 2.75, stallZ - side * 1.3, 1.6, 0.6, 1, (Math.round(x + dx) % 3) ? orange : jade);
-      // Tented awning: two sloped panels meeting at a ridge, with a valance.
-      const front = stallZ - side * 2.2;
-      for (const panel of [-1, 1]) {
-        const cover = box(x, 3.75, front + panel * side * 1.5, 7, 0.16, 3.4, cloth, scene, true);
-        cover.rotation.x = panel * side * 0.5;
-      }
-      box(x, 4.35, front, 7.1, 0.2, 0.28, cloth);
-      box(x, 3.05, front - side * 1.7, 7, 0.5, 0.14, cloth);
-      for (const dx of [-3.3, 3.3]) for (const dz of [-1.8, 1.3]) cylinder(x + dx, 1.8, front + side * dz, 0.07, 3.6, dark);
+      // Two stalls side by side, their counters to the lane.
+      solid(x, stallZ, 6.6, 3.8); for (const [k, dx] of [-1.6, 1.6].entries()) kit.life.awningStall(x + dx, stallZ, 3.1, 3.6, side > 0 ? Math.PI : 0, Math.round(x / 9) * 2 + k + side, cloth);
     }
     // Paired lantern posts at the kerbs, with wires strung across and along the
     // lane. The centre of the lane stays clear so a car can still follow it.
@@ -286,16 +275,11 @@ export function* buildChinatownSteps() {
     board.position.set(x, 5.05, z); board.rotation.y = yaw;
   }
 
-  /** One street stall under a striped awning, its counter towards the front of the frame. `index` may be negative: a row
-   * west or north of the origin counts from there, and a body without a colour drew white and as a draw of its own. */
+  /** Two street stalls side by side under striped awnings, their counters towards the front of the frame. */
   function stall(x: number, z: number, yaw: number, index: number) {
     const f = frame(x, z, yaw), cloth = index % 2 ? canopyRed : canopyYellow;
-    f.b(0, 1.05, 0, 6.4, 2.7, 3.4, shopColors[(index % shopColors.length + shopColors.length) % shopColors.length]); f.s(0, 0, 6.6, 3.6);
-    f.b(0, 2.5, 1.9, 6.8, 0.28, 0.7, wood);
-    for (const dx of [-2.1, 0, 2.1]) f.b(dx, 2.75, 1.3, 1.6, 0.6, 1, (index + Math.round(dx)) % 3 ? orange : jade);
-    for (const panel of [-1, 1]) f.b(0, 3.75, 2.2 + panel * 1.5, 7, 0.16, 3.4, cloth, true, panel * 0.5);
-    f.b(0, 4.35, 2.2, 7.1, 0.2, 0.28, cloth); f.b(0, 3.05, 3.9, 7, 0.5, 0.14, cloth);
-    for (const dx of [-3.3, 3.3]) for (const dz of [0.4, 3.5]) f.c(dx, 1.8, dz, 0.07, 3.6, dark);
+    f.s(0, 0, 6.6, 3.6);
+    for (const [k, dx] of [-1.6, 1.6].entries()) { const [px, pz] = f.at(dx, 0); kit.life.awningStall(px, pz, 3.1, 3.4, yaw, index * 2 + k, cloth); }
   }
   /** Stalls along one side of a lane. `axis` 'x' lines them along x at `across` on z, 'z' the other way; `side` is which way they face. */
   function stalls(axis: 'x' | 'z', across: number, side: 1 | -1, places: readonly number[]) {
@@ -448,10 +432,9 @@ export function* buildChinatownSteps() {
     for (const side of [-1, 1]) { const roof = box(x, 8, z + side * 8.6, 64, 0.5, 18.4, terra, scene, true); roof.rotation.x = side * 0.16; }
     box(x, 9.5, z, 64, 0.8, 5, tileDark);
     for (let dx = -27; dx < 28; dx += 7.7) for (const side of [-1, 1]) {
-      box(x + dx, 1.2, z + side * 13.5, 5.6, 2.8, 3, shopColors[Math.abs(Math.round(dx)) % shopColors.length]); solid(x + dx, z + side * 13.5, 5.8, 3.2);
-      box(x + dx, 3.2, z + side * 11.7, 6, 1, 0.3, [lacquer, jade, canopyYellow][Math.abs(Math.round(dx / 7.7)) % 3]);
+      kit.life.foodStalls(x + dx, z + side * 13.5, 5.6, 3, side > 0 ? Math.PI : 0, Math.round(dx / 7.7) * 2 + 8 + (side > 0 ? 5 : 0)); solid(x + dx, z + side * 13.5, 5.8, 3.2);
     }
-    for (let dx = -24; dx < 25; dx += 12) { box(x + dx, 0.85, z, 4.4, 0.18, 2.2, stone); cylinder(x + dx, 0.45, z, 0.3, 0.9, dark); solid(x + dx, z, 4.6, 2.4); kit.obstacles[kit.obstacles.length - 1].maxY = 1; }
+    for (let dx = -24; dx < 25; dx += 12) for (const side of [-1.35, 1.35]) kit.fill(kit.life.table(x + dx + side, z));
     sign('MAXWELL FOOD CENTRE', x, 6.2, z - 17.6, 30, 1.8, '#8c2f26').rotation.y = Math.PI;
   }
 
@@ -470,7 +453,7 @@ export function* buildChinatownSteps() {
       box(x + dx, 7.4, z + side * 26.6, 7.2, 1.3, 0.8, [lacquer, jade, canopyYellow][Math.abs(Math.round(dx / 8.5)) % 3]);
     }
     for (const dz of [-16, 16]) for (const dx of [-28, 28]) {
-      box(x + dx, 0.85, z + dz, 4.6, 0.18, 4.6, stone); cylinder(x + dx, 0.45, z + dz, 0.35, 0.9, dark); solid(x + dx, z + dz, 4.8, 4.8); kit.obstacles[kit.obstacles.length - 1].maxY = 1;
+      for (const u of [-1.35, 1.35]) for (const v of [-1.3, 1.3]) kit.fill(kit.life.table(x + dx + u, z + dz + v));
     }
     sign('CHINATOWN COMPLEX', x, 9.4, z + 27.4, 34, 2.2, '#8c2f26');
   }

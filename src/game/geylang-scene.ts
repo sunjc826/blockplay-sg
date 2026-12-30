@@ -280,8 +280,7 @@ export function* buildGeylangSteps() {
     }
     for (const side of [-1, 1]) for (let dx = -28; dx <= 28; dx += 7) { cylinder(x + dx, 4.4, z + side * 18.4, 0.4, 8.8, plaster); solid(x + dx, z + side * 18.4, 1, 1); }
     for (const dx of [-20, -6, 8, 22]) for (const dz of [-11, 11]) {
-      box(x + dx, 1.4, z + dz, 4.4, 2.6, 8, facade[Math.abs(Math.round(dx / 14)) % facade.length]); solid(x + dx, z + dz, 4.6, 8.2); kit.obstacles[kit.obstacles.length - 1].maxY = 3.1;
-      box(x + dx - 2.6, 2.9, z + dz, 1.2, 0.3, 8.4, [terra, teal, orange][Math.abs(Math.round(dx / 14)) % 3]);
+      kit.life.foodStalls(x + dx, z + dz, 8, 4.4, -Math.PI / 2, dx + dz + 60); solid(x + dx, z + dz, 4.6, 8.2); kit.obstacles[kit.obstacles.length - 1].maxY = 3.1;
     }
     sign('GEYLANG SERAI MARKET', x, 9.6, z + 21.4, 32, 2.4, '#7a4a20');
     const north = sign('PASAR GEYLANG SERAI', x, 9.6, z - 21.4, 32, 2.4, '#7a4a20'); if (north) north.rotation.y = Math.PI;
@@ -294,7 +293,7 @@ export function* buildGeylangSteps() {
     for (const side of [-1, 1]) { const roof = box(x, 6, z + side * 6.4, 27, 0.3, 13.6, zinc, scene, true); roof.rotation.x = side * 0.1; }
     for (const dx of [-12.4, 0, 12.4]) for (const dz of [-12.4, 0, 12.4]) if (dx || dz) { box(x + dx, 2.9, z + dz, .7, 5.8, .7, plaster); solid(x + dx, z + dz, .8, .8); }
     // Three stalls along the south side and a drinks counter in the south-east corner.
-    for (const [dx, n] of [[-8, 0], [0, 1], [8, 2]] as const) { box(x + dx, 1.5, z + 10.6, 7, 3, 3.6, facade[n * 2], scene, true); box(x + dx, 3.4, z + 8.6, 7.2, .9, .3, [lacquer, teal, orange][n]); box(x + dx, 1.9, z + 8.7, 5, 1.2, .2, dark); }
+    for (const [dx, n] of [[-8, 0], [0, 1], [8, 2]] as const) kit.life.foodStalls(x + dx, z + 10.6, 7.6, 3.6, Math.PI, n * 3);
     solid(x, z + 10.6, 23.2, 3.8);
     sign('KOPITIAM', x, 6.9, z - 13.2, 14, 1.6, '#8c2f26').rotation.y = Math.PI;
     const west = sign('KOPI  TEH  TOAST', x - 13.2, 6.9, z, 14, 1.4, '#5a3a22'); if (west) west.rotation.y = -Math.PI / 2;
@@ -469,8 +468,7 @@ export function* buildGeylangSteps() {
       for (const side of [-1, 1]) for (let n = 0; n < 8; n++) {
         if (n === 3 || n === 4) continue;
         const sx = x - w / 2 + 5.4 + n * 6.6, sz = z + side * (d / 2 - 3.2);
-        box(sx, 1.5, sz, 5.6, 3, 3.6, facade[(n + (side > 0 ? 3 : 0)) % facade.length], scene, true); solid(sx, sz, 5.8, 3.8);
-        box(sx, 3.5, sz - side * 1.9, 5.8, .9, .3, [lacquer, teal, orange, jade][n % 4]); box(sx, 1.9, sz - side * 1.85, 4, 1.2, .2, dark);
+        kit.life.foodStalls(sx, sz, 5.7, 3.6, side > 0 ? Math.PI : 0, n * 2 + (side > 0 ? 5 : 0)); solid(sx, sz, 5.8, 3.8);
       }
       const name = sign('OLD AIRPORT ROAD FOOD CENTRE', x, 7.9, c.minZ + 2.2, 36, 1.6, '#2f5a3c'); if (name) name.rotation.y = Math.PI;
     }
@@ -562,15 +560,11 @@ export function* buildGeylangSteps() {
       return out;
     };
     /** A stall under a striped awning, its counter facing +z of its frame. */
-    const stall = (x: number, z: number, yaw: number, index: number, goods: THREE.Material = orange) => {
+    const stall = (x: number, z: number, yaw: number, index: number, goods: THREE.MeshStandardMaterial = orange) => {
       const f = frame(x, z, yaw), i = ((index % 64) + 64) % 64;
-      f.b(0, 1.05, 0, 4.6, 2.7, 2.2, facade[i % facade.length]); f.s(0, 0, 4.8, 2.4);
-      f.b(0, 2.5, 1.3, 5, .28, .7, wood);
-      for (const dx of [-1.5, 0, 1.5]) f.b(dx, 2.75, .8, 1.1, .5, .8, dx ? goods : canvas[(i + 2) % canvas.length]);
-      f.b(0, 3.7, 1.5, 5.2, .16, 3.2, canvas[i % canvas.length], true, .32);
-      for (const dx of [-2.4, 2.4]) f.c(dx, 1.7, 2.9, .07, 3.4, dark);
+      kit.life.awningStall(x, z, 4.6, 2.2, yaw, i, canvas[i % canvas.length], 0, [goods, goods, canvas[(i + 2) % canvas.length]]); f.s(0, 0, 4.8, 2.4);
     };
-    const bench = (x: number, z: number, w: number, d: number) => { box(x, .45, z, w, .9, d, wood); low(x, z, w, d, .9); };
+    const bench = (x: number, z: number, w: number, d: number) => { kit.life.backedBench(x, z, w, d); low(x, z, w, d, .9); };
     /** A parked car: a body and a cabin, as tall as a crouching player. */
     const parked = (x: number, z: number) => {
       parkCar(scene, x, z, 'z'); low(x, z, 1.8, 4.5, 1.5);
@@ -604,7 +598,7 @@ export function* buildGeylangSteps() {
     // back stalls, so the middle of the floor is a room and not a view from the road. The tables stand hard against
     // the stalls: a table a step away from a wall is a corner a bot cannot slide out of.
     for (const side of [-1, 1]) {
-      box(side * 7.5, 1.35, 24.4, 6, 2.7, 2.2, facade[side > 0 ? 1 : 3], scene, true); solid(side * 7.5, 24.4, 6, 2.2); box(side * 7.5, 2.95, 25.7, 6.2, .5, .3, side > 0 ? teal : lacquer); box(side * 7.5, 1.9, 25.55, 4, 1.2, .2, dark);
+      kit.life.foodStalls(side * 7.5, 24.4, 6, 2.2, 0, side > 0 ? 2 : 9); solid(side * 7.5, 24.4, 6, 2.2);
       box(side * 11.7, 1.2, 40.2, 1.5, 2.4, 5, white, scene, true); solid(side * 11.7, 40.2, 1.5, 5.2); box(side * 10.9, 1.3, 40.2, .12, 2, 4.4, glass);
     }
 

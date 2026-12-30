@@ -151,9 +151,8 @@ export function* buildYishunSteps() {
       box(x, 3.8, -145 + side * 26, .7, 7.6, .7, pale); solid(x, -145 + side * 26, .8, .8);
     }
     for (let x = -216; x <= -168; x += 12) {
-      box(x, 1.1, -145 + side * 19, 10, 2.2, 6, pale); solid(x, -145 + side * 19, 10, 6);
+      for (const out of [-1, 1]) kit.life.foodStalls(x, -145 + side * 19 + out * 1.5, 10, 3, out > 0 ? 0 : Math.PI, Math.round(x / 4) + out * 2); solid(x, -145 + side * 19, 10, 6);
       box(x, 3.4, -145 + side * 17, 10, .3, 9, ochre);
-      for (let dx = -3; dx <= 3; dx += 3) blob(x + dx, 2.5, -145 + side * 19, 1.1, .4, .8, panels[(Math.round(x / 12) + 20) % panels.length]);
     }
   }
   sign('CHONG PANG MARKET', -194, 6, -113, 42, 2.7, '#315d50');
@@ -163,8 +162,8 @@ export function* buildYishunSteps() {
   box(-152.2, 2.2, -146, .4, 3.4, 56, mallGlass); box(-153.6, 4.5, -146, 3, .3, 58, ochre);
   box(-145, 10.4, -146, 15, .8, 61, red);
   for (const x of [-216, -206, -182, -172, -160]) {
-    box(x, .45, -104, 2.2, .9, 2.2, ochre);
-    kit.obstacles.push({ minX: x - 1.1, maxX: x + 1.1, minZ: -105.1, maxZ: -102.9, minY: 0, maxY: .9 });
+    kit.life.stoneTable(x, -104);
+    kit.obstacles.push({ minX: x - .85, maxX: x + .85, minZ: -104.85, maxZ: -103.15, minY: 0, maxY: .8 });
   }
   yield;
 
@@ -323,9 +322,9 @@ export function* buildYishunSteps() {
   /** Something low to crouch behind: `h` metres tall, and a shot goes over it. */
   const low = (x: number, z: number, w: number, d: number, h: number) => kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h });
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A small building you cannot enter: a kiosk, a bin centre, a residents' corner. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wall: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wall, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wall: THREE.Material, roof: THREE.Material) => { if (wall !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wall, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
 
   // The neighbourhood courts, between block 616 and the viaduct: a street soccer court with boards down its sides and
   // a rebound wall at each end, the precinct pavilion with its stage, and a playground behind a hedge. A community
@@ -370,12 +369,12 @@ export function* buildYishunSteps() {
   // Chong Pang: two drink stalls in the market's middle aisle, a delivery yard behind the hall, a cart on the square
   // and a bus stop on Ring Road.
   {
-    for (const x of [-208, -180]) { hut(x, -145, 3, 3, 2.8, pale, red); box(x, 1.5, -143.4, 2.2, 1, .2, glass); }
+    for (const x of [-208, -180]) { kit.life.foodStalls(x, -145, 3, 3, 0, 2); box(x, 3.17, -145, 3.8, .3, 3.8, red); solid(x, -145, 3, 3); }
     // The hall's back wall: the yard is reached round its two ends.
     box(-194, 1.6, -176.6, 44, 3.2, .3, pale, scene, true); solid(-194, -176.6, 44, .3); box(-194, 3.3, -176.6, 44.4, .2, .6, red);
     // The lorry: a cab and a box body, backed up to the hall.
     box(-212, 1.9, -186, 6, 2.8, 2.4, white, scene, true); box(-207.9, 1.3, -186, 2, 2, 2.3, panels[3], scene, true); box(-210.8, .45, -186, 8, .5, 2.2, dark); solid(-210.8, -186, 8.4, 2.4);
-    for (const [x, z, n] of [[-200, -181, 2], [-178, -184, 1], [-181, -191, 2]] as const) for (let i = 0; i < n; i++) { box(x + i * 1.3, .6, z, 1.2, 1.2, 1.2, i ? ochre : wood); low(x + i * 1.3, z, 1.2, 1.2, 1.2); }
+    for (const [x, z, n] of [[-200, -181, 2], [-178, -184, 1], [-181, -191, 2]] as const) for (let i = 0; i < n; i++) { kit.life.crates(x + i * 1.3, z, 1.2, 1.2, 1.2); low(x + i * 1.3, z, 1.2, 1.2, 1.2); }
     hut(-168, -188, 6, 4, 3, concrete, dark);
     hut(-224, -104, 3, 2, 2.3, wood, red);
     // The bus stop: a back panel and a roof on Ring Road's south kerb.
@@ -386,16 +385,15 @@ export function* buildYishunSteps() {
   // The night market on Northpoint's forecourt: two rows of stalls facing each other across a lane. Each stall is a
   // counter in front, a cloth wall behind and a roof on four poles.
   for (const [counterZ, backZ] of [[-91.9, -94.4], [-78.1, -75.6]] as const) for (const [i, x] of [-100, -90, -80, -70, -60, -50, -40].entries()) {
-    const cloth = panels[(i + (counterZ < -85 ? 0 : 2)) % panels.length], middle = (counterZ + backZ) / 2;
-    box(x, .5, counterZ, 7, 1, 1, white); low(x, counterZ, 7, 1, 1);
-    box(x, 1.25, backZ, 7, 2.5, .3, cloth); solid(x, backZ, 7, .3);
-    box(x, 2.75, middle, 7.6, .2, 4, cloth, scene, true);
-    for (const dx of [-3.4, 3.4]) box(x + dx, 1.85, counterZ, .12, 1.7, .12, steel);
+    // Two stalls to a pitch. The cloth walls behind them stop a round; the counters are to crouch behind.
+    const cloth = panels[(i + (counterZ < -85 ? 0 : 2)) % panels.length], toLane = counterZ < -85 ? 0 : Math.PI, side = counterZ < -85 ? 1 : -1;
+    for (const dx of [-1.8, 1.8]) kit.life.awningStall(x + dx, (counterZ + backZ) / 2 + side * .18, 3.4, 3.2, toLane, i * 2 + (dx > 0 ? 1 : 0), cloth);
+    low(x, counterZ, 7, 1, 1); solid(x, backZ, 7, .3);
   }
   // Kiosks close the lane's two ends and stand under the terrace and by the seats, so nobody looks down the whole forecourt.
   for (const [x, z, w, roof] of [[-108, -85, 3, red], [-32, -85, 3, red], [-104, -66, 4, ochre], [-33, -74, 3, ochre], [-84, -106, 3, dark], [-54, -106, 3, dark]] as const) hut(x, z, w, 3, 2.7, pale, roof);
   // Two stalls stand across the lane, and the mall's event stage with its backdrop by the seats.
-  for (const x of [-85, -55]) { box(x, 1.25, -85, .3, 2.5, 8, panels[x < -70 ? 1 : 0], scene, true); solid(x, -85, .3, 8); const side = x < -70 ? 1 : -1; box(x + side * .9, .5, -85, 1, 1, 6, white); low(x + side * .9, -85, 1, 6, 1); }
+  for (const x of [-85, -55]) { const side = x < -70 ? 1 : -1; for (const dz of [-1.75, 1.75]) kit.life.awningStall(x + side * .65, -85 + dz, 3.4, 1.5, side * Math.PI / 2, dz > 0 ? 3 : 0, panels[x < -70 ? 1 : 0]); solid(x, -85, .3, 7); low(x + side * .9, -85, 1, 6, 1); }
   box(-55.5, .35, -63, 5, .7, 9, concrete); kit.obstacles.push({ minX: -58, maxX: -53, minZ: -67.5, maxZ: -58.5, minY: 0, maxY: .7, supportsTop: true });
   box(-52.8, 1.9, -63, .4, 3.8, 10, dark, scene, true); solid(-52.8, -63, .4, 10);
   for (const [x, z] of [[-110, -58], [-34, -56]] as const) shade(x, z, 9);

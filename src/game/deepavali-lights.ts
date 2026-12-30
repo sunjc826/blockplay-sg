@@ -29,7 +29,7 @@ export const DEEPAVALI_LAYOUTS: Readonly<Record<string, DeepavaliLayout>> = {
     frames: { path: planPath(littleIndiaStreet('serangoon')), half: 6.8, every: 11, height: 7.7, from: 46, to: 408, room: 6 },
     arches: [160, 22, -92], gateways: [{ z: 170, height: 7.4 }],
     garlands: [{ path: planPath(littleIndiaStreet('campbell')), every: 4, height: 6.3, from: 14, to: 100, half: 8.6 }, { path: planPath(littleIndiaStreet('kerbau')), every: 5, height: 6.3, from: 14, to: 40, half: 7.5 }],
-    kolam: [{ x: -62, z: 52, size: 1.7 }, { x: -26, z: 58, size: 1.7 }, { x: 15, z: 55, size: 1.6 }, { x: -150, z: -10, size: 2.1 }],
+    kolam: [{ x: -62, z: 52, size: 1.7 }, { x: -26, z: 57, size: 1.7 }, { x: 15, z: 55, size: 1.6 }, { x: -150, z: -10, size: 2.1 }],
   },
 };
 

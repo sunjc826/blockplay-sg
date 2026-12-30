@@ -212,16 +212,13 @@ export function* buildPunggolSteps() {
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bench(x, z, along === 'x' ? 0 : Math.PI / 2); const [w, d] = along === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = along === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, along === 'x' ? .08 : 1.5, .9, along === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (along === 'x' ? .2 : 0), .55, pz + (along === 'x' ? 0 : .2), along === 'x' ? .12 : 1.6, .6, along === 'x' ? 1.6 : .12, i > 0 ? red : teal); }
-    low(x, z, along === 'x' ? 4.4 : 1.6, along === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, along === 'x' ? 0 : Math.PI / 2); low(x, z, along === 'x' ? 4.4 : 1.7, along === 'x' ? 1.7 : 4.4, 1); };
   /** A small building you cannot enter: a kiosk, a bin centre, a ticket office. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A bus standing in its bay. */
@@ -500,9 +497,7 @@ export function* buildPunggolSteps() {
     const t = PUNGGOL_SETTLEMENT, tx = (t.minX + t.maxX) / 2;
     civicBlock(t, 7.4, white, rust); pitched(t, 7.8, 2.4, 'x', rust, 1.6);
     for (let x = t.minX + 5; x < t.maxX; x += 11) { box(x, 4.2, t.minZ - 1.4, 9, .2, 2.8, [teal, rust, gold][Math.round(x / 11 + 9) % 3]); box(x - 3.4, .6, t.minZ - .8, 1.8, 1.2, 1, glass); low(x - 3.4, t.minZ - .8, 1.8, 1, 1.2); }
-    const umbrella = geo(new THREE.ConeGeometry(2, .7, 8)), cloths: THREE.BufferGeometry[] = [];
-    for (const [i, x] of [t.minX + 3, t.minX + 12, t.minX + 21, t.minX + 30, t.minX + 39].entries()) { const z = t.minZ - 5.4 - i % 2 * 1.6; cylinder(x, .4, z, 1, .8, white); low(x, z, 2, 2, .8); cylinder(x, 1.5, z, .06, 3, steel); cloths.push(umbrella.clone().translate(x, 3.1, z)); }
-    kit.freeform(() => { const cloth = new THREE.Mesh(geo(mergeGeometries(cloths, false)!), rust); cloth.castShadow = true; scene.add(cloth); cloths.forEach(part => part.dispose()); });
+    for (const [i, x] of [t.minX + 3, t.minX + 12, t.minX + 21, t.minX + 30, t.minX + 39].entries()) { const z = t.minZ - 5.4 - i % 2 * 1.6; kit.life.cafeTable(x, z, rust); low(x, z, 1.7, 1.7, .8); }
     planter(t.minX - 2.4, t.minZ - 5, 1.4, 8); planter(t.maxX + 2.4, t.minZ - 5, 1.4, 8);
     sign('THE PUNGGOL SETTLEMENT', tx, 6.2, t.maxZ + .5, 26, 1.4, '#8f3526');
     for (const x of [t.minX + 8, t.maxX - 8]) rack(x, t.maxZ + 3.4, 'x');
@@ -632,12 +627,10 @@ export function* buildPunggolSteps() {
     box(hx, 6.4, hz, h.maxX - h.minX + 3, .8, h.maxZ - h.minZ + 3, stone, scene, true); box(hx, 7, hz, h.maxX - h.minX, .5, h.maxZ - h.minZ, lawn); overhead(h, 6, 7.3);
     for (const side of [-1, 1]) for (const [i, z] of [hz - 12, hz, hz + 12].entries()) {
       const x = hx + side * 12;
-      box(x, 1.6, z, 4.4, 3.2, 10, panels[(i + (side > 0 ? 2 : 0)) % panels.length], scene, true); solid(x, z, 4.4, 10);
-      box(x - side * 2.4, 1.2, z, .5, .9, 8.6, steel); low(x - side * 2.4, z, .5, 8.6, 1.1);
-      for (const dz of [-3, 0, 3]) box(x - side * 2.4, 3.6, z + dz, .25, .9, 2.8, [teal, rust, gold][(i + Math.round(dz / 3) + 3) % 3]);
+      kit.life.foodStalls(x, z, 10, 4.4, side > 0 ? -Math.PI / 2 : Math.PI / 2, i * 3 + (side > 0 ? 4 : 0)); solid(x, z, 4.4, 10);
     }
     // Two rows of fixed tables either side of the aisle; the row in the hall's middle is left out, where the ring is.
-    for (const dx of [-6, 6]) for (let z = h.minZ + 5; z <= h.maxZ - 5; z += 7) if (Math.abs(z - hz) > 2.5) { box(hx + dx, .72, z, 1.3, .12, 2.4, white); box(hx + dx, .33, z, .9, .66, 2, orange); low(hx + dx, z, 2.2, 2.4, .8); }
+    for (const dx of [-6, 6]) for (let z = h.minZ + 5; z <= h.maxZ - 5; z += 3.5) if (Math.abs(z - hz) > 2.5) kit.fill(kit.life.table(hx + dx, z, Math.PI / 2, 0, white, orange));
     sign('ONE PUNGGOL HAWKER CENTRE', hx, 7.9, h.minZ - 1.7, 30, 1.4, '#8a4a20').rotation.y = Math.PI;
     const u = PUNGGOL_HUB, ux = (u.minX + u.maxX) / 2;
     civicBlock(u, 22, white, teal, false);

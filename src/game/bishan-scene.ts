@@ -52,7 +52,7 @@ export function* buildBishanSteps() {
   const water = kit.water('pond'), poolWater = kit.water('pool');
   const concrete = mat('#a9a89e'), pale = mat('#e6e1d3'), stone = mat('#b4b3a9'), dark = mat('#36434a');
   const glass = mat('#6f95a6', 0.22, 0.32), steel = roundMetalBars(mat('#b0b8bb', 0.28, 0.55)), wood = mat('#7b6148');
-  const cobble = mat('#9a978c'), leaf = mat('#44703d'), lily = mat('#5f9a58');
+  const cobble = mat('#9a978c'), lily = mat('#5f9a58');
   const orange = mat('#f0a044'), skin = mat('#b18c71'), terra = mat('#b0644a'), teal = mat('#2f7b84'), rust = mat('#a8563a');
   const ochre = mat('#d9b86a'), jade = mat('#3f7d5c'), vermilion = mat('#b23a2c'), gold = mat('#d8a02a', .45, .4), busRed = mat('#c8443a');
   const panels = ['#dcc98f', '#8fb6ae', '#c9a2a8', '#9db2c6', '#cfd3b6'].map(color => mat(color));
@@ -125,11 +125,11 @@ export function* buildBishanSteps() {
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bench(x, z, along === 'x' ? 0 : Math.PI / 2); const [w, d] = along === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   /** A small building you cannot enter: a kiosk, a bin centre, a ticket office. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A bus standing in its bay. */
@@ -299,14 +299,14 @@ export function* buildBishanSteps() {
     hut(x - 5, z - 2, 3, 3, 2.8, panels[index % panels.length], index % 2 ? rust : teal);
     box(x - 1.6, .7, z - 2, 4, .3, 1.2, gold).rotation.z = -.32; low(x - 1.6, z - 2, 4, 1.2, 1.2);
     for (const [dx, dz, colour] of [[4, -3, rust], [6, 2, teal], [1, 3.5, gold]] as const) { box(x + dx, .45, z + dz, 1.2, .9, .6, colour); low(x + dx, z + dz, 1.2, .6, .9); }
-    for (const side of [-1, 1]) { box(x, .6, z + side * 8.4, 18, 1.2, 1.1, leaf); low(x, z + side * 8.4, 18, 1.1, 1.2); }
+    for (const side of [-1, 1]) { kit.life.planter(x, z + side * 8.4, 18, 1.1, 1.2, 0, 0, false); low(x, z + side * 8.4, 18, 1.1, 1.2); }
     // The fitness corner: a pull-up frame and two stations, just off the pad.
     const fx = x + 12.5;
     for (const dz of [-3, 0]) { box(fx, 1.15, z + dz, .16, 2.3, .16, steel); solid(fx, z + dz, .3, .3); }
     box(fx, 2.3, z - 1.5, .12, .12, 3.2, steel);
     box(fx, .55, z + 4, 1.6, 1.1, .6, gold); low(fx, z + 4, 1.6, .6, 1.1);
     // A bench on the pad's edge for whoever is minding the children.
-    box(x - 7.6, .25, z + 4, .7, .5, 3, wood); low(x - 7.6, z + 4, .7, 3, .5);
+    bench(x - 7.6, z + 4, 'z');
   }
 
   /** A covered walk: a flat roof on posts along a path, the estate's own shelter from rain. It stops at a kerb. */
@@ -504,21 +504,16 @@ export function* buildBishanSteps() {
   // down each long side and tables between; tables under umbrellas on the forecourt.
   {
     const f = BISHAN_FOOD_CENTRE, fx = (f.minX + f.maxX) / 2, fz = (f.minZ + f.maxZ) / 2;
-    for (let x = f.minX + 1; x <= f.maxX - 1; x += (f.maxX - f.minX - 2) / 6) for (const z of [f.minZ + 1, f.maxZ - 1]) post(x, z, 6, pale, .4);
-    pitched(f, 6, 3.4, 'x', terra, 2);
-    for (let x = f.minX + 4; x < f.maxX; x += 8) { box(x, 10.2, fz, 3.4, 1, 3, stone); box(x, 10.9, fz, 4, .3, 4, dark); }
-    overhead(f, 5.6, 11);
+    kit.freeform(() => { pitched(f, 4.5, 2.6, 'x', terra, 2); for (const p of kit.life.hall(f, { eaves: 4.5, rise: 2.6, dado: rust })) solid(p.x, p.z, .55, .55); });
+    overhead(f, 4.1, 8.4);
     for (const side of [-1, 1]) for (const [i, x] of [fx - 20, fx, fx + 20].entries()) {
       const z = fz + side * 11.6;
-      box(x, 1.6, z, 15, 3.2, 4.4, panels[(i + (side > 0 ? 2 : 0)) % panels.length], scene, true); solid(x, z, 15, 4.4);
-      box(x, 1.2, z - side * 2.4, 13.6, .9, .5, steel); low(x, z - side * 2.4, 13.6, .5, 1.1);
-      for (const dx of [-5, 0, 5]) box(x + dx, 3.6, z - side * 2.4, 4.4, .9, .25, [teal, rust, gold][(i + Math.round(dx / 5) + 3) % 3]);
+      kit.life.foodStalls(x, z, 15, 4.4, side > 0 ? Math.PI : 0, i * 5 + (side > 0 ? 6 : 1)); solid(x, z, 15, 4.4);
     }
-    for (const dz of [-3.4, 3.4]) for (let x = f.minX + 8; x <= f.maxX - 8; x += 8) { box(x, .72, fz + dz, 2.4, .12, 1.3, white); box(x, .33, fz + dz, 2, .66, .9, orange); low(x, fz + dz, 2.4, 2.2, .8); }
-    const umbrella = geo(new THREE.ConeGeometry(2, .7, 8));
-    for (const x of [48, 62, 76, 90]) { cylinder(x, .4, -152, 1, .8, white); low(x, -152, 2, 2, .8); cylinder(x, 1.5, -152, .06, 3, steel); kit.freeform(() => { const cloth = new THREE.Mesh(umbrella, x % 4 ? rust : teal); cloth.position.set(x, 3.1, -152); scene.add(cloth); }); }
+    for (const dz of [-3.4, 3.4]) for (let x = f.minX + 8; x <= f.maxX - 8; x += 4) kit.fill(kit.life.table(x, fz + dz, 0, 0, white, orange));
+    for (const x of [48, 62, 76, 90]) { kit.life.cafeTable(x, -152, x % 4 ? rust : teal); low(x, -152, 1.7, 1.7, .8); }
     planter(36, -175, 1.6, 10); planter(100.4, -175, 1.6, 10);
-    sign('MAYFLOWER MARKET & FOOD CENTRE', fx, 7.4, f.maxZ + 2.4, 36, 1.8, '#8a4a20');
+    sign('MAYFLOWER MARKET & FOOD CENTRE', fx, 5.5, f.maxZ + 2.4, 26, 1.3, '#8a4a20');
   }
 
   // The town centre. The bus interchange: one roof on columns, buses nose to the concourse along Bishan Place, queue
@@ -598,7 +593,7 @@ export function* buildBishanSteps() {
     kit.standOn(box(sx, .4, s.minZ - 1.5, s.maxX - s.minX, .8, 3, concrete, scene, true));
     for (let z = 156; z <= 168; z += 4) { box(90.4, .45, z, .9, .6, .9, panels[3]); low(90.4, z, .9, .9, .75); }
     for (const [x, z] of [[56, 151], [106, 171]] as const) { box(x, 1.2, z, 1.2, 2.4, 1.2, white, scene, true); box(x, 2.6, z, 1.6, .2, 1.6, busRed); solid(x, z, 1.2, 1.2); }
-    for (const [x, z, w, dd] of [[d.minX + 16, d.minZ + 1, 24, 1.2], [d.minX + 66, d.minZ + 1, 28, 1.2], [d.minX + 1, d.minZ + 16, 1.2, 26], [d.maxX - 1, d.minZ + 18, 1.2, 30]] as const) { box(x, .6, z, w, 1.2, dd, leaf); low(x, z, w, dd, 1.2); }
+    for (const [x, z, w, dd] of [[d.minX + 16, d.minZ + 1, 24, 1.2], [d.minX + 66, d.minZ + 1, 28, 1.2], [d.minX + 1, d.minZ + 16, 1.2, 26], [d.maxX - 1, d.minZ + 18, 1.2, 30]] as const) { kit.life.planter(x, z, w, dd, 1.2, 0, 0, false); low(x, z, w, dd, 1.2); }
     bench(120, 172, 'z'); bench(40, 162, 'z');
     sign('BISHAN SWIMMING COMPLEX', sx, 5.9, s.minZ - 6.2, 30, 1.2, '#1d5c66').rotation.y = Math.PI;
   }

@@ -143,15 +143,11 @@ export function* buildLittleIndiaSteps() {
   }
 
   /** One street stall under a striped awning, its counter towards the front of the frame. */
-  function stall(x: number, z: number, yaw: number, index: number, goods: readonly THREE.Material[] = [marigold, jasmine, magenta]) {
-    const f = frame(x, z, yaw), i = ((index % 64) + 64) % 64, cloth = awnings[i % awnings.length];
-    f.b(0, 1.05, 0, 4.6, 2.7, 2.2, painted[i % painted.length]); f.s(0, 0, 4.8, 2.4);
-    f.b(0, 2.5, 1.3, 5, .28, .7, wood);
-    for (const dx of [-1.5, 0, 1.5]) f.b(dx, 2.75, .8, 1.1, .6, .8, goods[(i + Math.round(dx) + 3) % goods.length]);
-    f.b(0, 3.7, 1.5, 5.2, .16, 3.2, cloth, true, .32);
-    for (const dx of [-2.4, 2.4]) f.c(dx, 1.7, 2.9, .07, 3.4, dark);
+  function stall(x: number, z: number, yaw: number, index: number, goods: readonly THREE.MeshStandardMaterial[] = [marigold, jasmine, magenta]) {
+    const f = frame(x, z, yaw), i = ((index % 64) + 64) % 64;
+    k.life.awningStall(x, z, 4.6, 2.2, yaw, i, awnings[i % awnings.length], 0, goods); f.s(0, 0, 4.8, 2.4);
     // Garlands hang in a row from the awning's edge.
-    for (const dx of [-1.8, -.6, .6, 1.8]) f.b(dx, 2.75, 2.85, .2, .9, .2, goods[(i + Math.round(dx * 2) + 6) % goods.length]);
+    for (const dx of [-1.8, -1.2, -.6, 0, .6, 1.2, 1.8]) f.b(dx, 1.85, .95, .1, .5, .1, goods[(i + Math.round(dx * 2) + 6) % goods.length]);
   }
 
   // Tekka Centre stands where it did: an open aisle beneath a pitched market roof, with a public gallery on its
@@ -160,9 +156,8 @@ export function* buildLittleIndiaSteps() {
     const roof = box(-170 + side * 18, 12, 96, 39, .5, 78, saffron, scene, true); roof.rotation.z = -side * .16;
     for (const z of [62, 130]) { box(-170 + side * 34, 4.6, z, .7, 9.2, .7, white); solid(-170 + side * 34, z, .8, .8); }
     for (const z of [72, 88, 104, 120]) {
-      box(-170 + side * 22, 1.1, z, 8, 2.2, 12, white); solid(-170 + side * 22, z, 8, 12);
+      for (const out of [-1, 1]) k.life.foodStalls(-170 + side * 22 + out * 2, z, 12, 4, out * Math.PI / 2, z / 4 + out * 2 + side); solid(-170 + side * 22, z, 8, 12);
       box(-170 + side * 21, 3.2, z, 11, .35, 13, painted[(z / 8) % 5 | 0]);
-      for (const dz of [-3, 0, 3]) blob(-170 + side * 22, 2.4, z + dz, 1.2, .35, 1, painted[(z / 4) % 5 | 0]);
     }
   }
   sign('TEKKA CENTRE', -170, 9, 136, 42, 2.3, '#bd862f');
@@ -299,7 +294,7 @@ export function* buildLittleIndiaSteps() {
 
     // Kerbau Road: two stalls on the walk beside the villa, and benches in its square.
     stall(-122, -10.5, 0, 9); stall(-176, -9.5, 0, 10);
-    for (const x of [-126, -174]) { box(x, .45, -24, .8, .9, 5, stone); k.obstacles.push({ minX: x - .4, maxX: x + .4, minZ: -26.5, maxZ: -21.5, minY: 0, maxY: .9 }); }
+    for (const x of [-126, -174]) { k.life.backedBench(x, -24, .8, 5); k.obstacles.push({ minX: x - .4, maxX: x + .4, minZ: -26.5, maxZ: -21.5, minY: 0, maxY: .9 }); }
 
     // Garland sellers along the temple's wall on Serangoon Road, and the old tree in the corner of its forecourt.
     const t = LITTLE_INDIA_TEMPLE;
@@ -309,9 +304,9 @@ export function* buildLittleIndiaSteps() {
     box(-24, 3.2, -143, 6, 6.4, 9, white, scene, true); solid(-24, -143, 6, 9); box(-24, 6.7, -143, 7, .6, 10, terra); box(-20.9, 2.6, -143, .3, 5, 5, painted[3]);
     // Levolution (docs/LEVOLUTION.md): the garland sellers' shelter at the forecourt's south end comes down.
     stageCanopy(k, 'garland-shelter', -22, -106, 6, 10);
-    for (const z of [-109, -103]) { box(-22, .55, z, 3.4, 1.1, 1.6, wood); box(-22, 1.3, z, 3, .4, 1.2, z < -105 ? marigold : jasmine); k.obstacles.push({ minX: -23.7, maxX: -20.3, minZ: z - .8, maxZ: z + .8, minY: 0, maxY: 1.5 }); }
+    for (const z of [-109, -103]) { k.life.produceStalls(-22, z, 3.4, 1.6, z < -105 ? 0 : Math.PI, 0, 0, z < -105 ? [marigold] : [jasmine, marigold]); k.obstacles.push({ minX: -23.7, maxX: -20.3, minZ: z - .8, maxZ: z + .8, minY: 0, maxY: 1.5 }); }
     // The lane behind the temple: stacks of crates and a bin store either side of the back door.
-    for (const [x, z, h] of [[-106.5, -139, 2.6], [-99.2, -143, 1.2], [-107, -109, 2.6], [-99.2, -106, 1.2]] as const) { box(x, h / 2, z, 2.6, h, 3.4, h > 2 ? stone : wood); k.obstacles.push({ minX: x - 1.3, maxX: x + 1.3, minZ: z - 1.7, maxZ: z + 1.7, ...(h > 2 ? {} : { minY: 0, maxY: h }) }); }
+    for (const [x, z, h] of [[-106.5, -139, 2.6], [-99.2, -143, 1.2], [-107, -109, 2.6], [-99.2, -106, 1.2]] as const) { if (h > 2) { box(x, h / 2, z, 2.6, h, 3.4, stone); k.life.fittings(x, z, 2.6, 3.4, h); } else k.life.crates(x, z, 2.6, 3.4, h); k.obstacles.push({ minX: x - 1.3, maxX: x + 1.3, minZ: z - 1.7, maxZ: z + 1.7, ...(h > 2 ? {} : { minY: 0, maxY: h }) }); }
     // Tekka's south apron: a taxi shelter that comes down (Levolution), and two lorries unloading on Serangoon Road.
     stageCanopy(k, 'tekka-shelter', -150, 150, 12, 6);
     // A lorry on the road stands a kerb down.
@@ -333,9 +328,9 @@ export function* buildLittleIndiaSteps() {
     for (const x of [-185, -155]) { box(x, 2.2, 138, 4, 4.4, 6.6, painted[Math.abs(x) % 5], scene, true); solid(x, 138, 4, 6.6); box(x + (x < -170 ? 2.1 : -2.1), 1.6, 138, .2, 2.6, 4, shopfront); }
     // Inside Tekka: a drinks kiosk closes the middle gap in each line of stalls, and two cooked-food islands stand in
     // the aisle, so the hall is crossed by its corners and not seen through from door to door.
-    for (const x of [-192, -148]) { box(x, 1.5, 96, 7, 3, 3.6, painted[Math.abs(x) % 5], scene, true); solid(x, 96, 7, 3.6); box(x, 3.25, 96, 8.4, .3, 5, awnings[Math.abs(x) % 4]); }
-    for (const [x, z] of [[-182, 104], [-158, 88]] as const) { box(x, 1.5, z, 5, 3, 3.4, painted[(Math.abs(x) + 2) % 5], scene, true); solid(x, z, 5, 3.4); box(x, 3.25, z, 6.2, .3, 4.6, awnings[Math.abs(x) % 4]); }
-    for (const z of [80, 112]) { box(-170, 1.5, z, 10, 3, 5, white, scene, true); solid(-170, z, 10, 5); box(-170, 3.3, z, 11.6, .3, 6.6, awnings[z % 4]); for (const dx of [-3.2, 0, 3.2]) for (const side of [-1, 1]) box(-170 + dx, 2.2, z + side * 2.55, 2.6, 1, .2, dark); }
+    for (const x of [-192, -148]) { for (const out of [-1, 1]) k.life.foodStalls(x, 96 + out * .9, 7, 1.8, out > 0 ? 0 : Math.PI, 2 + out); solid(x, 96, 7, 3.6); box(x, 3.25, 96, 8.4, .3, 5, awnings[Math.abs(x) % 4]); }
+    for (const [x, z] of [[-182, 104], [-158, 88]] as const) { for (const out of [-1, 1]) k.life.foodStalls(x, z + out * .85, 5, 1.7, out > 0 ? 0 : Math.PI, z + out); solid(x, z, 5, 3.4); box(x, 3.25, z, 6.2, .3, 4.6, awnings[Math.abs(x) % 4]); }
+    for (const z of [80, 112]) { for (const out of [-1, 1]) k.life.foodStalls(-170, z + out * 1.25, 10, 2.5, out > 0 ? 0 : Math.PI, z / 4 + out * 2); solid(-170, z, 10, 5); box(-170, 3.3, z, 11.6, .3, 6.6, awnings[z % 4]); }
 
     // The arcade's passage: a glazed roof between the two rows, shop windows in their back walls, stalls along both
     // sides and low tables down the middle. The crossing in the middle stays clear.
@@ -350,8 +345,8 @@ export function* buildLittleIndiaSteps() {
       [-79, -71, -37, -29].forEach((x, i) => { stall(x, north + 1.4, 0, i + 2, [magenta, saffron, teal]); stall(x + 3.5, south - 1.4, Math.PI, i + 5, [magenta, saffron, teal]); });
       // Two kiosks stand in the middle of the passage, one each side of the crossing, so the passage is walked round
       // them and not seen down from end to end; a low table of bolts of cloth stands beyond each.
-      for (const x of [-64, -42]) { box(x, 1.5, mid, 3.2, 3, 6, painted[Math.abs(x) % 5], scene, true); solid(x, mid, 3.2, 6); box(x, 3.2, mid, 4.4, .3, 7.4, awnings[Math.abs(x) % 4]); box(x, 2.2, mid + 3.1, 2.2, 1, .2, dark); box(x, 2.2, mid - 3.1, 2.2, 1, .2, dark); }
-      for (const x of [-74, -32]) { box(x, .55, mid, 2, 1.1, 4.4, wood); box(x, 1.3, mid, 1.5, .4, 3.8, painted[Math.abs(x) % 5]); k.obstacles.push({ minX: x - 1, maxX: x + 1, minZ: mid - 2.2, maxZ: mid + 2.2, minY: 0, maxY: 1.5 }); }
+      for (const x of [-64, -42]) { for (const out of [-1, 1]) k.life.foodStalls(x + out * .8, mid, 6, 1.6, out * Math.PI / 2, 2 + out); solid(x, mid, 3.2, 6); box(x, 3.2, mid, 4.4, .3, 7.4, awnings[Math.abs(x) % 4]); }
+      for (const x of [-74, -32]) { k.life.produceStalls(x, mid, 4.4, 2, Math.PI / 2, 0, 0, [magenta, saffron, teal]); k.obstacles.push({ minX: x - 1, maxX: x + 1, minZ: mid - 2.2, maxZ: mid + 2.2, minY: 0, maxY: 1.5 }); }
       sign('LITTLE INDIA ARCADE', a.minX - .2, 7.4, mid, 18, 1.6, '#8a3d4e').rotation.y = -Math.PI / 2;
       sign('LITTLE INDIA ARCADE', a.maxX + .2, 7.4, mid, 18, 1.6, '#8a3d4e').rotation.y = Math.PI / 2;
       for (const x of [a.minX - .1, a.maxX + .1]) box(x, 7.4, mid, .3, 2.2, south - north + .4, cream);

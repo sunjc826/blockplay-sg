@@ -158,22 +158,19 @@ export function* buildWoodlandsSteps() {
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bench(x, z, along === 'x' ? 0 : Math.PI / 2); const [w, d] = along === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   /** A stone seat wall, waist high. */
   const seatWall = (x: number, z: number, length: number, along: 'x' | 'z' = 'x', h = 1.1) => { const [w, d] = along === 'x' ? [length, .7] : [.7, length]; box(x, h / 2, z, w, h, d, stone, scene, true); low(x, z, w, d, h); };
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = along === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, along === 'x' ? .08 : 1.5, .9, along === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (along === 'x' ? .2 : 0), .55, pz + (along === 'x' ? 0 : .2), along === 'x' ? .12 : 1.6, .6, along === 'x' ? 1.6 : .12, i > 0 ? rust : teal); }
-    low(x, z, along === 'x' ? 4.4 : 1.6, along === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, along === 'x' ? 0 : Math.PI / 2); low(x, z, along === 'x' ? 4.4 : 1.7, along === 'x' ? 1.7 : 4.4, 1); };
   /** A small building you cannot enter: a kiosk, a booth. It stops nothing above its roof. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A stone table with four stools, as under a void deck or in a hawker centre: waist high. */
-  const table = (x: number, z: number) => { cylinder(x, .4, z, .8, .8, stone); low(x, z, 1.7, 1.7, .8); };
+  const table = (x: number, z: number) => { kit.life.stoneTable(x, z); low(x, z, 1.7, 1.7, .8); };
   /** A vehicle standing still: a bus, a lorry, a taxi. */
   const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z'); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z. */
@@ -614,9 +611,9 @@ export function* buildWoodlandsSteps() {
     const h = WOODLANDS_MARSILING_MALL, hc = centre(h);
     box(hc.x, 6.4, hc.z, hc.w + 3, .6, hc.d + 3, rust, scene, true); box(hc.x, 7.4, hc.z, hc.w - 10, .5, hc.d - 12, white); overhead(h, 6, 7.6);
     for (let x = h.minX + 1; x <= h.maxX; x += (hc.w - 2) / 6) for (const z of [h.minZ + 1, h.maxZ - 1]) post(x, z, 6.1, concrete, .35);
-    for (let x = h.minX + 5; x < h.maxX - 4; x += 8.6) { box(x, 1.6, h.minZ + 3.4, 6.4, 3.2, 3.6, white, scene, true); solid(x, h.minZ + 3.4, 6.4, 3.6); box(x, 3.5, h.minZ + 5.4, 6.4, .7, .3, [rust, teal, gold, busRed, navy, greenTile][Math.round((x - h.minX) / 8.6) % 6]); box(x, 1.1, h.minZ + 5.3, 5.6, .2, .5, steel); }
+    for (let x = h.minX + 5; x < h.maxX - 4; x += 8.6) { kit.life.foodStalls(x, h.minZ + 3.4, 6.4, 3.6, 0, Math.round(x / 3)); solid(x, h.minZ + 3.4, 6.4, 3.6); }
     for (let x = h.minX + 7; x < h.maxX - 5; x += 6.6) for (const z of [hc.z - .5, hc.z + 9.5]) { if (Math.abs(x + 117) < 5.5) continue; table(x, z); }
-    box(h.minX + 2, 1, hc.z + 5, 1.2, 2, 4, steel, scene, true); low(h.minX + 2, hc.z + 5, 1.2, 4, 2);
+    kit.life.trayReturn(h.minX + 2, hc.z + 5, 4, Math.PI / 2); low(h.minX + 2, hc.z + 5, .7, 4, 1.6);
     hut(h.maxX - 3.4, hc.z + 9, 4, 4, 3, white, teal);
     sign('MARSILING MALL', hc.x, 7.4, h.maxZ + 1.7, 20, 1.2, '#7c3a2a');
     rack(h.maxX + 2, hc.z, 'z'); planter(h.minX - 2, hc.z, 1.4, 10);

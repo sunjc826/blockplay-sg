@@ -465,8 +465,8 @@ export function* buildQueenstownSteps() {
     box(x,1.35,z,alongX ? 6.2 : .8,.08,alongX ? .8 : 6.2,cream);
   }
   function bench(x: number, z: number) {
-    obstacles.push(walkableBox(box(x, 0.6, z, 3, 0.16, 0.8, wood)), walkableBox(box(x, 1, z - 0.4, 3, 0.65, 0.12, wood)));
-    for (const dx of [-1, 1]) box(x + dx, 0.28, z, 0.15, 0.56, 0.65, dark);
+    obstacles.push(walkableBox(box(x, 0.4, z, 1.9, 0.1, 0.55, wood)), walkableBox(box(x, 0.72, z - 0.27, 1.9, 0.4, 0.07, wood)));
+    for (const dx of [-.75, .75]) box(x + dx, 0.18, z, 0.1, 0.36, 0.5, dark);
   }
   for (const [x,z] of [[-112,-13],[-43,-13],[55,58],[110,58],[52,-87],[-160,92],[-160,-55]]) bench(x,z);
   for (const [x,z] of [[-120,42],[-100,42],[-78,42],[-57,42],[60,42],[80,42],[100,42],[120,42],[9,-88],[22,-88]]) {
@@ -584,17 +584,14 @@ export function* buildQueenstownSteps() {
   const stallBoard = keep(teal.clone()); stallBoard.userData.nightShopWindow = ['driedGoods', 'provisionShop', 'kopitiam', 'bakery'];
   for (const side of [-1,1]) for (let n=0;n<4;n++) {
     const z=hall.minZ+16.5+n*5.8,x=hallX+side*5.2;
-    structure(x,0.53,z,2.4,1.06,4.2,n%2?teal:coral); box(x,1.1,z,2.6,0.08,4.4,white);
+    kit.life.produceStalls(x,z,4.2,2.4,side*Math.PI/2,n*2+side+4); solid(x,z,2.4,4.2,1.06);
     if (n%2===0) structure(x+side*.2,1.3,z+2.9,2.8,2.6,0.22,cream);
     for (const dz of [-1.9,1.9]) box(x+side*1.1,2.2,z+dz,0.1,2.3,0.1,dark);
     box(x+side*1.1,3.5,z,0.12,0.7,4.2,stallBoard);
-    for (const dz of [-1,0.3,1.3]) box(x,1.3,z+dz,0.7,0.34,0.7,n%2?orange:yellow);
   }
   // Round tables on the eating floor, kept to the corners so the middle is clear.
-  const tableGeo=geo(new THREE.CylinderGeometry(0.75,0.75,0.08,12));
   for (const [x,z] of [[hall.minX+3,hall.minZ+3],[hall.maxX-3,hall.minZ+3],[hall.minX+3,hall.minZ+11.2],[hall.maxX-3,hall.minZ+11.2]] as const) {
-    const top=new THREE.Mesh(tableGeo,white);top.position.set(x,0.8,z);top.castShadow=true;scene.add(top);box(x,0.4,z,0.14,0.8,0.14,dark);solid(x,z,1.4,1.4,0.85);
-    for (const [dx,dz] of [[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]]) box(x+dx,0.24,z+dz,0.4,0.48,0.4,orange);
+    kit.life.stoneTable(x,z,0,white); solid(x,z,1.7,1.7,0.8);
   }
   // West row: two storeys of shops behind a five-foot way.
   const rowZ=(row.minZ+row.maxZ)/2,rowLong=row.maxZ-row.minZ;

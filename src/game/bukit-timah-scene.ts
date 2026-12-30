@@ -252,25 +252,22 @@ export function* buildBukitTimahSteps() {
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { round(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   yield;
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number, h = 1.1) => { box(x, (h - .5) / 2, z, w, h - .5, d, concrete); box(x, h - .25, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, h); };
+  const planter = (x: number, z: number, w: number, d: number, h = 1.1) => { kit.life.planter(x, z, w, d, h, lift); low(x, z, w, d, h); };
   yield;
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, axis: 'x' | 'z' = 'x') => { const [w, d] = axis === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, axis: 'x' | 'z' = 'x') => { kit.life.bench(x, z, axis === 'x' ? 0 : Math.PI / 2, lift); const [w, d] = axis === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   yield;
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, axis: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = axis === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, axis === 'x' ? .08 : 1.5, .9, axis === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (axis === 'x' ? .2 : 0), .55, pz + (axis === 'x' ? 0 : .2), axis === 'x' ? .12 : 1.6, .6, axis === 'x' ? 1.6 : .12, i > 0 ? rust : teal); }
-    low(x, z, axis === 'x' ? 4.4 : 1.6, axis === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, axis: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, axis === 'x' ? 0 : Math.PI / 2, lift); low(x, z, axis === 'x' ? 4.4 : 1.7, axis === 'x' ? 1.7 : 4.4, 1); };
   yield;
   /** A small building you cannot enter: a kiosk, a booth. It stops nothing above its roof. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); low(x, z, w, d, h + .3); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h, lift); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); low(x, z, w, d, h + .3); };
   yield;
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { round(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   yield;
   /** A round table with its stools, as outside a coffee shop or in a hawker centre: waist high. */
-  const table = (x: number, z: number, top: THREE.Material = stone) => { round(x, .4, z, .8, .8, top); low(x, z, 1.7, 1.7, .8); };
+  const table = (x: number, z: number, top: THREE.MeshStandardMaterial = stone) => { kit.life.stoneTable(x, z, lift, top); low(x, z, 1.7, 1.7, .8); };
   yield;
   /** A vehicle standing still: a car, a van, a lorry. */
   const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z', lift); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
@@ -517,7 +514,7 @@ export function* buildBukitTimahSteps() {
     const x0 = BUKIT_TIMAH_SHOPPING_CENTRE.maxX, x1 = BUKIT_TIMAH_BEAUTY_WORLD.minX;
     vehicle(x1 - 1.5, 45, 2.1, 5, 2.2, white); hut(x0 + 2.1, 48.5, 3.4, 3, 2.6, concrete, greenTile);
     hut(x1 - 2, 69, 3.2, 3.4, 2.6, wood, teal); vehicle(x0 + 1.5, 73, 2.1, 5, 2.2, teal);
-    for (const [x, z, h] of [[x0 + 1, 66, 1.4], [x1 - 1, 49.8, 1.2], [x0 + 1, 42.6, 1.2], [x1 - 1, 76, 1.4]] as const) { box(x, h / 2, z, 1.4, h, 1.4, x < -102 ? greenTile : wood); low(x, z, 1.4, 1.4, h); }
+    for (const [x, z, h] of [[x0 + 1, 66, 1.4], [x1 - 1, 49.8, 1.2], [x0 + 1, 42.6, 1.2], [x1 - 1, 76, 1.4]] as const) { kit.life.crates(x, z, 1.4, 1.4, h); low(x, z, 1.4, 1.4, h); }
   }
   yield;
   // Beauty World station. The Downtown Line is underground: a glass entrance under a folded canopy with a blue band
@@ -538,10 +535,10 @@ export function* buildBukitTimahSteps() {
     const h = BUKIT_TIMAH_FOOD_CENTRE, hc = centre(h);
     box(hc.x, 6.6, hc.z, hc.w + 3, .6, hc.d + 3, rust, scene, true); box(hc.x, 6.22, hc.z, hc.w + 2, .12, hc.d + 2, white); box(hc.x, 7.6, hc.z, hc.w - 12, .5, hc.d - 10, white); overhead(h, 6.2, 7.8);
     for (let x = h.minX + 1; x <= h.maxX; x += (hc.w - 2) / 4) for (const z of [h.minZ + 1, h.maxZ - 1]) post(x, z, 6.3, concrete, .35);
-    for (let x = h.minX + 5; x < h.maxX - 4; x += 8.2) { if (Math.abs(x - hc.x) < 5) continue; box(x, 1.6, h.maxZ - 3.4, 6.2, 3.2, 3.6, white, scene, true); solid(x, h.maxZ - 3.4, 6.2, 3.6); box(x, 3.5, h.maxZ - 5.4, 6.2, .7, .3, [rust, teal, gold, navy, greenTile][Math.round((x - h.minX) / 8.2) % 5]); box(x, 1.1, h.maxZ - 5.3, 5.4, .2, .5, steel); }
-    for (const [i, x] of [h.minX + 3, h.maxX - 3].entries()) { box(x, 1.6, hc.z - 4, 3.6, 3.2, 6.4, white, scene, true); solid(x, hc.z - 4, 3.6, 6.4); box(x + (i ? -2 : 2), 3.5, hc.z - 4, .3, .7, 6.4, i ? gold : teal); }
+    for (let x = h.minX + 5; x < h.maxX - 4; x += 8.2) { if (Math.abs(x - hc.x) < 5) continue; kit.life.foodStalls(x, h.maxZ - 3.4, 6.2, 3.6, Math.PI, Math.round(x / 3), lift); solid(x, h.maxZ - 3.4, 6.2, 3.6); }
+    for (const [i, x] of [h.minX + 3, h.maxX - 3].entries()) { kit.life.foodStalls(x, hc.z - 4, 6.4, 3.6, i ? -Math.PI / 2 : Math.PI / 2, i * 2 + 1, lift); solid(x, hc.z - 4, 3.6, 6.4); }
     for (let x = h.minX + 10; x < h.maxX - 8; x += 5.6) for (const z of [hc.z - 7, hc.z + 1]) { if (Math.abs(x - hc.x) < 3.4) continue; table(x, z); }
-    for (const dx of [-9, 9]) { box(hc.x + dx, 1, h.minZ + 2.4, 1.2, 2, 3, steel, scene, true); low(hc.x + dx, h.minZ + 2.4, 1.2, 3, 2); }
+    for (const dx of [-9, 9]) { kit.life.trayReturn(hc.x + dx, h.minZ + 2.4, 3, Math.PI / 2, lift); low(hc.x + dx, h.minZ + 2.4, .7, 3, 1.6); }
     sign('BUKIT TIMAH MARKET & FOOD CENTRE', hc.x, 7.6, h.minZ - 1.7, 26, 1.3, '#7c3a2a').rotation.y = Math.PI;
     hut(h.maxX + 4, hc.z + 8, 3.4, 4.4, 2.7, white, teal); hut(h.minX - 3.4, hc.z - 6, 3, 4.4, 2.7, white, rust);
     planter(hc.x - 12, h.maxZ + 3.6, 10, 1.6); planter(hc.x + 12, h.maxZ + 3.6, 10, 1.6); bench(hc.x, h.maxZ + 3.8); rack(h.maxX + 4.4, hc.z - 6, 'z'); lamp(h.minX - 3, h.maxZ + 3); lamp(h.maxX + 4, h.minZ + 1);
@@ -624,8 +621,8 @@ export function* buildBukitTimahSteps() {
     hut(x - 4.6, z - 2, 3, 3, 2.8, panels[index % panels.length], index % 2 ? rust : teal);
     box(x - 1.2, .7, z - 2, 4, .3, 1.2, gold).rotation.z = -.32; low(x - 1.2, z - 2, 4, 1.2, 1.2);
     for (const [dx, dz, colour] of [[4, -3, rust], [5.6, 2, teal], [1, 3.5, gold]] as const) { box(x + dx, .45, z + dz, 1.2, .9, .6, colour); low(x + dx, z + dz, 1.2, .6, .9); }
-    for (const side of [-1, 1]) { box(x, .6, z + side * 8.4, 18, 1.2, 1.1, leaf); low(x, z + side * 8.4, 18, 1.1, 1.2); }
-    box(x - 7.6, .25, z + 4, .7, .5, 3, wood); low(x - 7.6, z + 4, .7, 3, .5);
+    for (const side of [-1, 1]) { kit.life.planter(x, z + side * 8.4, 18, 1.1, 1.2, lift, 0, false); low(x, z + side * 8.4, 18, 1.1, 1.2); }
+    bench(x - 7.6, z + 4, 'z');
   }
   yield;
   /** A bus stop: a glass back, a roof and a bench, in the road's own frame, with its back to what lies behind it. */

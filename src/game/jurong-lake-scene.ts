@@ -168,16 +168,13 @@ export function* buildJurongLakeSteps() {
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bench(x, z, along === 'x' ? 0 : Math.PI / 2); const [w, d] = along === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = along === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, along === 'x' ? .08 : 1.5, .9, along === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (along === 'x' ? .2 : 0), .55, pz + (along === 'x' ? 0 : .2), along === 'x' ? .12 : 1.6, .6, along === 'x' ? 1.6 : .12, i > 0 ? rust : teal); }
-    low(x, z, along === 'x' ? 4.4 : 1.6, along === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, along === 'x' ? 0 : Math.PI / 2); low(x, z, along === 'x' ? 4.4 : 1.7, along === 'x' ? 1.7 : 4.4, 1); };
   /** A small building you cannot enter: a kiosk, a ticket office. It stops nothing above its roof: a flight of steps may pass over it. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A stone lantern: a plinth, a shaft, a lit box and a cap. Chest high, and it stops a round. */
@@ -485,9 +482,8 @@ export function* buildJurongLakeSteps() {
     const k = JURONG_CAFE, kc = centre(k);
     wall({ minX: k.minX + 1, maxX: k.maxX - 1, minZ: k.minZ + 1, maxZ: k.maxZ - 5 }, 3.4, glass); box(kc.x, 3.6, kc.z, kc.w + 2, .4, kc.d + 2, white, scene, true);
     for (const x of [k.minX + .5, k.maxX - .5]) post(x, k.maxZ - .5, 3.4, steel, .15);
-    const cloths: THREE.BufferGeometry[] = [], umbrella = new THREE.ConeGeometry(1.8, .7, 8);
-    for (const [x, z] of [[k.minX + 2, k.maxZ + 2.2], [kc.x + 1, k.maxZ + 2.6], [k.maxX + 2.4, kc.z + 1]] as const) { cylinder(x, .4, z, .9, .8, white); low(x, z, 1.8, 1.8, .8); cylinder(x, 1.5, z, .06, 3, steel); cloths.push(umbrella.clone().translate(x, 3.1, z)); }
-    { const cloth = new THREE.Mesh(geo(mergeGeometries(cloths, false)!), rust); cloth.castShadow = true; scene.add(cloth); cloths.forEach(part => part.dispose()); umbrella.dispose(); }
+
+    for (const [x, z] of [[k.minX + 2, k.maxZ + 2.2], [kc.x + 1, k.maxZ + 2.6], [k.maxX + 2.4, kc.z + 1]] as const) { kit.life.cafeTable(x, z, rust); low(x, z, 1.7, 1.7, .8); }
     rack(k.minX - 2, kc.z, 'z');
     const w = JURONG_BOATHOUSE, wc = centre(w);
     wall({ ...w, maxX: wc.x + 6 }, 4.4, white); pitched(w, 4.6, 2.4, 'x', teal, 1.2);

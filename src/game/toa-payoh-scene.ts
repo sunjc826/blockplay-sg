@@ -136,13 +136,13 @@ export function* buildToaPayohSteps() {
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   yield;
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   yield;
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bench(x, z, along === 'x' ? 0 : Math.PI / 2); const [w, d] = along === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   yield;
   /** A small building you cannot enter: a kiosk, a bin centre, a ticket office. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
   yield;
   /** A parked car: `along` is the axis it points down. */
   const parked = (x: number, z: number, along: 'x' | 'z') => {
@@ -606,8 +606,7 @@ export function* buildToaPayohSteps() {
       for (const [x, n] of [[food.minX + 10, 2], [fx + 10, 3], [food.maxX - 9, 1]] as const) for (let i = 0; i < n; i++) { life.crates(x + i * 1.3, market.maxZ + 2.2, 1.2, 1.2, 1.2); low(x + i * 1.3, market.maxZ + 2.2, 1.2, 1.2, 1.2); }
     });
     // The yard between the food centre and the shops of Block 211: tables under umbrellas, and bicycles by the wall.
-    const umbrella = geo(new THREE.ConeGeometry(2, .7, 8));
-    for (const [x, z] of [[213.5, -136], [213, -188]] as const) { cylinder(x, .4, z, 1, .8, white); low(x, z, 2, 2, .8); cylinder(x, 1.5, z, .06, 3, steel); kit.freeform(() => { const shadeCloth = new THREE.Mesh(umbrella, rust); shadeCloth.position.set(x, 3.1, z); scene.add(shadeCloth); }); }
+    for (const [x, z] of [[213.5, -136], [213, -188]] as const) { life.cafeTable(x, z, rust); low(x, z, 1.7, 1.7, .8); }
     for (const [x, z] of [[142, -150], [142, -176]] as const) planter(x, z, 1.6, 8);
     const lot = TOA_PAYOH_MARKET_CAR_PARK;
     for (const x of [162, 170, 190, 206]) parked(x, lot.minZ + 3.4, 'z');

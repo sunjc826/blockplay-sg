@@ -23551,6 +23551,20 @@ a crown shows through the gaps there as it does to the eye.
 - The owner approved a mockup of Toa Payoh's Lorong 8 market at real sizes and asked for every map and prop to be swept the same way.
   The market is done: stalls of 3 m with counters and menus, tables for four, produce counters, shelves, stacked crates, a roof 4.5 m
   at the eaves. The blocks stand where they stood, so the arena plays on the same plan. Rules: `docs/LEVEL-DESIGN.md`.
-- `kit.life` (`life-size.ts`) makes the furniture for any district. Next: the other food places, then benches, tables and crates.
+- `kit.life` (`life-size.ts`) makes the furniture for any district. The other maps were swept later the same day: next entry.
 - Cost at the market on this VM: 0.1 to 0.5 ms a frame, with a few draws fewer than before.
 - `check:maps` fails on Toa Payoh by 2.6 mm in the ground. It did before this change too.
+
+## 2026-12-30: The other maps swept to life size
+
+- Food centres, coffee shops, street stalls, benches, planters, parasol tables, crates, bicycle racks and small huts on 21 more maps
+  are now the size they are in life. Nothing moved: each stands on the ground its block stood on, and its collider shrank with it.
+  Marina Bay, the Botanic Gardens and Pulau Ubin were not changed.
+- The furniture first broke the limit on draws in eleven maps. The limit was kept. Everything hard in a 256 m square is now one mesh,
+  and a corner of it carries the number of its material, so a round still sounds of what it struck (`patchSurface`).
+- Faces a piece stands on are left out. They lay in one plane with the feet of walls and columns, and the pass that shares out such
+  planes gave each column a mesh of its own.
+- Real tables and counters are lower than the blocks they replaced, so the Lorong 8 market has clearly less to crouch behind, and
+  Geylang's field and Chinatown Complex a little less. Sentosa's beach station and Northpoint have more. The minimap's cover labels
+  were set to what is measured now. An arena at Lorong 8 may want more cover.
+- Fails, and did before: `check:maps` on eight maps, and the plain-white-material test on the Botanic Gardens and Pulau Ubin.

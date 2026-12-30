@@ -51,7 +51,7 @@ export function* buildChangiSteps() {
 
   const white = mat('#eceadc'), pale = mat('#e3ded0'), stone = mat('#b5b4ab'), concrete = mat('#b3b1a7'), dark = mat('#38444a');
   const sea = kit.water('strait'), basin = kit.water('pool'), falling = kit.water('#86b6c6', { falls: true });
-  const wood = mat('#7b6148'), plank = mat('#9c7c57'), leaf = mat('#41703f'), fern = mat('#5d8a4c'), orange = mat('#f0a044'), skin = mat('#b18c71');
+  const wood = mat('#7b6148'), plank = mat('#9c7c57'), fern = mat('#5d8a4c'), orange = mat('#f0a044'), skin = mat('#b18c71');
   const teal = mat('#2f6b78'), rust = mat('#a8563a'), navy = mat('#2b4a6b'), safety = mat('#d8a02a'), red = mat('#b8342c'), lime = mat('#b9c43a');
   const steel = roundMetalBars(mat('#aeb6ba', .28, .55)), silver = mat('#c4c8c8', .4, .5), livery = mat('#d8d6cf'), tailBlue = mat('#2a5f7a');
   const glass = mat('#7fa3b0', .2, .35), deepGlass = mat('#6b8f9e', .18, .4), hallGlass = mat('#6f95a6', .22, .32);
@@ -191,28 +191,25 @@ export function* buildChangiSteps() {
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A bench: timber slats on dark legs with a back rail, turned to `yaw`. Knee high. */
   const seat = (x: number, z: number, yaw: number) => {
     const c = Math.cos(yaw), q = Math.sin(yaw);
-    turned(x, .44, z, 3, .1, .62, yaw, wood, true); turned(x - q * .32, .78, z - c * .32, 3, .34, .08, yaw, wood);
-    for (const u of [-1.2, 1.2]) turned(x + c * u, .2, z - q * u, .1, .4, .56, yaw, dark);
-    turnedSolid(x, z, 3, .7, yaw, .5);
+    turned(x, .4, z, 1.9, .1, .5, yaw, wood, true); turned(x - q * .26, .7, z - c * .26, 1.9, .34, .06, yaw, wood);
+    for (const u of [-.75, .75]) turned(x + c * u, .18, z - q * u, .1, .36, .46, yaw, dark);
+    turnedSolid(x, z, 1.9, .6, yaw, .45);
   };
   const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => seat(x, z, along === 'x' ? 0 : Math.PI / 2);
   /** A stone seat wall, waist high. */
   const seatWall = (x: number, z: number, length: number, along: 'x' | 'z' = 'x', h = 1.1) => { const [w, d] = along === 'x' ? [length, .7] : [.7, length]; box(x, h / 2, z, w, h, d, stone, scene, true); low(x, z, w, d, h); };
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = along === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, along === 'x' ? .08 : 1.5, .9, along === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (along === 'x' ? .2 : 0), .55, pz + (along === 'x' ? 0 : .2), along === 'x' ? .12 : 1.6, .6, along === 'x' ? 1.6 : .12, i > 0 ? rust : teal); }
-    low(x, z, along === 'x' ? 4.4 : 1.6, along === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, along === 'x' ? 0 : Math.PI / 2); low(x, z, along === 'x' ? 4.4 : 1.7, along === 'x' ? 1.7 : 4.4, 1); };
   /** A small building you cannot enter: a kiosk, a booth. It stops nothing above its roof. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A stone table with four stools, as under a void deck or in a hawker centre: waist high. */
-  const table = (x: number, z: number) => { cylinder(x, .4, z, .8, .8, stone); low(x, z, 1.7, 1.7, .8); };
+  const table = (x: number, z: number) => { kit.life.stoneTable(x, z); low(x, z, 1.7, 1.7, .8); };
   /** A vehicle standing still: a bus, a lorry, a taxi. */
   const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z'); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z. */
@@ -695,12 +692,11 @@ export function* buildChangiSteps() {
     // Stalls along the two long sides, each with its signboard; the aisle between is all tables.
     for (const [row, z] of [h.minZ + 3, h.maxZ - 3].entries()) for (let x = h.minX + 5; x < h.maxX - 3; x += 5.2) {
       if (Math.abs(x - hc.x) < 2.8) continue;
-      box(x, 1.5, z, 4.2, 3, 3.6, white, scene, true); kit.obstacles.push({ minX: x - 2.1, maxX: x + 2.1, minZ: z - 1.8, maxZ: z + 1.8, minY: 0, maxY: 3.2 });
-      box(x, 3.3, z + (row ? -1.9 : 1.9), 4.2, .7, .2, [rust, teal, safety, navy, red][Math.abs(Math.round(x)) % 5]); box(x, 1.1, z + (row ? -1.85 : 1.85), 3.4, .16, .3, steel);
+      kit.life.foodStalls(x, z, 4.2, 3.6, row ? Math.PI : 0, Math.round(x)); kit.obstacles.push({ minX: x - 2.1, maxX: x + 2.1, minZ: z - 1.8, maxZ: z + 1.8, minY: 0, maxY: 3.2 });
     }
     for (const dx of [-13, -8.6, 8.6, 13]) for (const dz of [-5.4, -1.8, 1.8, 5.4]) table(hc.x + dx, hc.z + dz);
     for (const dx of [-4.4, 4.4]) table(hc.x + dx, hc.z - 5.4);
-    box(h.minX + 1.6, .8, hc.z + 3, 1, 1.6, 2.4, steel); low(h.minX + 1.6, hc.z + 3, 1, 2.4, 1.6);
+    kit.life.trayReturn(h.minX + 1.6, hc.z + 3, 2.4, Math.PI / 2); low(h.minX + 1.6, hc.z + 3, .7, 2.4, 1.6);
     sign('CHANGI VILLAGE HAWKER CENTRE', hc.x, 6.2, h.maxZ + 1.9, 22, 1.2, '#8a2a24');
     const t = CHANGI_BUS_TERMINAL, tc = centre(t);
     box(tc.x, 4.6, tc.z, tc.w, .3, tc.d, steel, scene, true); overhead(t, 4.4, 5);
@@ -721,7 +717,7 @@ export function* buildChangiSteps() {
       sign(i ? 'BLK 5 CHANGI VILLAGE ROAD' : 'BLK 1 CHANGI VILLAGE ROAD', c.x, 4.9, r.maxZ + 2.9, 16, .9, '#7c3a2a');
     }
     // The lane: kopitiam tables under umbrellas, planters, benches and racks of hired bicycles.
-    for (const x of [-104, -98]) { table(x, -161.2); cylinder(x, 2.2, -161.2, .07, 2.8, steel); box(x, 3.3, -161.2, 2.8, .12, 2.8, x % 4 ? rust : teal); }
+    for (const x of [-104, -98]) { kit.life.cafeTable(x, -161.2, x % 4 ? rust : teal); low(x, -161.2, 1.7, 1.7, .8); }
     table(-78, -160.8); table(-74, -160.8); planter(-100, -154.6, 8, 1.2); bench(-76, -154.8); rack(-69.4, -161.4); rack(-116, -170, 'z');
     hotelBlock(CHANGI_VILLAGE_HOTEL, 28, 'VILLAGE HOTEL CHANGI', 1);
     // Changi Point Ferry Terminal: a hall of two floors with a roof terrace and a lookout, a canopy out towards the

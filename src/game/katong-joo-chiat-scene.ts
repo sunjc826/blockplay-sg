@@ -254,10 +254,7 @@ export function* buildKatongJooChiatSteps() {
   const mid = (r: { minX: number; maxX: number; minZ: number; maxZ: number }) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, w: r.maxX - r.minX, d: r.maxZ - r.minZ });
   /** A food stall: a tiled body, a signboard over its counter and the counter's dark opening, facing `face` (1 is +z). */
   const stallBox = (x: number, z: number, n: number, face: 1 | -1) => {
-    box(x, 1.5, z, 5.6, 3, 3.4, facade[((n % 6) + 6) % 6], scene, true); solid(x, z, 5.8, 3.6);
-    box(x, 3.5, z + face * 1.8, 5.8, .9, .3, [lacquer, teal, orange, jade][((n % 4) + 4) % 4]); box(x, 1.9, z + face * 1.75, 4, 1.2, .2, dark);
-    // A counter ledge with two pots on it.
-    box(x, 1.2, z + face * 2, 4.4, .12, .6, stone); for (const dx of [-1.2, .9]) cylinder(x + dx, 1.46, z + face * 2, .26, .4, dx < 0 ? orange : steel);
+    kit.life.foodStalls(x, z, 5.6, 3.4, face > 0 ? 0 : Math.PI, n * 2); solid(x, z, 5.8, 3.6);
   };
 
   /** The landmarks, each on its own lot. */
@@ -320,7 +317,7 @@ export function* buildKatongJooChiatSteps() {
       // Two stalls back to back stand either side of the middle of the aisle, so the middle is a room between them.
       for (const side of [-1, 1] as const) for (const dx of [-2.9, 2.9]) stallBox(x + dx, z + side * 10.6, dx > 0 ? 2 : 4, side > 0 ? -1 : 1);
       // A drinks stall stands across each end of the middle aisle, with a way past it on both sides.
-      for (const end of [-1, 1]) { box(x + end * 19.6, 1.5, z, 3.4, 3, 7.4, facade[end > 0 ? 2 : 5], scene, true); solid(x + end * 19.6, z, 3.6, 7.6); box(x + end * 17.8, 3.5, z, .3, .9, 7.6, end > 0 ? teal : lacquer); box(x + end * 17.85, 1.9, z, .2, 1.2, 5.4, dark); }
+      for (const end of [-1, 1]) { kit.life.foodStalls(x + end * 19.6, z, 7.4, 3.4, end > 0 ? -Math.PI / 2 : Math.PI / 2, end > 0 ? 2 : 9); solid(x + end * 19.6, z, 3.6, 7.6); }
       // The upstairs floor, a ring round a well over the middle aisle, is a vertical place (below).
       sign('DUNMAN FOOD CENTRE', x, 7.4, r.maxZ + .6, 26, 1.8, '#2f5a3c');
       const east = sign('DUNMAN FOOD CENTRE', r.maxX + .6, 7.4, z, 26, 1.8, '#2f5a3c'); east.rotation.y = Math.PI / 2;
@@ -584,7 +581,7 @@ export function* buildKatongJooChiatSteps() {
   /** What stands on the ground of each place: tables and stools, the yard's washing and its painted wall, the
    * gardens, the cars, the courts and the trees. */
   function furnish() {
-    const bench = (x: number, z: number, w: number, d: number) => { box(x, .45, z, w, .9, d, wood); low(x, z, w, d, .9); };
+    const bench = (x: number, z: number, w: number, d: number) => { kit.life.backedBench(x, z, w, d); low(x, z, w, d, .9); };
     /** Points along a street's centre line every `step` metres, each with the way the street runs there. */
     const stationsOf = (id: string, step: number) => {
       const line = planPath(katongStreet(id)), out: { x: number; z: number; dx: number; dz: number }[] = []; let walked = 0, next = 0;
@@ -619,11 +616,11 @@ export function* buildKatongJooChiatSteps() {
       shade('rain-tree', -20, -22, 11);
       for (const x of [6, 16]) { cylinder(x, 1.5, -22.6, .07, 3, steel); solid(x, -22.6, .3, .3); }
       box(11, 2.9, -22.6, 10, .05, .05, dark); for (let n = 0; n < 6; n++) box(7.4 + n * 1.5, 2.2, -22.6, 1, 1.3, .06, canvas[n % 5]);
-      box(18.4, 1.3, -15.4, 4.4, 2.6, 2.2, facade[1], scene, true); solid(18.4, -15.4, 4.6, 2.4); box(18.4, 2.9, -16.8, 5, .16, 3, canvas[2], scene, true); box(18.4, 1.9, -16.55, 3, 1, .14, dark);
+      kit.life.foodStalls(18.4, -15.4, 4.4, 2.2, Math.PI, 2); solid(18.4, -15.4, 4.6, 2.4);
       table(12.6, -15, 1);
       // A rag-and-bone lorry stands at the yard's west end and a zinc shed at its east end beside the stall, so the
       // yard is a room off the lane and not seen from the lane's ends.
-      lorry(-21.6, -16.2, 0, 2); box(19.6, 1.3, -21, 3, 2.6, 6.4, zinc, scene, true); solid(19.6, -21, 3, 6.4); box(18.05, 1.1, -21, .12, 2.2, 1.2, wood);
+      lorry(-21.6, -16.2, 0, 2); box(19.6, 1.3, -21, 3, 2.6, 6.4, zinc, scene, true); solid(19.6, -21, 3, 6.4); kit.life.fittings(19.6, -21, 3, 6.4, 2.6);
     }
 
     // The pocket garden in Koon Seng Road's north row: an old rain tree on a lawn, a small shrine against the west
@@ -711,14 +708,14 @@ export function* buildKatongJooChiatSteps() {
     // i12 Katong: a counter across the middle of the court near each end, with a way past on both sides, so nobody
     // sees down its length; and at the back a taxi shelter, bollards and a bench.
     { const passage = -7;
-      for (const [z, n] of [[136.5, 1], [174, 3]] as const) { box(passage, 1.2, z, 7, 2.4, 2.4, canvas[n], scene, true); solid(passage, z, 7, 2.4); box(passage, 2.5, z, 7.6, .2, 3, white); box(passage, 1.5, z + (n === 1 ? 1.25 : -1.25), 5, 1, .12, dark); }
+      for (const [z, n] of [[136.5, 1], [174, 3]] as const) { kit.life.foodStalls(passage, z, 7, 2.4, n === 1 ? 0 : Math.PI, n * 3); solid(passage, z, 7, 2.4); }
       box(passage, 2.9, 197.4, 12, .2, 3, zinc, scene, true); for (const dx of [-5.6, 5.6]) { box(passage + dx, 1.45, 198.4, .25, 2.9, .25, steel); solid(passage + dx, 198.4, .35, .35); } bench(passage, 198.2, 6, .7);
       for (const dx of [-26, -23, 23, 26]) { cylinder(passage + dx, .5, 186.6, .16, 1, steel); solid(passage + dx, 186.6, .4, .4); }
     }
     // Katong Square: a canopy over the hotel's door, planters that split the courtyard, and palms by the arch.
     { const h = mid(KATONG_HOTEL);
       box(h.x, 4.3, KATONG_HOTEL.minZ - 2.6, 12, .3, 5.2, zinc, scene, true); for (const dx of [-5.6, 5.6]) { box(h.x + dx, 2.15, KATONG_HOTEL.minZ - 4.9, .3, 4.3, .3, steel); solid(h.x + dx, KATONG_HOTEL.minZ - 4.9, .4, .4); }
-      for (const [x, z, w, d] of [[-118, 164, 8, 1.4], [-140, 164, 1.4, 7], [-104, 181, 1.4, 8]] as const) { box(x, .55, z, w, 1.1, d, stone); box(x, 1.25, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.5); }
+      for (const [x, z, w, d] of [[-118, 164, 8, 1.4], [-140, 164, 1.4, 7], [-104, 181, 1.4, 8]] as const) { kit.life.planter(x, z, w, d, 1.5); low(x, z, w, d, 1.5); }
       for (const dx of [-7, 7]) { kit.palm('royal', -129 + dx, 157.4, 8.6); solid(-129 + dx, 157.4, .9, .9); }
     }
     // The temple's court: a gold flagstaff in line with the gate, a small shrine in the corner and two palms.

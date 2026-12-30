@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { hitSurface, type SurfaceKind } from './fps-surfaces';
+import { hitSurface, patchSurface, type SurfaceKind } from './fps-surfaces';
 
 /**
  * What an armour-piercing round goes on through (the `penetration` trait): people, and cover no deeper than this in
@@ -52,7 +52,7 @@ export function throughCover(candidates: readonly THREE.Object3D[], point: { x: 
   type Part = { edges: [number, 1 | -1][]; kind: SurfaceKind; deepest: number; flat: boolean; level: boolean };
   const parts = new Map<string, Part>();
   const part = (hit: THREE.Intersection) => {
-    const key = `${hit.object.uuid}:${hit.instanceId ?? ''}`; let found = parts.get(key);
+    const key = `${hit.object.uuid}:${hit.instanceId ?? ''}:${patchSurface(hit) ?? ''}`; let found = parts.get(key);
     if (!found) { const upright = normal.y; const kind = hitSurface(hit, upright); parts.set(key, found = { edges: [], kind, deepest: kind === 'wood' && ofTree(hit) ? TRUNK : THIN_COVER[kind], flat: flat(hit), level: Math.abs(upright) > .7 }); }
     return found;
   };

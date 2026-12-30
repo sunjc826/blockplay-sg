@@ -114,9 +114,9 @@ export function* buildTampinesSteps() {
   /** Upper floors over open ground: they stop a flight and a climb, not a walk. */
   const overhead = (r: Rect, minY: number, maxY: number) => (scene.userData.traversalObstacles ??= []).push({ ...r, minY, maxY });
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A small building you cannot enter: a kiosk, a bin centre, a ticket office. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wall: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wall, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wall: THREE.Material, roof: THREE.Material) => { if (wall !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wall, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); solid(x, z, w, d); };
   /** A parked car: `yaw` 0 points it along x. */
   const parked = (x: number, z: number, along: 'x' | 'z') => {
     const [w, d] = along === 'x' ? [4.4, 1.8] : [1.8, 4.4];
@@ -169,8 +169,7 @@ export function* buildTampinesSteps() {
       if (gate(i)) continue;
       // Stall bays face outward around the drum, with shutters between piers.
       const sx = x + Math.cos(angle + 0.13) * (radius - 3), sz = z + Math.sin(angle + 0.13) * (radius - 3);
-      const stall = box(sx, 2, sz, 5.4, 4, 6, panels[i % panels.length]);
-      stall.rotation.y = -angle;
+      for (const out of [-1, 1]) kit.life.foodStalls(sx + Math.cos(angle) * out * 1.35, sz + Math.sin(angle) * out * 1.35, 6, 2.7, out * Math.PI / 2 - angle, i * 2 + out); box(sx, 3.6, sz, 5.6, 1.1, 6, panels[i % panels.length]).rotation.y = -angle;
       // The stall's own turned outline, so its corners are as solid as its faces.
       const outline = [[-2.7, -3], [2.7, -3], [2.7, 3], [-2.7, 3]].map(([dx, dz]) =>
         ({ x: sx + Math.cos(angle) * dx - Math.sin(angle) * dz, z: sz + Math.sin(angle) * dx + Math.cos(angle) * dz }));
@@ -192,14 +191,11 @@ export function* buildTampinesSteps() {
     cap.position.set(x, 20.4, z); cap.castShadow = true; scene.add(cap);
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; box(x + Math.cos(a) * 6.4, 15.6, z + Math.sin(a) * 6.4, 1.6, 1.1, 0.4, dark); }
     // The drinks stalls in the middle: one block with a counter on each face, under the cap.
-    box(x, 1.7, z, 8, 3.4, 8, pale, scene, true); solid(x, z, 8, 8); box(x, 3.6, z, 9.4, .3, 9.4, terra);
-    for (const [dx, dz, w, d] of [[0, 4.1, 5.6, .2], [0, -4.1, 5.6, .2], [4.1, 0, .2, 5.6], [-4.1, 0, .2, 5.6]] as const) box(x + dx, 1.9, z + dz, w, 1.3, d, glass);
+    for (const out of [-1, 1]) { kit.life.foodStalls(x, z + out * 3, 8, 2, out > 0 ? 0 : Math.PI, 2 + out); kit.life.foodStalls(x + out * 2, z, 4, 4, out * Math.PI / 2, 6 + out); } solid(x, z, 8, 8); box(x, 3.6, z, 9.4, .3, 9.4, terra);
     // Fixed tables with their stools, in the ring between the stalls and the middle, off the four ways in.
     for (let i = 0; i < 8; i++) {
       const angle = Math.PI / 8 + i * Math.PI / 4, tx = x + Math.cos(angle) * 14, tz = z + Math.sin(angle) * 14;
-      const table = box(tx, .72, tz, 2.4, .12, 1.3, white); table.rotation.y = -angle;
-      const foot = box(tx, .33, tz, 2, .66, .9, orange); foot.rotation.y = -angle;
-      low(tx, tz, 2.2, 2.2, .8);
+      kit.life.table(tx, tz, -angle, 0, white, orange); low(tx, tz, 2.2, 2.2, .8);
     }
     sign('ROUND MARKET', x, 8.4, z + radius + 4.5, 26, 2.3, '#8a4a20');
     const back = sign('ROUND MARKET', x, 8.4, z - radius - 4.5, 26, 2.3, '#8a4a20'); if (back) back.rotation.y = Math.PI;
@@ -412,8 +408,7 @@ export function* buildTampinesSteps() {
     // The coffee shop on the east side is open to the market: a line of stalls along its back wall, a floor of tables
     // under the flats, and posts along the front.
     const r = TAMPINES_MARKET_ROWS.east, mid = (r.minZ + r.maxZ) / 2, length = r.maxZ - r.minZ;
-    for (const side of [-1, 1]) { const bank = (length - 7) / 2, bz = mid + side * (3.5 + bank / 2); box(r.maxX - 2, 1.95, bz, 4, 3.9, bank, pale, scene, true); solid(r.maxX - 2, bz, 4, bank); }
-    for (let z = r.minZ + 4; z < r.maxZ - 2; z += 7.2) { if (Math.abs(z - mid) < 6) continue; box(r.maxX - 4.3, 1.1, z, .6, 2.2, 5, panels[Math.round(z) & 3]); box(r.maxX - 4.4, 3, z, 1.4, .8, 5.4, [teal, rust, safety][Math.abs(Math.round(z / 7)) % 3]); low(r.maxX - 4.3, z, .6, 5, 1.1); }
+    for (const side of [-1, 1]) { const bank = (length - 7) / 2, bz = mid + side * (3.5 + bank / 2); kit.life.foodStalls(r.maxX - 2, bz, bank, 4, -Math.PI / 2, side > 0 ? 1 : 6); box(r.maxX - 2, 3.45, bz, 4, .9, bank, pale, scene, true); solid(r.maxX - 2, bz, 4, bank); }
     for (let z = r.minZ + .5; z <= r.maxZ; z += (length - 1) / 6) { if (Math.abs(z - mid) < 2) continue; box(r.minX + .4, 2, z, .5, 4, .5, concrete); solid(r.minX + .4, z, .5, .5); }
     box((r.minX + r.maxX) / 2, 7, mid, r.maxX - r.minX, 6, length, pale, scene, true); overhead(r, 4, 10.6);
     for (const y of [5.6, 8.4]) for (const x of [r.minX - .15, r.maxX + .15]) box(x, y, mid, .2, 1.5, length - 2, glass);
@@ -425,7 +420,7 @@ export function* buildTampinesSteps() {
     for (const x of [-102, -94, -70]) parked(x, lot.minZ + 3.2, 'z');
     // A delivery lorry stands along the kerb, backed up towards the market: a cab and a box body.
     box(-60, 1.9, lot.minZ + 3.4, 6, 2.8, 2.4, white, scene, true); box(-55.9, 1.3, lot.minZ + 3.4, 2, 2, 2.3, panels[3], scene, true); box(-58.8, .45, lot.minZ + 3.4, 8, .5, 2.2, dark); solid(-58.8, lot.minZ + 3.4, 8.4, 2.4);
-    for (const [x, z, n] of [[-91, -8.6, 2], [-70, -8.6, 1], [-110, -47, 1], [-50.6, -33, 2]] as const) for (let i = 0; i < n; i++) { box(x + i * 1.3, .6, z, 1.2, 1.2, 1.2, i ? safety : wood); low(x + i * 1.3, z, 1.2, 1.2, 1.2); }
+    for (const [x, z, n] of [[-91, -8.6, 2], [-70, -8.6, 1], [-110, -47, 1], [-50.6, -33, 2]] as const) for (let i = 0; i < n; i++) { kit.life.crates(x + i * 1.3, z, 1.2, 1.2, 1.2); low(x + i * 1.3, z, 1.2, 1.2, 1.2); }
     for (let x = lot.minX + 4; x < lot.maxX; x += 4) box(x, .04, lot.minZ + 3.2, .12, .02, 5, white);
   }
   yield;

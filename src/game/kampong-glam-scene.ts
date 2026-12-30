@@ -418,9 +418,9 @@ export function* buildKampongGlamSteps() {
 
     // Two drink stalls on Muscat Street, each across half the walk, so its length is not one view; and a steel awning
     // over cafe tables by the east arch, which comes down (Levolution).
-    for (const [sx, sz, n] of [[-36, -29.6, 0], [60, -25.4, 3]] as const) { box(sx, 1.35, sz, 4.6, 2.7, 2.2, lane[n], scene, true); solid(sx, sz, 4.8, 2.4); box(sx, 3, sz, 5.6, .2, 3.4, canvas[n + 1]); box(sx, 2.1, sz + (n ? -1.2 : 1.2), 2.6, 1, .2, dark); }
+    for (const [sx, sz, n] of [[-36, -29.6, 0], [60, -25.4, 3]] as const) { kit.life.foodStalls(sx, sz, 4.6, 2.2, n ? Math.PI : 0, n ? 9 : 2); solid(sx, sz, 4.8, 2.4); }
     stageCanopy(kit, 'muscat-awning', 36, -31.4, 8, 5);
-    for (const dx of [-2, 2]) { cylinder(36 + dx, .75, -31.4, .6, .08, wood); cylinder(36 + dx, .38, -31.4, .07, .75, dark); low(36 + dx, -31.4, 1.2, 1.2, .8); }
+    for (const dx of [-2, 2]) { kit.life.cafeTable(36 + dx, -31.4, null); low(36 + dx, -31.4, 1.2, 1.2, .8); }
     stageTree(kit, 'mosque-tree', 42, 54, -Math.PI / 2, 12);
     // Haji Lane: strings of flags from wall to wall, and the painted court where the cut crosses it.
     stationsOf('haji', 13).forEach((p, i) => {
@@ -431,9 +431,9 @@ export function* buildKampongGlamSteps() {
     {
       // A coffee kiosk and a planter stand off the middle, so the court is walked round and not seen across; the
       // four end walls that face it are painted from the ground to the eaves.
-      box(105.5, 1.5, 19, 3.4, 3, 3.4, lane[1], scene, true); solid(105.5, 19, 3.4, 3.4); box(105.5, 3.2, 19, 4.6, .3, 4.6, fabric[2]); box(105.5, 2.1, 20.8, 2.2, 1, .2, dark);
-      box(129.5, .6, 26.5, 2.4, 1.2, 5, stone); low(129.5, 26.5, 2.4, 5, 1.2); box(129.5, 1.5, 26.5, 1.8, .7, 4.4, leaf);
-      for (const [tx, tz] of [[101.5, 27.5], [109, 28.5], [126, 17], [132.5, 17.5]] as const) { cylinder(tx, .75, tz, .7, .1, wood); cylinder(tx, .38, tz, .08, .75, dark); low(tx, tz, 1.4, 1.4, .8); box(tx, 2.5, tz, 2.4, .1, 2.4, canvas[Math.abs(Math.round(tx)) % canvas.length]); cylinder(tx, 1.6, tz, .05, 1.8, dark); }
+      for (const out of [-1, 1]) kit.life.foodStalls(105.5, 19 + out * .85, 3.4, 1.7, out > 0 ? 0 : Math.PI, 2); solid(105.5, 19, 3.4, 3.4); box(105.5, 3.2, 19, 4.6, .3, 4.6, fabric[2]);
+      kit.life.planter(129.5, 26.5, 2.4, 5, 1.5); low(129.5, 26.5, 2.4, 5, 1.2);
+      for (const [tx, tz] of [[101.5, 27.5], [109, 28.5], [126, 17], [132.5, 17.5]] as const) { kit.life.cafeTable(tx, tz, canvas[Math.abs(Math.round(tx)) % canvas.length]); low(tx, tz, 1.4, 1.4, .8); }
       for (const [mx, mz, w, n] of [[108.8, 13.7, 9, 0], [125.4, 13.7, 9, 2], [109.2, 31.3, 9, 3], [126, 31.3, 9, 5]] as const) {
         box(mx - w * .22, 4.3, mz, w * .5, 7.4, .16, lane[n % lane.length]); box(mx + w * .2, 5.6, mz, w * .36, 4.2, .2, lane[(n + 3) % lane.length]); box(mx + w * .28, 2, mz, w * .3, 2.6, .24, lane[(n + 1) % lane.length]);
       }
@@ -447,12 +447,11 @@ export function* buildKampongGlamSteps() {
     // small market walked into by its corners. None is tall enough to hide the dome.
     for (const [sx, sz, turned, n] of [[5, -88, 0, 2], [14, -68, 0, 5], [-1.5, -76, 1, 0], [21.5, -80, 1, 3]] as const) {
       const w = turned ? 2.2 : 5, d = turned ? 5 : 2.2;
-      box(sx, 1.25, sz, w, 2.5, d, lane[n], scene, true); solid(sx, sz, w + .2, d + .2); box(sx, 2.8, sz, w + 1.2, .2, d + 1.2, canvas[n % 5]);
-      for (const u of [-1.4, 0, 1.4]) box(sx + (turned ? 0 : u), 2.2, sz + (turned ? u : 0), turned ? 2.3 : 1, .5, turned ? 1 : 2.3, fabric[(n + Math.round(u) + 2) % 5]);
+      kit.life.awningStall(sx, sz, 5, 2.2, turned ? Math.PI / 2 : 0, n, canvas[n % 5], 0, [fabric[n % 5], fabric[(n + 2) % 5], fabric[(n + 3) % 5]]); solid(sx, sz, w + .2, d + .2);
     }
     // Bali Lane's lawn: a low planter along the lane, and trees.
     for (const [x, z] of [[162.5, -1.5], [162, 34], [158.5, 62.5]] as const) shade('yellow-rain-tree', x, z, 9);
-    for (const z of [36, 50]) { box(154.6, .5, z, 1, 1, 7, stone); low(154.6, z, 1, 7, 1); box(154.6, 1.2, z, .7, .5, 6.4, leaf); }
+    for (const z of [36, 50]) { kit.life.planter(154.6, z, 1, 7, 1.3); low(154.6, z, 1, 7, 1); }
 
     // The bazaar on Ophir field: two lines of food stalls under striped awnings with an aisle between them, a dining
     // tent in the middle, and rain trees down the road side. The stalls are out of step, so nobody sees the length
@@ -460,11 +459,7 @@ export function* buildKampongGlamSteps() {
     {
       const stall = (x: number, z: number, yaw: number, index: number) => {
         const f = frame(x, z, yaw), i = ((index % 64) + 64) % 64;
-        f.b(0, 1.05, 0, 4.6, 2.7, 2.2, painted[i % painted.length]); f.s(0, 0, 4.8, 2.4);
-        f.b(0, 2.5, 1.3, 5, .28, .7, wood);
-        for (const dx of [-1.5, 0, 1.5]) f.b(dx, 2.75, .8, 1.1, .5, .8, fabric[(i + Math.round(dx) + 3) % fabric.length]);
-        f.b(0, 3.7, 1.5, 5.2, .16, 3.2, canvas[i % canvas.length], true, .32);
-        for (const dx of [-2.4, 2.4]) f.c(dx, 1.7, 2.9, .07, 3.4, dark);
+        kit.life.awningStall(x, z, 4.6, 2.2, yaw, i, canvas[i % canvas.length]); f.s(0, 0, 4.8, 2.4);
       };
       [-146, -134, -122, -84, -72, -60, -48].forEach((z, i) => stall(143.4, z, Math.PI / 2, i));
       [-140, -128, -116, -78, -66, -54].forEach((z, i) => stall(164.6 - (z > -100 ? (z + 100) * .09 : 0), z, -Math.PI / 2, i + 3));

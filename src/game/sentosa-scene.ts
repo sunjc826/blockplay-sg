@@ -238,25 +238,22 @@ export function* buildSentosaSteps() {
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { round(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   yield;
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number, h = 1.1) => { box(x, (h - .5) / 2, z, w, h - .5, d, concrete); box(x, h - .25, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, h); };
+  const planter = (x: number, z: number, w: number, d: number, h = 1.1) => { kit.life.planter(x, z, w, d, h, lift); low(x, z, w, d, h); };
   yield;
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, axis: 'x' | 'z' = 'x') => { const [w, d] = axis === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, axis: 'x' | 'z' = 'x') => { kit.life.bench(x, z, axis === 'x' ? 0 : Math.PI / 2, lift); const [w, d] = axis === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   yield;
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, axis: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = axis === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, axis === 'x' ? .08 : 1.5, .9, axis === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (axis === 'x' ? .2 : 0), .55, pz + (axis === 'x' ? 0 : .2), axis === 'x' ? .12 : 1.6, .6, axis === 'x' ? 1.6 : .12, i > 0 ? coral : teal); }
-    low(x, z, axis === 'x' ? 4.4 : 1.6, axis === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, axis: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, axis === 'x' ? 0 : Math.PI / 2, lift); low(x, z, axis === 'x' ? 4.4 : 1.7, axis === 'x' ? 1.7 : 4.4, 1); };
   yield;
   /** A small building you cannot enter: a kiosk, a booth. It stops nothing above its roof. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); low(x, z, w, d, h + .3); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h, lift); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); low(x, z, w, d, h + .3); };
   yield;
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { round(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   yield;
   /** A round table with its stools, as outside a coffee shop or in a hawker centre: waist high. */
-  const table = (x: number, z: number, top: THREE.Material = stone) => { round(x, .4, z, .8, .8, top); low(x, z, 1.7, 1.7, .8); };
+  const table = (x: number, z: number, top: THREE.MeshStandardMaterial = stone) => { kit.life.stoneTable(x, z, lift, top); low(x, z, 1.7, 1.7, .8); };
   yield;
   /** A vehicle standing still: a car, a van, a lorry. */
   const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z', lift); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
@@ -426,7 +423,7 @@ export function* buildSentosaSteps() {
   const tramStop = (x: number, z: number) => { const r = { minX: x - 3, maxX: x + 3, minZ: z - 1.3, maxZ: z + 1.3 }; for (const dx of [-2.6, 2.6]) post(x + dx, z + 1, 2.6, wood, .14); pitched(r, 2.7, 1, 'x', thatch, .5); overhead(r, 2.6, 4); box(x, .45, z + .7, 4, .12, .6, plank); low(x, z + .7, 4, .6, .5); box(x + 3.6, 1.4, z - .6, .5, 2.8, .12, teal); solid(x + 3.6, z - .6, .5, .2); };
   yield;
   /** A market stall: a counter under a striped awning. */
-  const stall = (x: number, z: number, n: number, axis: 'x' | 'z' = 'x') => { const [w, d] = axis === 'x' ? [3.6, 2.2] : [2.2, 3.6]; box(x, .55, z, w, 1.1, d, n % 2 ? pale : wood); for (let i = 0; i < 4; i++) box(x + (axis === 'x' ? (i - 1.5) * .8 : 0), 1.25, z + (axis === 'z' ? (i - 1.5) * .8 : 0), .5, .3, .5, cloth[(n + i) % 4]); for (const s of [-1, 1]) for (const t of [-1, 1]) box(x + s * (w / 2 - .1), 1.4, z + t * (d / 2 - .1), .1, 2.8, .1, steel); box(x, 2.85, z, w + .8, .16, d + .8, cloth[n % 4], scene, true); low(x, z, w, d, 1.4); overhead({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }, 2.7, 3); };
+  const stall = (x: number, z: number, n: number, axis: 'x' | 'z' = 'x') => { const [w, d] = axis === 'x' ? [3.6, 2.2] : [2.2, 3.6]; kit.life.awningStall(x, z, 3.6, 2.2, axis === 'x' ? 0 : Math.PI / 2, n, cloth[n % 4], lift); low(x, z, w, d, 2.3); overhead({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }, 2.3, 3); };
   yield;
   /** A round planter with a palm in it. */
   const palmTub = (x: number, z: number, h = 7, species: 'royal' | 'coconut' | 'footstool' = 'royal') => { round(x, .4, z, 1.5, .8, concrete); round(x, .84, z, 1.3, .1, leaf); low(x, z, 2.8, 2.8, .85); palm(x, z, h, species, true); };

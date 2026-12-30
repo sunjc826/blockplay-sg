@@ -174,26 +174,23 @@ export function* buildTuasSteps() {
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number) => { box(x, .3, z, w, .6, d, concrete); box(x, .85, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, 1.1); };
+  const planter = (x: number, z: number, w: number, d: number) => { kit.life.planter(x, z, w, d); low(x, z, w, d, 1.1); };
   /** A bench: timber slats on dark legs with a back rail, turned to `yaw`. Knee high. */
   const seat = (x: number, z: number, yaw: number) => {
     const c = Math.cos(yaw), q = Math.sin(yaw);
-    turned(x, .44, z, 3, .1, .62, yaw, wood, true); turned(x - q * .32, .78, z - c * .32, 3, .34, .08, yaw, wood);
-    for (const u of [-1.2, 1.2]) turned(x + c * u, .2, z - q * u, .1, .4, .56, yaw, dark);
-    turnedSolid(x, z, 3, .7, yaw, .5);
+    turned(x, .4, z, 1.9, .1, .5, yaw, wood, true); turned(x - q * .26, .7, z - c * .26, 1.9, .34, .06, yaw, wood);
+    for (const u of [-.75, .75]) turned(x + c * u, .18, z - q * u, .1, .36, .46, yaw, dark);
+    turnedSolid(x, z, 1.9, .6, yaw, .45);
   };
   const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => seat(x, z, along === 'x' ? 0 : Math.PI / 2);
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = along === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, along === 'x' ? .08 : 1.5, .9, along === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (along === 'x' ? .2 : 0), .55, pz + (along === 'x' ? 0 : .2), along === 'x' ? .12 : 1.6, .6, along === 'x' ? 1.6 : .12, i > 0 ? rust : louver); }
-    low(x, z, along === 'x' ? 4.4 : 1.6, along === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, along === 'x' ? 0 : Math.PI / 2); low(x, z, along === 'x' ? 4.4 : 1.7, along === 'x' ? 1.7 : 4.4, 1); };
   /** A small building you cannot enter: a kiosk, a booth. It stops nothing above its roof. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A stone table with four stools, as under a void deck or in a hawker centre: waist high. */
-  const table = (x: number, z: number) => { cylinder(x, .4, z, .8, .8, stone); low(x, z, 1.7, 1.7, .8); };
+  const table = (x: number, z: number) => { kit.life.stoneTable(x, z); low(x, z, 1.7, 1.7, .8); };
   /** A vehicle standing still: a bus, a lorry, a taxi. */
   const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z'); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z. */

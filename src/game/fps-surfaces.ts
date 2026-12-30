@@ -131,12 +131,22 @@ export function materialSurface(material: THREE.Material | undefined, normalY = 
     opacity: material.transparent ? material.opacity : 1, name: material.name, normalY });
 }
 
+/** The kinds a merged mesh may be made of, in the order its `surface` attribute numbers them. */
+export const PATCH_SURFACES = ['concrete', 'wood', 'metal', 'foliage'] as const satisfies readonly SurfaceKind[];
+/** What the struck face of a merged mesh is made of, where its corners say so in a `surface` attribute: that goes with
+ * a face wherever a later pass moves it (surface-ownership.ts). */
+export function patchSurface(hit: Pick<THREE.Intersection, 'object' | 'faceIndex'>): SurfaceKind | undefined {
+  const geometry = (hit.object as THREE.Mesh).geometry as THREE.BufferGeometry | undefined, kinds = geometry?.getAttribute('surface'), face = hit.faceIndex;
+  return kinds && !geometry!.index && face !== undefined && face !== null ? PATCH_SURFACES[Math.round(kinds.getX(face * 3))] : undefined;
+}
+
 /**
  * The surface a raycast struck. An explicit tag anywhere up the parent chain
  * wins, so a whole character rig can be declared flesh once at its root; the
  * struck face's own material is read otherwise.
  */
-export function hitSurface(hit: Pick<THREE.Intersection, 'object' | 'face'>, normalY = 0): SurfaceKind {
+export function hitSurface(hit: Pick<THREE.Intersection, 'object' | 'face' | 'faceIndex'>, normalY = 0): SurfaceKind {
+  const patch = patchSurface(hit); if (patch) return patch;
   for (let node: THREE.Object3D | null = hit.object; node; node = node.parent)
     if (isSurfaceKind(node.userData.impactSurface)) return node.userData.impactSurface;
   const material = (hit.object as THREE.Mesh).material;

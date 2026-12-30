@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BallisticPoint } from './fps-ballistics';
 import { SPEED_OF_SOUND } from './combat-event-audio';
 import { createSceneCover } from './scene-cover';
-import { hitSurface, type SurfaceKind } from './fps-surfaces';
+import { hitSurface, patchSurface, type SurfaceKind } from './fps-surfaces';
 import { impactSurfaceNormal } from './fps-impact-normal';
 
 export interface GunshotReflection { delay: number; gain: number; cutoff: number }
@@ -123,7 +123,7 @@ export function createSceneGunshotAcoustics(scene: THREE.Scene, clock?: () => nu
     let surface = hitSurface(hit, normal.y);
     if (surface === 'foliage') {
       const mesh = hit.object as THREE.Mesh, material = Array.isArray(mesh.material) ? mesh.material[hit.face?.materialIndex ?? 0] : mesh.material;
-      let explicit = material?.userData.impactSurface === 'foliage' || /leaf|leaves|foliage|hedge|grass/i.test(material?.name ?? '');
+      let explicit = patchSurface(hit) === 'foliage' || material?.userData.impactSurface === 'foliage' || /leaf|leaves|foliage|hedge|grass/i.test(material?.name ?? '');
       for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) explicit ||= node.userData.impactSurface === 'foliage';
       if (!explicit) surface = 'concrete';
     }

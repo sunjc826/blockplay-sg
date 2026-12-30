@@ -172,20 +172,17 @@ export function* buildUpperThomsonSteps() {
   /** A post that holds a roof up and stops a round. */
   const post = (x: number, z: number, h: number, material: THREE.Material = concrete, r = .3) => { cylinder(x, h / 2, z, r, h, material); solid(x, z, r * 2 + .1, r * 2 + .1); };
   /** A planter: a concrete trough with a clipped hedge in it, waist high. */
-  const planter = (x: number, z: number, w: number, d: number, h = 1.1) => { box(x, (h - .5) / 2, z, w, h - .5, d, concrete); box(x, h - .25, z, w - .3, .5, d - .3, leaf); low(x, z, w, d, h); };
+  const planter = (x: number, z: number, w: number, d: number, h = 1.1) => { kit.life.planter(x, z, w, d, h); low(x, z, w, d, h); };
   /** A bench of timber slats, knee high. */
-  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { const [w, d] = along === 'x' ? [3, .7] : [.7, 3]; box(x, .25, z, w, .5, d, wood); low(x, z, w, d, .5); };
+  const bench = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bench(x, z, along === 'x' ? 0 : Math.PI / 2); const [w, d] = along === 'x' ? [1.9, .6] : [.6, 1.9]; low(x, z, w, d, .45); };
   /** A rack of bicycles: hoops with a few frames leaning in them, hip high. */
-  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => {
-    for (let i = -2; i <= 2; i++) { const [px, pz] = along === 'x' ? [x + i * .9, z] : [x, z + i * .9]; box(px, .45, pz, along === 'x' ? .08 : 1.5, .9, along === 'x' ? 1.5 : .08, steel); if (i % 2) box(px + (along === 'x' ? .2 : 0), .55, pz + (along === 'x' ? 0 : .2), along === 'x' ? .12 : 1.6, .6, along === 'x' ? 1.6 : .12, i > 0 ? rust : teal); }
-    low(x, z, along === 'x' ? 4.4 : 1.6, along === 'x' ? 1.6 : 4.4, 1);
-  };
+  const rack = (x: number, z: number, along: 'x' | 'z' = 'x') => { kit.life.bikes(x, z, 4.4, along === 'x' ? 0 : Math.PI / 2); low(x, z, along === 'x' ? 4.4 : 1.7, along === 'x' ? 1.7 : 4.4, 1); };
   /** A small building you cannot enter: a kiosk, a booth. It stops nothing above its roof. */
-  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
+  const hut = (x: number, z: number, w: number, d: number, h: number, wallMat: THREE.Material, roof: THREE.Material) => { if (wallMat !== glass) kit.life.fittings(x, z, w, d, h); box(x, h / 2, z, w, h, d, wallMat, scene, true); box(x, h + .15, z, w + .8, .3, d + .8, roof); kit.obstacles.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: 0, maxY: h + .3 }); };
   /** A lamp on a tall post. */
   const lamp = (x: number, z: number) => { cylinder(x, 3.2, z, .16, 6.4, dark); box(x, 6.2, z, .8, .3, .8, pale); solid(x, z, .5, .5); };
   /** A round table with its stools, as outside a coffee shop or in a hawker centre: waist high. */
-  const table = (x: number, z: number, top: THREE.Material = stone) => { cylinder(x, .4, z, .8, .8, top); low(x, z, 1.7, 1.7, .8); };
+  const table = (x: number, z: number, top: THREE.MeshStandardMaterial = stone) => { kit.life.stoneTable(x, z, 0, top); low(x, z, 1.7, 1.7, .8); };
   /** A vehicle standing still: a car, a van, a lorry. */
   const vehicle = (x: number, z: number, w: number, d: number, h: number, body: THREE.Material) => { if (isCarSized(w, d, h)) { parkCar(scene, x, z, w > d ? 'x' : 'z'); return solid(x, z, w, d); } box(x, h / 2 + .3, z, w, h, d, body, scene, true); box(x, h * .62 + .3, z, w + .08, h * .3, d + .08, dark); box(x, .25, z, w - .2, .5, d * .8, dark); solid(x, z, w, d); };
   /** A pitched roof of two planes over a rectangle, with its ridge along x or z. */
@@ -388,15 +385,15 @@ export function* buildUpperThomsonSteps() {
     const l = UPPER_THOMSON_SHOP_LANE, lc = centre(l);
     box(lc.x, 4.4, lc.z, lc.w, .25, lc.d + .6, awning, scene, true); overhead(l, 4.2, 4.8);
     for (let x = l.minX + 2; x < l.maxX; x += 4) box(x, 3.7, lc.z, .5, .6, .5, x % 8 ? rust : gold);
-    hut(l.minX + 1.8, l.minZ + 1.6, 3, 2.4, 2.4, white, teal); box(l.minX + 1.6, .5, l.maxZ - .9, 2.4, 1, 1, wood); low(l.minX + 1.6, l.maxZ - .9, 2.4, 1, 1);
+    hut(l.minX + 1.8, l.minZ + 1.6, 3, 2.4, 2.4, white, teal); kit.life.crates(l.minX + 1.6, l.maxZ - .9, 2.4, 1, 1); low(l.minX + 1.6, l.maxZ - .9, 2.4, 1, 1);
     box(l.maxX - 1, .8, l.minZ + .8, 1, 1.6, 1, safety); low(l.maxX - 1, l.minZ + .8, 1, 1, 1.6); table(l.maxX - 1.2, l.maxZ - 1.2);
   }
   // The coffee shop on the Venus Drive corner: open on two sides under a zinc roof on square columns, a row of stalls
   // along its back wall with their signboards, round tables, ceiling fans and a drinks counter.
   {
     const k = UPPER_THOMSON_COFFEE_SHOP, kc = centre(k);
-    wall({ minX: k.minX, maxX: k.minX + 5, minZ: k.minZ, maxZ: k.maxZ }, 3.6, pale);
-    for (const [i, dz] of [-4.4, 0, 4.4].entries()) { box(k.minX + 5.14, 1.5, kc.z + dz, .22, 2, 3.4, dark); box(k.minX + 5.3, 3, kc.z + dz, .4, .8, 3.8, [teal, rust, orange][i]); box(k.minX + 5.5, 1, kc.z + dz, .6, .16, 3.4, steel); }
+    wall({ minX: k.minX, maxX: k.minX + 2, minZ: k.minZ, maxZ: k.maxZ }, 3.6, pale);
+    kit.life.foodStalls(k.minX + 3.5, kc.z, kc.d, 3, Math.PI / 2, 2); box(k.minX + 3.5, 3.3, kc.z, 3, .6, kc.d, pale); solid(k.minX + 3.5, kc.z, 3, kc.d);
     for (const x of [kc.x - 1, k.maxX - .6]) for (const z of [k.minZ + .6, k.maxZ - .6]) { box(x, 2.1, z, .7, 4.2, .7, pale); solid(x, z, .8, .8); }
     pitched(k, 4.3, 1.4, 'x', zinc, 1.2); overhead(k, 4.2, 6.2);
     for (const [dx, dz] of [[1, -3.6], [1, 3.4], [6, -3.2], [6, 3.6]] as const) table(kc.x + dx, kc.z + dz);
@@ -502,10 +499,10 @@ export function* buildUpperThomsonSteps() {
     box(hc.x, 6.6, hc.z, hc.w + 3, .6, hc.d + 3, rust, scene, true); box(hc.x, 6.22, hc.z, hc.w + 2, .12, hc.d + 2, white); box(hc.x, 7.6, hc.z, hc.w - 12, .5, hc.d - 12, white); overhead(h, 6.2, 7.8);
     for (let x = h.minX + 1; x <= h.maxX; x += (hc.w - 2) / 6) for (const z of [h.minZ + 1, h.maxZ - 1]) post(x, z, 6.3, concrete, .35);
     // Stalls along the north side, left open at the hall's middle, and across each end.
-    for (let x = h.minX + 5; x < h.maxX - 4; x += 8.6) { if (Math.abs(x - hc.x) < 7) continue; box(x, 1.6, h.minZ + 3.4, 6.4, 3.2, 3.6, white, scene, true); solid(x, h.minZ + 3.4, 6.4, 3.6); box(x, 3.5, h.minZ + 5.4, 6.4, .7, .3, [rust, teal, gold, busRed, navy, greenTile][Math.round((x - h.minX) / 8.6) % 6]); box(x, 1.1, h.minZ + 5.3, 5.6, .2, .5, steel); }
-    for (const [i, x] of [h.minX + 3, h.maxX - 3].entries()) for (const z of [hc.z - 1, hc.z + 9]) { box(x, 1.6, z, 3.6, 3.2, 6.4, white, scene, true); solid(x, z, 3.6, 6.4); box(x + (i ? -2 : 2), 3.5, z, .3, .7, 6.4, [gold, navy, teal, rust][i * 2 + (z > hc.z ? 1 : 0)]); }
+    for (let x = h.minX + 5; x < h.maxX - 4; x += 8.6) { if (Math.abs(x - hc.x) < 7) continue; kit.life.foodStalls(x, h.minZ + 3.4, 6.4, 3.6, 0, Math.round(x / 3)); solid(x, h.minZ + 3.4, 6.4, 3.6); }
+    for (const [i, x] of [h.minX + 3, h.maxX - 3].entries()) for (const z of [hc.z - 1, hc.z + 9]) { kit.life.foodStalls(x, z, 6.4, 3.6, i ? -Math.PI / 2 : Math.PI / 2, i * 2 + Math.round(z)); solid(x, z, 3.6, 6.4); }
     for (let x = h.minX + 12; x < h.maxX - 9; x += 6.6) for (const z of [hc.z - 1.5, hc.z + 7.5]) { if (Math.abs(x - hc.x) < 5.4) continue; table(x, z); }
-    for (const dx of [-7, 7]) { box(hc.x + dx, 1, h.maxZ - 3, 1.2, 2, 3.4, steel, scene, true); low(hc.x + dx, h.maxZ - 3, 1.2, 3.4, 2); }
+    for (const dx of [-7, 7]) { kit.life.trayReturn(hc.x + dx, h.maxZ - 3, 3.4, Math.PI / 2); low(hc.x + dx, h.maxZ - 3, .7, 3.4, 1.6); }
     sign('SHUNFU MART', hc.x, 7.6, h.maxZ + 1.7, 18, 1.3, '#7c3a2a'); sign('SHUNFU MART', hc.x, 7.6, h.minZ - 1.7, 18, 1.3, '#7c3a2a').rotation.y = Math.PI;
     for (const dx of [-24, 24]) { planter(hc.x + dx, h.maxZ + 4.4, 10, 1.6); bench(hc.x + dx, h.maxZ + 6.6); }
     rack(h.minX - 4, hc.z - 8, 'z'); rack(h.minX - 4, hc.z + 8, 'z'); planter(h.minX - 12, hc.z, 1.6, 14); lamp(h.minX - 8, h.minZ - 2); lamp(h.minX - 8, h.maxZ + 4);

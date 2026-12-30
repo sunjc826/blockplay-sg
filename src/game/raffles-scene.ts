@@ -305,7 +305,7 @@ export function* buildRafflesSteps() {
     // Offsets are inland from the rail, at right angles to the shore; the shore runs west to east, so inland is south.
     const at=(d:number):[number,number]=>[p.x+Math.sin(p.yaw)*d,p.z+Math.cos(p.yaw)*d];
     if(i%2===0){const [x,z]=at(1.5);cylinder(x,0.35,z,0.28,0.7,dark);cylinder(x,0.74,z,0.36,0.1,dark);obstacles.push({minX:x-0.36,maxX:x+0.36,minZ:z-0.36,maxZ:z+0.36,minY:0,maxY:0.8});}
-    if(i%4===1){const [x,z]=at(1.7);const seat=turned(x,0.5,z,3.2,0.16,0.9,p.yaw,wood),back=turned(x+Math.sin(p.yaw)*0.4,0.95,z+Math.cos(p.yaw)*0.4,3.2,0.7,0.12,p.yaw,wood);obstacles.push(walkableBox(seat),walkableBox(back));for(const e of [-1.3,1.3])turned(x+Math.cos(p.yaw)*e,0.21,z-Math.sin(p.yaw)*e,0.18,0.42,0.8,p.yaw,dark);}
+    if(i%4===1){const [x,z]=at(1.7);const seat=turned(x,0.42,z,1.9,0.1,0.55,p.yaw,wood),back=turned(x+Math.sin(p.yaw)*0.27,0.74,z+Math.cos(p.yaw)*0.27,1.9,0.4,0.07,p.yaw,wood);obstacles.push(walkableBox(seat),walkableBox(back));for(const e of [-.75,.75])turned(x+Math.cos(p.yaw)*e,0.18,z-Math.sin(p.yaw)*e,0.1,0.36,0.5,p.yaw,dark);}
     if(i%5===3){const [x,z]=at(1.4);box(x,2.6,z,0.2,5.2,0.2,dark);solid(x,z,0.3,0.3);for(const e of [-0.85,0.85]){turned(x+Math.cos(p.yaw)*e,4.8,z-Math.sin(p.yaw)*e,0.5,0.8,0.5,p.yaw,pale);turned(x+Math.cos(p.yaw)*e,5.3,z-Math.sin(p.yaw)*e,0.65,0.18,0.65,p.yaw,dark);}}
     if(i%7===5&&p.x>-86&&p.x<150){const [x,z]=at(4.6);if(fits(x,z,3))shade(p.x>60?'yellow-rain-tree':'rain-tree',x,z,9);}
   });
@@ -378,7 +378,7 @@ export function* buildRafflesSteps() {
     // Grass grows where the greens are, not across their shared box, which takes in the sunken streets between them.
     const mesh=new THREE.Mesh(geo(yield* streets.offRoadSteps('greens',mergeGeometries(parts,false)!)),turf);mesh.receiveShadow=true;mesh.userData.exactFootprint=true;scene.add(mesh);parts.forEach(part=>part.dispose());
     for(const green of RAFFLES_GREENS)for(const [x,z,species,height] of green.trees)if(fits(x,z,2))shade(species,x,z,height);
-    for(const [x,z,yaw] of [[-262,214,0.4],[-238,236,-0.3],[-226,196,1.2],[238,212,0.5],[260,174,-0.9],[226,232,0.2]] as const){const seat=turned(x,0.5,z,3.2,0.16,0.9,yaw,wood);obstacles.push(walkableBox(seat));for(const e of [-1.3,1.3])turned(x+Math.cos(yaw)*e,0.21,z-Math.sin(yaw)*e,0.18,0.42,0.8,yaw,dark); yield;}
+    for(const [x,z,yaw] of [[-262,214,0.4],[-238,236,-0.3],[-226,196,1.2],[238,212,0.5],[260,174,-0.9],[226,232,0.2]] as const){const seat=turned(x,0.42,z,1.9,0.1,0.55,yaw,wood);obstacles.push(walkableBox(seat));for(const e of [-.75,.75])turned(x+Math.cos(yaw)*e,0.18,z-Math.sin(yaw)*e,0.1,0.36,0.5,yaw,dark); yield;}
   }
   // Towers on the slant: each stands on a street block with its ground floor set back behind columns, so there is a
   // covered walk under it on every side.

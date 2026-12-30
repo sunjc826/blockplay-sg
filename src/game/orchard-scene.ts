@@ -569,10 +569,10 @@ export function* buildOrchardSteps() {
 
   // The lanes between the malls and the yards behind them: kiosks, planters, parked vans and stacked crates, so a
   // walk from the boulevard to Orchard Turn has things to stand behind and the yards read as working ground.
-  const kiosk = (x: number, z: number, yaw: number, name: string) => { const f = frame(x, z, yaw); f.b(0, 1.5, 0, 4.4, 3, 3, dark); f.s(0, 0, 4.4, 3); f.b(0, 3.3, 0.6, 5.4, 0.25, 4.6, awning, true); f.b(0, 1.2, 1.6, 4, 0.2, 0.5, wood); f.sign(name, 0, 2.6, 1.56, 3.6, 0.6, '#2c4450'); };
-  const planter = (x: number, z: number, yaw: number) => { const f = frame(x, z, yaw); f.b(0, 0.5, 0, 6, 1, 2, concrete); f.s(0, 0, 6, 2, 1); for (const dx of [-1.8, 1.8]) { const [px, pz] = f.at(dx, 0); kit.palm('sealing-wax', px, pz, 4.5, 1); } };
+  const kiosk = (x: number, z: number, yaw: number, name: string) => { const f = frame(x, z, yaw); if (name === 'KOPI') kit.life.foodStalls(x, z, 4.4, 3, yaw, 2); else { f.b(0, 1.5, 0, 4.4, 3, 3, dark); f.sign(name, 0, 2.6, 1.56, 3.6, 0.6, '#2c4450'); const [px, pz] = f.at(0, 1.75); kit.life.produceStalls(px, pz, 4, .5, yaw); } f.s(0, 0, 4.4, 3); f.b(0, 3.3, 0.6, 5.4, 0.25, 4.6, awning, true); };
+  const planter = (x: number, z: number, yaw: number) => { const f = frame(x, z, yaw); kit.life.planter(x, z, 6, 2, 1, 0, yaw); f.s(0, 0, 6, 2, 1); for (const dx of [-1.8, 1.8]) { const [px, pz] = f.at(dx, 0); kit.palm('sealing-wax', px, pz, 4.5, 1); } };
   const van = (x: number, z: number, yaw: number, paint: THREE.Material) => { const f = frame(x, z, yaw); f.b(0, 1.25, 0, 5.4, 2.1, 2.2, paint, true); f.b(1.9, 1.7, 0, 1.3, 0.8, 2.24, glass); f.b(0, 0.25, 0, 4.6, 0.5, 2.1, dark); f.s(0, 0, 5.4, 2.2, 2.4); };
-  const crates = (x: number, z: number, yaw: number) => { const f = frame(x, z, yaw); f.b(0, 0.6, 0, 2.4, 1.2, 1.6, wood); f.b(2.5, 0.6, 0.2, 2.4, 1.2, 1.6, sand); f.b(1.2, 1.7, 0.1, 2.2, 1, 1.5, wood); f.s(1.25, 0.1, 5, 1.9, 1.2); };
+  const crates = (x: number, z: number, yaw: number) => { const f = frame(x, z, yaw); for (const [u, v, long, y] of [[0, 0, 2.4, 0], [2.5, 0.2, 2.4, 0], [1.2, 0.1, 2.2, 1.2]] as const) { const [px, pz] = f.at(u, v); kit.life.crates(px, pz, long, y ? 1.5 : 1.6, y ? .9 : 1.2, yaw, y); } f.s(1.25, 0.1, 5, 1.9, 1.2); };
   yield;
   kiosk(-71, 40, Math.PI / 2, 'KOPI'); kiosk(-45, 78, -Math.PI / 2, 'NEWS'); kiosk(45, 46, -Math.PI / 2, 'KOPI'); kiosk(68, 82, Math.PI / 2, 'NEWS');
   for (const [x, z, yaw] of [[-66, 64, 1.5], [-49, 52, 1.6], [-68, 94, 1.45], [64, 60, 1.6], [47, 72, 1.5], [66, 104, 1.6]] as const) planter(x, z, yaw);
