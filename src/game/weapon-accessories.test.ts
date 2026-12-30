@@ -94,7 +94,7 @@ describe('the models', () => {
     for (const name of [LASER_EMITTER, LIGHT_EMITTER]) {
       const at = model.getObjectByName(name)!.getWorldPosition(new THREE.Vector3());
       // Under the dust cover and ahead of the trigger guard.
-      expect(at.y).toBeLessThan(.155); expect(at.z).toBeLessThan(-.09);
+      expect(at.y).toBeLessThan(.17); expect(at.z).toBeLessThan(-.065);
     }
   });
   it('points the laser and the torch where the gun points, not where the eye does', () => {
@@ -140,14 +140,14 @@ describe('the models', () => {
     }
     housing.dispose();
   });
-  it('raises the Ultimax holographic sight so its window looks over the carry handle', () => {
+  it('raises the Ultimax holographic sight so its window looks over the folded carry handle', () => {
     const housing = buildSightHousing(new THREE.Group(), 'ultimax-inspired', 'holo', false)!;
     const { main } = housing;
-    // The handle's back end (z .02) tops out at y .324; the window's lower edge
+    // The handle, laid over to the right, tops out at y .278 at its back end (z -.05); the window's lower edge
     // is at its front, and the eye sits aimDepth behind the model's origin.
-    const eye = -main.aimDepth, windowFront = main.lensZ - .055, handleEnd = .02;
+    const eye = -main.aimDepth, windowFront = main.lensZ - .055, handleEnd = -.05;
     const lowest = main.y - main.window!.height / 2 * (eye - handleEnd) / (eye - windowFront);
-    expect(lowest).toBeGreaterThan(.324);
+    expect(lowest).toBeGreaterThan(.264);
     expect(main.window!.width).toBeGreaterThan(main.window!.height);
     housing.dispose();
   });

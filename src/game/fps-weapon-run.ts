@@ -15,7 +15,7 @@ const carries: Readonly<Record<string, RunCarry>> = {
   'xm8-inspired': { pose: [-.032, -.080, .065, -.20, .35, .27], sway: [.028, .016, .012, .030, .035, .045], mass: 3.4 },
   'm16-inspired': { pose: [-.046, -.078, .045, -.17, .49, .32], sway: rifleSway, mass: 3.3 },
   'mp5-inspired': { pose: [-.034, -.080, .070, -.19, .40, .32], sway: [.028, .017, .013, .032, .036, .046], mass: 2.5 },
-  'g36-inspired': { pose: [-.045, -.075, .055, -.18, .48, .34], sway: rifleSway, mass: 3.6 },
+  'g36-inspired': { pose: [-.030, .000, -.065, -.12, .40, .32], sway: rifleSway, mass: 3.6 },
   'ff-scar-l': { pose: [-.040, -.070, .060, -.17, .44, .30], sway: rifleSway, mass: 3.6 },
   'ff-scar-h': { pose: [-.050, -.090, .050, -.19, .48, .28], sway: [.020, .013, .009, .022, .026, .034], mass: 4.2 },
   'cc-network': { pose: [-.040, -.075, .060, -.18, .45, .33], sway: rifleSway, mass: 3.4 },
@@ -26,12 +26,12 @@ const carries: Readonly<Record<string, RunCarry>> = {
   'ff-oicw': { pose: [-.035, -.115, .045, -.13, .38, .22], sway: supportSway, mass: 6.8 },
   'cc-qts11': { pose: [-.040, -.100, .055, -.15, .41, .26], sway: [.019, .012, .009, .022, .025, .032], mass: 5.6 },
   // Support weapons sit low with room for the drum/box and less wrist motion.
-  'ultimax-inspired': { pose: [-.025, -.120, .035, -.18, .38, .20], sway: [.020, .014, .010, .023, .026, .032], mass: 5 },
+  'ultimax-inspired': { pose: [-.030, .005, -.060, -.12, .40, .26], sway: [.020, .014, .010, .023, .026, .032], mass: 5 },
   'mg4-inspired': { pose: [-.035, -.130, .025, -.16, .40, .18], sway: supportSway, mass: 8.2 },
   'mag-inspired': { pose: [-.045, -.145, .015, -.12, .46, .16], sway: [.013, .010, .007, .015, .018, .022], mass: 11.8 },
   'cis50-inspired': { pose: [-.020, -.175, -.015, -.08, .25, .10], sway: [.009, .008, .005, .010, .012, .015], mass: 30 },
   // Pistol stays close to the right side in a compact, muzzle-down tuck.
-  'p30-inspired': { pose: [.015, -.115, .120, -.42, .16, .12], sway: [.032, .022, .015, .050, .040, .055], mass: .8 },
+  'p30-inspired': { pose: [.005, -.045, .020, -.34, .16, .12], sway: [.032, .022, .015, .050, .040, .055], mass: .8 },
 };
 
 /** Footfall-driven running carry. The body's damped sprint weight eases both

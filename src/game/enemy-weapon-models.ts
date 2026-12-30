@@ -100,6 +100,16 @@ function createKit(root: THREE.Group, id: EnemyWeaponId) {
     const part = mesh(name, new THREE.LatheGeometry(profile.map(([r, v]) => new THREE.Vector2(r, v)), segments), m, 0, y, z, parent);
     part.rotation.x = Math.PI / 2; return part;
   };
+  /** A grip rounded front to back: each row is a height, the front and rear edges there and the half-width. */
+  const upright = (name: string, rows: readonly (readonly [number, number, number, number])[], m: THREE.Material = polymer, parent: THREE.Object3D = root) => {
+    const turns = 26, bend = (v: number) => Math.sign(v) * Math.abs(v) ** .76, positions: number[] = [], uvs: number[] = [], index: number[] = [];
+    for (const [y, front, back, half] of rows) for (let i = 0; i <= turns; i++) { const a = i / turns * Math.PI * 2; positions.push(bend(Math.sin(a)) * half, y, (front + back) / 2 - bend(Math.cos(a)) * (back - front) / 2); uvs.push(i / turns, y * 6); }
+    const n = turns + 1, last = (rows.length - 1) * n;
+    for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < turns; i++) { const a = r * n + i, c = a + n; index.push(a, a + 1, c, a + 1, c + 1, c); }
+    for (let i = 1; i < turns - 1; i++) index.push(0, i + 1, i, last, last + i, last + i + 1);
+    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(index); geometry.computeVertexNormals(); return mesh(name, geometry, m, 0, 0, 0, parent);
+  };
   /** Parts belonging to only some configurations. */
   const variant = (name: string, configs: readonly string[], parent: THREE.Object3D = root) => {
     const group = new THREE.Group(); group.name = `${id}__config-${name}`; group.userData.configs = [...configs]; parent.add(group); return group;
@@ -161,7 +171,7 @@ function createKit(root: THREE.Group, id: EnemyWeaponId) {
     return points;
   };
   const circle = (x: number, y: number, r: number, n = 28): Pt[] => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * r, y + Math.sin(i / n * Math.PI * 2) * r] as Pt);
-  return { root, id, polymer, steel, dark, edge, rubber, smoke, brass, copper, lens, tint, interior, mesh, box, cylinder, crosswise, rod, side, tube, section, rounded, circle, variant, socket, flashHider, boxMagazine, twinDrum };
+  return { root, id, polymer, steel, dark, edge, rubber, smoke, brass, copper, lens, tint, interior, mesh, box, cylinder, crosswise, rod, side, upright, tube, section, rounded, circle, variant, socket, flashHider, boxMagazine, twinDrum };
 }
 
 /** Trigger, guard and pistol grip, with the grip's centre at about (z, .095). */
@@ -238,56 +248,41 @@ function sharpshooterScope(k: Kit, parent: THREE.Object3D) {
 }
 
 /**
- * The G36's carry handle is its sight: a 3x scope runs through the top bar,
- * from the objective in the front leg to the rubber eyecup behind the rear
- * block, and a small 1x reflex rides on top for close work. Only the scope
- * is aimed through; weapon-optics fits its live picture to the eyecup.
+ * The rifle's 3x telescope, on the rail: a squared prism body between a short objective and a rubber eyecup, with a small reflex
+ * riding on top for close work. Only the telescope is aimed through; weapon-optics fits its live picture to the eyecup.
  */
-function dualOptic(k: Kit, parent: THREE.Object3D) {
-  const { height: y, lens, radius } = ENEMY_WEAPON_LAYOUT['g36-inspired'].configs.rifle.optic;
-  k.side('carry-handle', [[.11, .25], [.11, .343], [.098, .35], [-.17, .35], [-.198, .336], [-.205, .25]], .046, k.polymer, parent,
-    [[[.04, .258], [.04, .294], [-.15, .294], [-.172, .258]]]);
-  k.box('handle-seam', .048, .002, .27, 0, .3, -.045, k.dark, parent);
-  for (const z of [.085, -.18]) k.crosswise('handle-bolt', .0055, .052, 0, .262, z, k.edge, parent);
-  // Eyecup: soft rubber standing proud of the rear block, the lens recessed in it.
-  k.tube('scope-eyecup', radius + .009, radius + .0005, .026, y, .123, k.rubber, parent);
+const G36_RAIL = .2645;
+function g36Scope(k: Kit, parent: THREE.Object3D) {
+  const { height: y, lens, radius } = ENEMY_WEAPON_LAYOUT['g36-inspired'].configs.rifle.optic, front = lens - .145, middle = lens - .072;
+  k.box('scope-clamp', .030, .010, .070, 0, G36_RAIL + .003, middle, k.dark, parent);
+  for (const z of [middle - .022, middle + .022]) k.crosswise('scope-clamp-bolt', .0048, .040, 0, G36_RAIL + .003, z, k.edge, parent);
+  k.side('scope-body', [[lens - .022, y - .017], [lens - .022, y + .016], [lens - .034, y + .023], [front + .040, y + .023], [front + .026, y + .017], [front + .026, y - .015], [front + .040, y - .027], [lens - .036, y - .027]], .044, k.dark, parent);
+  k.cylinder('scope-tube', radius + .002, .034, 0, y, lens - .018, k.dark, parent, 28);
+  k.tube('scope-eyecup', radius + .0055, radius + .0005, .026, y, lens - .005, k.rubber, parent);
   k.tube('scope-eyepiece-ring', radius + .0035, radius + .0005, .006, y, lens - .006, k.dark, parent);
-  // Objective, seen only from the front: dark coated glass in a bezel.
-  k.cylinder('scope-objective', .017, .004, 0, y, -.2035, k.lens, parent);
-  k.tube('scope-objective-bezel', .021, .017, .006, y, -.2015, k.dark, parent);
+  k.tube('scope-objective-bell', .0205, .0165, .034, y, front + .014, k.dark, parent); k.cylinder('scope-objective', .0168, .003, 0, y, front + .008, k.lens, parent);
+  k.crosswise('scope-windage', .0085, .012, .027, y, middle, k.edge, parent); k.crosswise('scope-battery', .0085, .012, -.027, y, middle, k.dark, parent);
   // The reflex: a hooded frame with a tinted, slightly raked glass at its front.
-  const base = .35, rear = .095, front = .022;
-  k.box('reflex-base', .036, .01, rear - front, 0, base + .005, (rear + front) / 2, k.polymer, parent);
-  for (const sideX of [-1, 1]) k.box('reflex-wall', .005, .03, rear - front - .004, sideX * .0165, base + .025, (rear + front) / 2, k.polymer, parent);
-  k.box('reflex-hood', .039, .006, rear - front + .01, 0, base + .042, (rear + front) / 2 - .005, k.polymer, parent);
-  k.box('reflex-rear-frame', .036, .005, .006, 0, base + .012, rear - .003, k.dark, parent);
-  const glass = k.mesh('reflex-glass', new THREE.PlaneGeometry(.028, .028), k.tint, 0, base + .025, front + .006, parent);
-  glass.rotation.x = -.2;
-  k.box('reflex-adjuster', .006, .008, .012, .021, base + .02, rear - .02, k.edge, parent);
+  const base = y + .022, rear = middle + .030, nose = middle - .026;
+  k.box('reflex-base', .029, .007, rear - nose, 0, base + .0035, (rear + nose) / 2, k.dark, parent);
+  for (const s of [-1, 1]) k.box('reflex-wall', .0026, .024, .020, s * .0132, base + .018, nose + .012, k.dark, parent);
+  k.box('reflex-hood', .029, .0030, .022, 0, base + .0305, nose + .012, k.dark, parent);
+  const glass = k.mesh('reflex-glass', new THREE.PlaneGeometry(.0238, .0220), k.tint, 0, base + .0185, nose + .010, parent); glass.rotation.x = -.12;
 }
 
-/**
- * The G36C trades the optic handle for a short one with a rail, and here a
- * tube red dot clamped to it: rubber ring at the back, turrets on top and
- * right, battery on the left, the dot fitted by weapon-optics at its front.
- */
-function railHandle(k: Kit, parent: THREE.Object3D) {
+/** The G36C's tube red dot, clamped to the same rail: rubber ring at the back, turrets on top and right, battery on the left, the dot fitted by weapon-optics at its front. */
+function railDot(k: Kit, parent: THREE.Object3D) {
   const { height: y, lens, radius } = ENEMY_WEAPON_LAYOUT['g36-inspired'].configs.c.optic;
-  k.side('carry-handle', [[.10, .25], [.10, .284], [-.10, .284], [-.10, .25]], .036, k.polymer, parent,
-    [[[.062, .256], [.062, .276], [-.062, .276], [-.062, .256]]]);
-  k.box('rail', .022, .006, .2, 0, .287, 0, k.dark, parent);
-  for (let i = 0; i < 12; i++) k.box('rail-tooth', .026, .004, .006, 0, .292, -.088 + i * .016, k.dark, parent);
-  k.box('rear-sight-folded', .02, .006, .016, 0, .296, .086, k.dark, parent);
-  const outer = radius + .004, front = lens - .003, rear = .02, centre = (front + rear) / 2;
-  k.box('dot-mount', .03, y - outer - .293 + .004, .034, 0, (y - outer + .293) / 2, centre, k.steel, parent);
-  k.crosswise('dot-mount-knob', .006, .008, .02, .3, centre, k.edge, parent);
+  const outer = radius + .003, front = lens - .003, rear = lens + .067, centre = (front + rear) / 2;
+  k.box('dot-mount', .028, y - outer - G36_RAIL + .006, .034, 0, (y - outer + G36_RAIL) / 2, centre, k.steel, parent);
+  k.crosswise('dot-mount-knob', .006, .008, .018, G36_RAIL + .004, centre, k.edge, parent);
   k.tube('dot-tube', outer, radius + .0005, rear - front, y, centre, k.steel, parent, 32);
   k.tube('dot-front-ring', outer + .0012, radius + .0005, .005, y, front + .002, k.edge, parent, 32);
   k.tube('dot-rear-ring', outer + .001, radius + .0005, .007, y, rear - .003, k.rubber, parent, 32);
-  k.mesh('dot-elevation', new THREE.CylinderGeometry(.009, .009, .012, 18), k.steel, 0, y + outer + .005, centre, parent);
-  k.mesh('dot-elevation-cap', new THREE.CylinderGeometry(.0075, .0075, .003, 18), k.edge, 0, y + outer + .012, centre, parent);
-  k.crosswise('dot-windage', .009, .012, outer + .005, y, centre, k.steel, parent);
-  k.crosswise('dot-battery', .008, .012, -outer - .005, y, centre, k.steel, parent);
+  k.mesh('dot-elevation', new THREE.CylinderGeometry(.008, .008, .010, 18), k.steel, 0, y + outer + .004, centre, parent);
+  k.mesh('dot-elevation-cap', new THREE.CylinderGeometry(.0066, .0066, .003, 18), k.edge, 0, y + outer + .010, centre, parent);
+  k.crosswise('dot-windage', .008, .010, outer + .004, y, centre, k.steel, parent);
+  k.crosswise('dot-battery', .0072, .010, -outer - .004, y, centre, k.steel, parent);
 }
 
 function buildXm8(k: Kit) {
@@ -345,52 +340,94 @@ function buildXm8(k: Kit) {
   k.socket('muzzle', 0, y, -.525); k.socket('eject', .04, .215, -.035);
 }
 
+/** The G36's points are millimetres in the maker's side photo scaled to its published 999 mm: back from the muzzle, up from the foot of the magazine (docs/ARMORY.md, "The G36's shape"). */
+const g36 = (x: number, y: number): Pt => [(x - 640) / 1000, (y + 1.5) / 1000];
 function buildG36(k: Kit) {
-  const { axisY: y } = ENEMY_WEAPON_LAYOUT['g36-inspired'];
-  k.side('receiver', [[.12, .15], [.12, .236], [.10, .25], [-.18, .25], [-.18, .155], [-.105, .152], [-.10, .138], [-.035, .138], [-.03, .15]], .06);
-  k.box('receiver-rib', .062, .006, .28, 0, .2, -.03, k.dark);
-  k.box('brass-deflector', .01, .022, .022, .034, .238, .025, k.polymer);
-  k.box('ejection-port', .004, .02, .05, .031, .215, -.02, k.dark);
-  dualOptic(k, k.variant('dual-optic', ['rifle', 'k', 'mg']));
-  railHandle(k, k.variant('rail-handle', ['c']));
-  k.box('charging-handle', .016, .012, .03, 0, .259, -.065, k.edge);
-  lowerGroup(k, .075, .15);
+  const { axisY: y } = ENEMY_WEAPON_LAYOUT['g36-inspired'], at = (points: readonly Pt[]) => points.map(([px, py]) => g36(px, py));
+  const side = (name: string, points: readonly Pt[], width: number, m: THREE.Material = k.polymer, parent: THREE.Object3D = k.root, holes: readonly (readonly Pt[])[] = [], x = 0) => k.side(name, at(points), width, m, parent, holes.map(at), x);
+  const box = (name: string, w: number, h: number, long: number, x: number, px: number, py: number, m: THREE.Material = k.dark, parent: THREE.Object3D = k.root) => { const [z, up] = g36(px, py); return k.box(name, w, h, long, x, up, z, m, parent); };
+  const pin = (name: string, radius: number, length: number, px: number, py: number, m: THREE.Material = k.edge, parent: THREE.Object3D = k.root) => { const [z, up] = g36(px, py); return k.crosswise(name, radius, length, 0, up, z, m, parent); };
+  // The issued magazine is moulded clear, with a green cast.
+  k.smoke.color.set('#a8b79c'); k.smoke.opacity = .42;
+  // Receiver: a deep moulded shell, stepped in above, with the magazine well and the grip housing hung under it.
+  side('receiver', [[430, 170], [430, 216], [438, 221.5], [627, 221.5], [634, 233], [756, 233], [771, 226], [772, 162], [744, 158.8], [738, 156], [505, 167.5]], .047);
+  side('receiver-top', [[452, 220], [452, 226], [513, 229], [627, 230.5], [634, 240], [756, 240], [758, 226]], .034);
+  side('receiver-flank', [[500, 172], [520, 205], [545, 214], [752, 214], [758, 206], [758, 168], [736, 160], [512, 168]], .051);
+  side('magazine-well', [[509, 172], [519.5, 160.4], [527.5, 154.3], [535.5, 145.4], [540.8, 135.4], [632, 117.5], [634, 150], [637, 172]], .041);
+  side('well-rim', [[539, 139.5], [540.8, 134.6], [631, 117], [631.4, 122]], .0435);
+  side('grip-housing', [[633, 172], [633.6, 146.5], [664, 146.5], [690, 122], [735, 134], [733, 146], [735, 152.5], [740, 157], [744, 172]], .036);
+  box('ejection-port', .003, .017, .052, .0248, 600, 208.5); box('brass-deflector', .008, .018, .013, .0268, 634, 208.5, k.polymer);
+  for (const s of [-1, 1]) {
+    k.crosswise('selector', .0074, .0024, s * .0262, ...(([z, up]) => [up, z] as const)(g36(684, 184)), k.dark);
+    const lever = box('selector-lever', .0026, .0052, .0240, s * .0276, 693, 183, k.edge); lever.rotation.x = .1;
+    pin('receiver-pin', .0040, .0535, 623, 168); pin('receiver-pin', .0036, .0535, 731, 191);
+  }
+  box('charging-handle', .010, .0062, .080, 0, 494, 230.4, k.dark);
+  // The grip is rounded front to back and leans well back.
+  k.upright('pistol-grip', ([[136, 688, 733.5, .0145], [124, 693, 742, .0150], [112, 698, 749, .0156], [98, 704.5, 757, .0162], [84, 711, 765.5, .0166], [74, 716, 771, .0168], [66, 719, 767, .0168], [57, 722.4, 750, .0164], [48, 723.5, 731, .0140]] as const).map(([py, front, back, half]) => [g36(0, py)[1], g36(front, 0)[0], g36(back, 0)[0], half] as const));
+  side('trigger-guard', [[633.5, 150], [633.5, 113.5], [645, 109.6], [674, 108.8], [690.3, 117.9], [697, 122], [692, 150]], .013, k.polymer, k.root, [[[638.6, 149], [638.2, 120.4], [647, 116], [659.4, 113.8], [674.2, 113], [682.7, 117], [690, 121.4], [683.5, 143], [679, 149]]]);
+  side('trigger', [[672, 152], [676, 140], [677, 134.8], [675.5, 121], [670, 115.8], [664.6, 114.6], [663.6, 116.4], [667.4, 119.6], [670.4, 127.6], [670, 137], [665, 152]], .0075, k.dark);
+  side('magazine-release', [[620, 124], [630.6, 112], [635.2, 91.6], [633.6, 89.6], [631.2, 90.2], [617.5, 119]], .012, k.dark);
 
-  // Skeleton folding stock and its hinge.
-  k.side('stock', [[.12, .24], [.40, .232], [.425, .226], [.425, .08], [.39, .078], [.20, .15], [.12, .155]], .042, k.polymer, k.root,
-    [[[.17, .22], [.37, .214], [.39, .205], [.39, .1], [.37, .098], [.22, .16], [.17, .165]]]);
-  k.box('butt-pad', .044, .15, .01, 0, .153, .428, k.rubber);
-  k.mesh('stock-hinge', new THREE.CylinderGeometry(.009, .009, .05, 14), k.edge, 0, .2, .125);
+  // Carry handle: a long bridge with a sight rail along it, its rear block bolted through.
+  side('carry-handle', [[395, 226], [396, 237], [413.4, 254], [741, 256], [745, 252], [756, 251.5], [756.5, 224], [420, 222]], .032, k.polymer, k.root, [[[453.3, 252.4], [441.4, 249], [438, 240], [444, 224], [627.6, 224], [627.2, 246.8], [624, 250.6], [620.6, 252]]]);
+  side('handle-block', [[630, 238], [630, 253.5], [752, 253.5], [752, 238]], .038);
+  side('handle-foot', [[398, 214], [398, 236], [414, 252], [428, 252], [443, 232], [470, 200], [470, 190], [398, 190]], .0505, k.dark);
+  for (const [px, py] of [[420, 246], [407, 227], [641, 245.5], [716, 245.5]] as const) pin('handle-bolt', .0052, px < 430 ? .053 : .041, px, py, k.edge);
+  const rail = (name: string, from: number, to: number, low: number, teeth: number, parent: THREE.Object3D = k.root) => {
+    box(name, .0155, .0036, (to - from) / 1000, 0, (from + to) / 2, low + 1.4, k.dark, parent);
+    for (let i = 0, n = Math.floor((to - from) / 10.1); i < n; i++) box(`${name}-tooth`, .0212, .0034, .0056, 0, from + 5 + i * 10.1, teeth, k.dark, parent);
+  };
+  rail('rail', 428, 741, 256.5, 261.2);
+  g36Scope(k, k.variant('dual-optic', ['rifle', 'k', 'mg']));
+  railDot(k, k.variant('rail-handle', ['c']));
 
-  const handguard = (name: string, configs: string[], end: number) => {
-    const group = k.variant(name, configs);
-    k.side('handguard', [[-.18, .244], [end + .015, .24], [end, .226], [end, .165], [end + .02, .148], [-.18, .148]], .064, k.polymer, group);
-    const vents = Math.max(2, Math.round((-.18 - end) / .04));
-    for (let i = 0; i < vents; i++) for (const sideX of [-1, 1]) for (const row of [.178, .212])
-      k.box('handguard-vent', .003, .014, .022, sideX * .0335, row, -.205 + (end + .045 + .205) * i / Math.max(1, vents - 1), k.dark, group);
+  // Folding stock: a hinge block, the arm with its cheek piece, and the open frame behind it.
+  side('stock-hinge-block', [[762, 232], [776, 228], [786, 216], [788, 172], [780, 160], [762, 160]], .040, k.dark);
+  pin('stock-hinge', .0062, .046, 767, 191); pin('stock-latch', .0092, .043, 801, 197, k.dark);
+  side('stock', [[772, 230], [803, 226], [835, 224.5], [881, 225.6], [925, 219.4], [938.4, 219.4], [955, 224.6], [966, 232], [984, 231], [990, 224], [994, 204.8], [996.4, 185], [997, 159], [995.8, 135.7], [991, 107.7], [987, 91], [971, 86.6], [960.8, 91], [922, 130], [840, 159.6], [831, 160], [828, 163.6], [808, 163.6], [798, 162], [772, 163]], .030, k.polymer, k.root,
+    [[[917, 209.6], [912, 205.4], [840.6, 205], [834.4, 200], [821.4, 185], [821.6, 182.6], [844, 182.2], [849, 186.4], [959.6, 186.4], [960.6, 192], [960.4, 205], [941.6, 205.6], [935, 209.6]]]);
+  side('cheek-piece', [[776.5, 234], [803, 227.6], [834.5, 226.4], [881, 227.6], [929.4, 233.6], [930.6, 230.6], [913, 212], [836, 209], [806, 214], [784, 226]], .038);
+  side('stock-rib', [[846, 180], [846, 170], [918, 170], [918, 180]], .0335); for (let i = 0; i < 5; i++) { const px = 886 + i * 15; side('stock-groove', [[px, 164], [px + 5, 164], [px + 27 - i * 2, 128 - i * 7], [px + 22 - i * 2, 128 - i * 7]], .0320, k.dark); }
+  side('butt-pad', [[979, 233], [984.4, 232.4], [988.4, 229.6], [992.4, 224], [996, 205], [998, 185], [999, 159], [997.6, 135.7], [993, 107.7], [988.6, 90.4], [984, 85.4], [976, 86], [978, 100], [983.5, 135], [985, 165], [983, 200]], .037, k.rubber);
+  for (let i = 0; i < 6; i++) box('butt-web', .0385, .0030, .0125, 0, 987.5 - Math.abs(i - 3) * 1.1, 112 + i * 19.5, k.dark).rotation.x = i % 2 ? .6 : -.6;
+
+  /** Handguards in four lengths, each with its barrel and muzzle device; `nose` is where the handguard's raked face comes down to, `front` the muzzle. */
+  const handguard = (name: string, configs: string[], nose: number, front: number, heavy = false) => {
+    const group = k.variant(name, configs), shift = nose - 167;
+    // Eight-sided: a narrow full-height core inside a wider band, which leaves the corners cut.
+    side('handguard', [[167 + shift, 190], [167 + shift, 206.5], [185 + shift, 233], [430, 231.5], [432, 172], [193 + shift, 172], [192 + shift, 178]], .030, k.polymer, group);
+    side('handguard-band', [[169 + shift, 191.4], [169 + shift, 206], [181 + shift, 224], [430, 223], [430, 181], [189 + shift, 181]], .046, k.polymer, group);
+    rail('handguard-rail', 199 + shift, 397, 231.6, 235.2, group); rail('lower-rail', 195 + shift, 503, 169.4, 168.6, group);
+    const upper = Math.floor((370 - 198 - shift) / 20.2), lower = Math.floor((378 - 205 - shift) / 28);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < upper; i++) box('handguard-vent', .0022, .0062, .0110, s * .0229, 372 - i * 20.2, 208, k.dark, group);
+      for (let i = 0; i < lower; i++) box('handguard-vent', .0022, .0070, .0215, s * .0229, 368 - i * 28, 190, k.dark, group);
+    }
+    const tube = (part: string, r: number, from: number, to: number, m: THREE.Material = k.steel) => k.cylinder(part, r, (to - from) / 1000, 0, y, g36((from + to) / 2, 0)[0], m, group);
+    tube(heavy ? 'heavy-barrel' : 'barrel', heavy ? .0098 : .0074, front + 36, nose + 30);
+    if (nose - front > 90) { tube('barrel-collar', .0098, front + 55.5, front + 67.5); tube('gas-journal', .0102, front + 138, nose + 6); }
+    if (heavy) for (let i = 0; i < 3; i++) tube('barrel-flute', .0103, front + 76 + i * 16, front + 80 + i * 16, k.dark);
     return group;
   };
-  const rifle = handguard('handguard-rifle', ['rifle'], -.43);
-  k.cylinder('barrel', .0105, .15, 0, y, -.5, k.steel, rifle);
-  k.flashHider('flash-hider', .014, .04, -.615, rifle);
-  const short = handguard('handguard-k', ['k'], -.36);
-  k.cylinder('barrel', .0105, .115, 0, y, -.4125, k.steel, short);
-  k.flashHider('birdcage', .016, .045, -.515, short, true);
-  const compact = handguard('handguard-c', ['c'], -.29);
-  k.cylinder('barrel', .0105, .085, 0, y, -.3275, k.steel, compact);
-  k.flashHider('flash-hider', .014, .035, -.405, compact);
-  const support = handguard('handguard-mg', ['mg'], -.43);
-  k.cylinder('heavy-barrel', .015, .15, 0, y, -.5, k.steel, support);
-  for (let i = 0; i < 3; i++) k.cylinder('barrel-flute', .0158, .004, 0, y, -.455 - i * .035, k.dark, support);
-  k.flashHider('flash-hider', .016, .04, -.615, support);
+  const muzzle = (config: 'rifle' | 'k' | 'c' | 'mg') => ENEMY_WEAPON_LAYOUT['g36-inspired'].configs[config].muzzle, front = (config: 'rifle' | 'k' | 'c' | 'mg') => muzzle(config) * 1000 + 640;
+  k.flashHider('flash-hider', .0112, .041, muzzle('rifle'), handguard('handguard-rifle', ['rifle'], 167, front('rifle')));
+  k.flashHider('birdcage', .0116, .041, muzzle('k'), handguard('handguard-k', ['k'], 232, front('k')), true);
+  k.flashHider('flash-hider', .0112, .036, muzzle('c'), handguard('handguard-c', ['c'], 328, front('c')));
+  k.flashHider('flash-hider', .0122, .041, muzzle('mg'), handguard('handguard-mg', ['mg'], 167, front('mg'), true));
 
+  // The smoked magazine curves forward as it goes down; two clip side by side by the lugs on their flanks.
   const magazine = new THREE.Group(); magazine.name = 'g36-inspired__magazine'; magazine.position.set(0, .148, -.07); k.root.add(magazine);
-  const box = k.variant('magazine-30', ['rifle', 'k', 'c'], magazine);
-  k.boxMagazine('magazine', box, .18, k.smoke);
-  // The coupling lugs that let two magazines clip together side by side.
-  for (const sideX of [-1, 1]) k.box('magazine-lug', .006, .016, .014, sideX * .016, -.03, -.012, k.smoke, box);
+  const boxed = k.variant('magazine-30', ['rifle', 'k', 'c'], magazine), own = (points: readonly Pt[]) => at(points).map(([z, up]) => [z + .07, up - .148] as Pt);
+  k.side('magazine-body', own([[543, 146.5], [543.4, 134], [534.4, 80], [518, 25], [583, 5], [600.4, 67.8], [609.6, 120.4], [610, 146.5]]), .0232, k.smoke, boxed).userData.rounds = { z: .0125, curve: -.0225, travel: .113, capacity: 30 };
+  k.side('magazine-spine', own([[540, 134], [533.6, 79.7], [517, 23], [521.5, 21.6], [538.5, 79], [545.4, 134]]), .0250, k.dark, boxed);
+  k.side('magazine-floorplate', own([[514.6, 24.4], [515.4, 19.6], [578.4, -.2], [585, .6], [587, 5], [585.4, 11], [518, 31]]), .0275, k.dark, boxed);
+  k.box('magazine-top-round', .008, .006, .036, 0, .003, -.004, k.brass, boxed);
+  // A plain stack for the guns whose rounds are not counted: a figure's, or one lying about.
+  k.side('magazine-rounds', own([[552, 140], [551, 132], [543, 80], [530, 28], [566, 17], [584, 70], [593, 120], [594, 140]]), .016, k.brass, boxed);
+  for (const s of [-1, 1]) for (const [px, py] of [[566, 108], [556, 58]] as const) { const [z, up] = own([[px, py]])[0]; k.box('magazine-lug', .0050, .0120, .0100, s * .0135, up, z, k.smoke, boxed); }
   k.twinDrum('drum', k.variant('twin-drum', ['mg'], magazine));
-  k.socket('muzzle', 0, y, -.615); k.socket('eject', .04, .215, -.02);
+  k.socket('muzzle', 0, y, muzzle('rifle')); k.socket('eject', .032, g36(0, 222)[1], g36(600, 0)[0]);
 }
 
 function buildMg4(k: Kit) {

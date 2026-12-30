@@ -1,7 +1,7 @@
 """Original visual game meshes. Run with Blender --background --python this_file."""
 import bpy, math, json, random, sys, shutil, numpy as np
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 BASE = Path(__file__).resolve().parents[1]
 random.seed(21)
@@ -22,6 +22,8 @@ def mat(name, color, metal=0, rough=.6):
     tex=m.node_tree.nodes.new('ShaderNodeTexImage'); tex.image=img; m.node_tree.links.new(tex.outputs['Color'],p.inputs['Base Color'])
     return m
 olive=mat('Olive polymer',(.115,.145,.073),0,.68)
+black=mat('Black polymer',(.020,.022,.022),0,.62)
+black['grain']=.4 # On broad flat furniture held near the eye, the game's full pebble grain reads as leather (weapon-surface.ts).
 olive2=mat('Olive raised panels',(.16,.185,.10),0,.64)
 steel=mat('Parkerized steel',(.045,.054,.058),.72,.38)
 edge=mat('Machined edges',(.16,.18,.18),.8,.32)
@@ -121,6 +123,8 @@ def end(id,title,category,description):
         bpy.ops.object.select_all(action='DESELECT')
         for o in group:o.select_set(True)
         bpy.context.view_layer.objects.active=group[0]; bpy.ops.object.join(); group[0].name=ROOT.name+'__'+part
+        # Upgrades grow and move parts along the gun's own axes, so none keeps the turn it was built with.
+        bpy.ops.object.transform_apply(location=False,rotation=True,scale=False)
         bpy.context.scene.cursor.location=(0,0,0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
         # UVs supplied for future texturing; shipped appearance uses PBR factors.
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(island_margin=.015); bpy.ops.object.mode_set(mode='OBJECT')
@@ -206,44 +210,113 @@ if '--sar-only' in sys.argv:
                 manifest.write_text(json.dumps(entries,indent=2))
     sys.exit(0)
 
+# The Ultimax 100 Mk III, measured off the maker's own side drawing scaled to its published 1024 mm; widths off photographs
+# (docs/ARMORY.md, "The Ultimax's shape"). U turns a point of that drawing, in pixels, into modelling coordinates.
 begin('ultimax-inspired')
-profile('Stock',[(-.50,.21),(-.49,.025),(-.40,.02),(-.32,.09),(-.22,.115),(-.22,.19)],.062,olive,bevel=.005)
-box('Recoil pad',(-.506,0,.118),(.02,.07,.202),rubber,.005)
-box('Receiver',(-.071,0,.178),(.325,.064,.098),steel,.004)
-box('Top cover',(-.068,0,.234),(.33,.07,.019),steel)
-profile('Grip',[(-.18,.138),(-.12,.124),(-.135,-.027),(-.178,-.04),(-.21,-.014)],.038,olive,bevel=.006)
-for i in range(5):box('Grip ribs',(-.167,0,-.008+i*.019),(.05,.041,.004),rubber,.001)
-rod('Guard lower',(-.156,0,.052),(-.073,0,.052),.004,steel); rod('Guard front',(-.073,0,.052),(-.053,0,.135),.004,steel)
-rod('Trigger',(-.102,0,.133),(-.115,0,.082),.004,steel)
-cyl('Barrel',(.30,0,.198),.012,.47,steel)
-cyl('Front collar',(.157,0,.198),.025,.04,steel)
-profile('Handguard',[(.095,.135),(.295,.135),(.31,.18),(.30,.223),(.099,.223)],.06,olive,bevel=.004)
+U=lambda x,y:((x-961)*.0005314,.198+(880-y)*.0005314)
+drawn=lambda *points:[U(x,y) for x,y in points]
+ROUND=[(.42,0),(.78,.05),(.97,.20),(1,.50),(.97,.80),(.78,.95),(.42,1)]
+def upright(name,rows,m):
+    """A grip: rounded front to back. Each row is a height in the drawing, its rear and front edges there, and the half-width."""
+    rings=[]
+    for y,x0,x1,w in rows:
+        a,h=U(x0,y); b,_=U(x1,y); mid,half=(a+b)/2,(b-a)/2
+        rings.append([(math.copysign(abs(math.cos(t))**.75,math.cos(t))*w,mid+math.copysign(abs(math.sin(t))**.75,math.sin(t))*half,h) for t in [i*math.pi/10 for i in range(20)]])
+    n=20; faces=[tuple(range(n)),tuple((len(rings)-1)*n+i for i in range(n))]+[(r*n+i,r*n+(i+1)%n,(r+1)*n+(i+1)%n,(r+1)*n+i) for r in range(len(rings)-1) for i in range(n)]
+    mesh=bpy.data.meshes.new(name); mesh.from_pydata([p for ring in rings for p in ring],[],faces); mesh.update()
+    o=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    return finish(o,name,m,.0016)
+# Stock: a hollow plastic shell, thickest at the butt, with the hooked cut under it for the left hand.
+profile('Stock',drawn((103,1073),(103,866),(155,866),(185,877),(410,877),(445,864),(475,846),(498,836),(504,836),(504,946),(350,946),(315,953),(290,972),(279,998),(287,1022),(240,1026),(200,1040),(150,1063),(122,1073)),.0395,black,bevel=.0065)
+profile('Butt pad',drawn((103,1074),(85,1074),(76,1064),(74,1050),(74,880),(78,868),(88,865),(103,865)),.041,rubber,bevel=.004)
+cyl('Sling stud',(U(125,935)[0],0,U(125,935)[1]),.0052,.043,edge,'w',20)
+# Receiver: a pressed-steel box with two long ribs down each side.
+box('Receiver',((U(505,0)[0]+U(966,0)[0])/2,0,(U(0,832)[1]+U(0,946)[1])/2),((966-505)*.0005314,.040,(946-832)*.0005314),steel,.004)
+box('End plate',(U(505,0)[0],0,U(0,892)[1]),(.009,.046,(958-826)*.0005314),steel,.0025)
 for s in [-1,1]:
-    for i in range(8):box('Cooling vent',(.117+i*.023,s*.0305,.20),(.014,.002,.016),rubber,.002)
-    box('Receiver side plate',(-.04,s*.034,.185),(.21,.003,.054),edge)
-    box('Ejection port',(.03,s*.036,.197),(.073,.002,.028),rubber)
-cyl('Flash shroud',(.544,0,.198),.017,.06,steel)
-cyl('Muzzle face',(.5745,0,.198),.009,.001,rubber)
-for l in [.41,.44]:cyl('Barrel band',(l,0,.198),.018,.015,edge)
-box('Front sight',(.422,0,.238),(.013,.016,.076),steel)
-box('Rear sight',(-.192,0,.273),(.027,.036,.06),steel)
-box('Rear aperture',(-.177,0,.287),(.001,.016,.013),rubber)
-for l in [-.02,.16]:rod('Carry handle mount',(l,0,.24),(l,0,.30),.006,steel)
-cyl('Carry handle',(.07,0,.309),.015,.18,olive)
-cyl('Foregrip',(.205,0,.082),.022,.13,olive,'z')
-for i in range(5):cyl('Foregrip ridges',(.205,0,.037+i*.021),.023,.004,rubber,'z')
+    for y in (853,874):pill('Receiver rib',(U(600,0)[0],s*.0200,U(0,y)[1]),(.090,.0062),0,s,edge)
+    pill('Cocking slot',(U(790,0)[0],s*.0201,U(0,867)[1]),(.120,.0052),0,s,rubber)
+    box('Trigger housing',(U(700,0)[0],s*.0165,U(0,930)[1]),(.150,.010,.020),steel,.003)
+cyl('Selector',(U(700,0)[0],-.0225,U(0,925)[1]),.0070,.006,edge,'w',20); box('Selector arm',(U(716,0)[0],-.0262,U(0,922)[1]),(.020,.003,.006),edge,.001)
+box('Ejection port',(U(905,0)[0],.0202,U(0,868)[1]),(.058,.002,.019),rubber,.0006)
+box('Case deflector',(U(838,0)[0],.0225,U(0,868)[1]),(.008,.007,.024),steel,.002)
+# The cocking handle, on the left, is the game's: it moves (fps-viewmodel.ts).
+screws([U(530,925),U(655,918),U(825,905)],.0405)
+# The upper tube, over the barrel, holds the long return spring; the lower rail carries the front grip. Between them the barrel shows.
+box('Spring housing',((U(645,0)[0]+U(1312,0)[0])/2,0,U(0,842)[1]),((1312-645)*.0005314,.030,.0180),steel,.0040)
+box('Top seam',(U(980,0)[0],0,U(0,824)[1]),(.300,.012,.0020),edge,.0006)
+profile('Lower rail',drawn((966,898),(1412,903),(1412,928),(1385,938),(1000,938),(966,915)),.034,steel,bevel=.0025)
 for s in [-1,1]:
-    rod('Folded bipod',(.421,s*.025,.175),(.20,s*.036,.108),.006,steel)
-    box('Bipod foot',(.195,s*.036,.11),(.037,.018,.012),steel)
-screws([(-.20,.19),(-.10,.18),(.08,.18)],.072)
-PART='magazine'; cyl('Drum magazine',(-.005,0,.012),.095,.095,steel)
-for l in [-.055,.045]:
-    cyl('Drum rim',(l,0,.012),.099,.008,edge)
-    cyl('Drum inset',(l*1.09,0,.012),.075,.002,rubber)
-    cyl('Drum hub',(l*1.12,0,.012),.026,.005,steel)
-box('Drum attachment',(-.005,0,.11),(.055,.033,.047),steel)
-PART='body'; socket('socket_muzzle',(.576,0,.198)); socket('socket_grip',(-.16,0,.02)); socket('socket_support',(.205,0,.07)); socket('socket_sight',(-.21,0,.28)); socket('socket_eject',(.03,.039,.197))
-ult=end('ultimax-inspired','Ultimax / Support','Weapon','Ultimax-inspired support weapon with drum magazine, carry handle and folded bipod.')
+    pill('Rail groove',(U(1180,0)[0],s*.0168,U(0,920)[1]),(.170,.0058),0,s,rubber)
+box('Barrel block',(U(985,0)[0],0,U(0,880)[1]),(.026,.036,.052),steel,.003)
+box('Front plate',(U(1318,0)[0],0,U(0,878)[1]),(.008,.038,.062),steel,.002)
+# Barrel: bare for half its length, thick to the sight block and then tapering, with a bayonet lug and a slotted flash hider.
+cyl('Barrel',(U(1190,0)[0],0,.198),.0098,(1420-966)*.0005314,steel)
+for x0,x1,r in ((1420,1610,.0090),(1610,1770,.0083),(1770,1915,.0076)):cyl('Barrel',((U(x0,0)[0]+U(x1,0)[0])/2,0,.198),r,(x1-x0)*.0005314+.0004,steel)
+cyl('Barrel collar',(U(1412,0)[0],0,.198),.0145,.020,steel)
+cyl('Lug band',(U(1766,0)[0],0,.198),.0098,.013,steel); box('Bayonet lug',(U(1766,0)[0],0,U(0,905)[1]),(.013,.008,.014),steel,.0015)
+cyl('Flash hider collar',(U(1926,0)[0],0,.198),.0098,.013,steel); cyl('Flash hider',(U(1968,0)[0],0,.198),.0112,.034,steel)
+cyl('Muzzle dark face',(U(2001,0)[0]+.0002,0,.198),.0072,.001,rubber)
+for a in range(6):
+    t=a*math.pi/3+math.pi/6; o=box('Flash hider slot',(U(1970,0)[0],math.cos(t)*.0110,.198+math.sin(t)*.0110),(.022,.0016,.0032),rubber,.0004); o.rotation_euler[1]=-t
+# Gas block: the regulator pokes forward over the barrel, with the front sight between two raked ears.
+profile('Gas block',drawn((1340,900),(1340,828),(1430,828),(1430,900)),.026,steel,bevel=.003)
+cyl('Gas tube',(U(1400,0)[0],0,U(0,845)[1]),.0082,.062,steel); cyl('Gas regulator',(U(1470,0)[0],0,U(0,845)[1]),.0092,.024,steel); cyl('Regulator face',(U(1494,0)[0],0,U(0,845)[1]),.0050,.001,rubber)
+for s in [-1,1]:
+    profile('Front sight ear',drawn((1345,830),(1392,790),(1400,783),(1418,783),(1429,795),(1429,830)),.0030,steel,side=s*.0095,bevel=.0009)
+cyl('Front post',(U(1407,0)[0],0,U(0,806)[1]),.0014,.016,steel,'z',12)
+# Rear sight: an aperture on a leaf, folded along the receiver between two guards.
+box('Rear sight base',(U(575,0)[0],0,U(0,824)[1]),(.072,.026,.007),steel,.0015)
+for s in [-1,1]:
+    profile('Rear sight guard',drawn((505,828),(506,800),(513,789),(526,787),(531,795),(531,828)),.0035,steel,side=s*.0125,bevel=.001)
+    profile('Rear leaf guard',drawn((612,828),(612,803),(622,795),(634,797),(639,806),(639,828)),.0030,steel,side=s*.0100,bevel=.001)
+cyl('Elevation drum',(U(556,0)[0],.0170,U(0,812)[1]),.0062,.007,edge,'w',20)
+# Grips and trigger.
+upright('Grip',[(948,652,742,.0135),(965,658,742,.0140),(985,656,745,.0148),(1010,644,740,.0156),(1040,628,724,.0160),(1075,609,708,.0162),(1100,597,696,.0164),(1116,592,688,.0166),(1128,597,682,.0160)],black)
+profile('Guard',drawn((742,1012),(742,1006),(832,1006),(832,942),(838,942),(838,1012)),.011,steel,bevel=.001)
+profile('Trigger',drawn((758,944),(778,944),(772,962),(770,978),(777,994),(770,997),(760,980),(757,962)),.007,steel,bevel=.001)
+upright('Front grip',[(934,1138,1252,.0125),(950,1147,1246,.0140),(968,1147,1240,.0148),(980,1143,1226,.0148),(996,1136,1234,.0150),(1012,1128,1222,.0150),(1028,1124,1212,.0150),(1042,1123,1222,.0148),(1056,1132,1212,.0140),(1066,1152,1190,.0110)],black)
+# Carry handle: a ribbed barrel of a grip on a bent arm hinged at the sight block, laid back over the drum.
+def slanted(name,a,b,ra,rb,m,verts=24):
+    p,q=U(*a),U(*b); d=v((q[0],0,q[1]))-v((p[0],0,p[1]))
+    bpy.ops.mesh.primitive_cone_add(vertices=verts,radius1=ra,radius2=rb,depth=d.length,location=v(((p[0]+q[0])/2,0,(p[1]+q[1])/2))); o=bpy.context.object
+    o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); o=finish(o,name,m,.0006)
+    for f in o.data.polygons:f.use_smooth=len(f.vertices)==4
+slanted('Carry handle',(1054,691),(1140,704),.0112,.0142,black); slanted('Carry handle',(1140,704),(1234,720),.0142,.0104,black)
+for i in range(9):
+    t=i/8; x=1064+t*160; y=692.5+t*25.5; r=.0148-.0034*abs(t-.47)/.53
+    slanted('Handle rib',(x-2.4,y-.4),(x+2.4,y+.4),r,r,rubber)
+slanted('Handle shaft',(1234,720),(1284,729),.0060,.0060,steel)
+rod('Handle arm',(U(1252,0)[0],0,U(0,724)[1]),(U(1352,0)[0],0,U(0,820)[1]),.0052,steel)
+# It swings about the barrel; laid over to the right it is out of the sights and out of the player's picture.
+hinge=v((0,0,.231)); turn=Matrix.Translation(hinge)@Matrix.Rotation(math.radians(58),4,'Y')@Matrix.Translation(-hinge)
+for o in objects:
+    if o.type=='MESH' and o.name.startswith(('Carry handle','Handle')): bpy.context.view_layer.update(); o.matrix_world=turn@o.matrix_world
+cyl('Handle hinge',(U(1350,0)[0],0,U(0,820)[1]),.0068,.028,steel,'w',20)
+# Drum: across the gun, 136 mm, its thick rear plate and winding hub, stepped at the front.
+PART='magazine'
+dl,dh=U(908,1040)
+cyl('Drum plate',(U(851,0)[0],0,dh),.0680,.0085,steel,'l',56)
+cyl('Drum body',(U(900,0)[0],0,dh),.0665,.0440,steel,'l',56)
+cyl('Drum front',(U(956,0)[0],0,dh),.0635,.0160,steel,'l',56)
+for x,r in ((872,.0676),(893,.0676)):cyl('Drum band',(U(x,0)[0],0,dh),r,.0030,edge,'l',56)
+cyl('Drum face ring',(U(971,0)[0],0,dh),.0400,.0020,edge,'l',44); cyl('Drum face',(U(971.5,0)[0],0,dh),.0360,.0024,rubber,'l',44)
+cyl('Drum hub',(U(974,0)[0],0,dh),.0150,.0050,steel,'l',28); cyl('Drum hub bore',(U(979.5,0)[0],0,dh),.0060,.0010,rubber)
+box('Drum neck',(dl,0,U(0,925)[1]),(.052,.026,.040),steel,.003)
+for a in (.6,2.2,3.9,5.4):box('Drum latch',(U(866,0)[0],math.cos(a)*.0672,dh+math.sin(a)*.0672),(.012,.008,.008),edge,.0015)
+PART='body'; socket('socket_muzzle',(U(2001,0)[0],0,.198)); socket('socket_grip',(U(680,0)[0],0,U(0,1040)[1])); socket('socket_support',(U(1180,0)[0],0,U(0,1000)[1])); socket('socket_sight',(U(518,0)[0],0,U(0,800)[1])); socket('socket_eject',(U(905,0)[0],.026,U(0,868)[1]))
+ult=end('ultimax-inspired','Ultimax / Support','Weapon','Ultimax-inspired support weapon with drum magazine, carry handle and front grip.')
+if '--ultimax-only' in sys.argv:
+    shutil.copy2(BASE/'public/models/ultimax-inspired.glb', BASE.parent/'public/models/field-kit/ultimax-inspired.glb')
+    for manifest in [BASE/'public/models/manifest.json', BASE.parent/'public/models/field-kit/manifest.json']:
+        if manifest.exists():
+            entries=json.loads(manifest.read_text())
+            if isinstance(entries, list):
+                entries=[catalog[1] if entry['id']=='ultimax-inspired' else entry for entry in entries]
+                manifest.write_text(json.dumps(entries,indent=2))
+    sys.exit(0)
 
 begin('supply-crate')
 box('Case',(0,0,.225),(.48,.72,.41),olive,.018); box('Lid',(0,0,.455),(.50,.74,.07),olive2,.012)

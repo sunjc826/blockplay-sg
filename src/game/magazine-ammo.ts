@@ -14,7 +14,7 @@ const stacks = new WeakMap<THREE.Object3D, Stack[]>();
 interface Witness { group: THREE.Group; brass: THREE.InstancedMesh; holes: number[]; fitted: number; lit: number }
 const witnesses = new WeakMap<THREE.Object3D, Witness>();
 /** Where the top round sits in the P30's magazine, in the magazine's own frame. */
-const PISTOL_FEED_TOP = .108;
+const PISTOL_FEED_TOP = .104;
 const MAX_ROUNDS = 200;
 
 /** Two instanced draws for all cartridges, plus one follower. No per-round physics. */
@@ -79,7 +79,9 @@ export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: num
       for (const node of parent.children) if (node.name === `${id}__magazine-rounds` || node.name === `${id}__magazine-top-round`) {
         hidden.push([node, node.visible]); node.visible = false;
       }
-      add(parent, -.007, depth - .023, -.007, -depth * .14, .0045, depth < .15 ? 20 : 30);
+      // A magazine drawn to its own curve says where its rounds lie; the others share one.
+      const own = body.userData.rounds as { z: number; curve: number; travel: number; capacity: number } | undefined;
+      add(parent, -.007, own?.travel ?? depth - .023, own?.z ?? -.007, own?.curve ?? -depth * .14, .0045, own?.capacity ?? (depth < .15 ? 20 : 30));
     }
   }
   stacks.set(root, owned);
@@ -172,6 +174,17 @@ export function updateMagazineAmmo(root: THREE.Object3D, rounds: number, capacit
     const held = Math.max(0, rounds) * witness.fitted / Math.max(1, capacity);
     witness.lit = witness.brass.count = witness.holes.filter(round => held >= round).length;
   }
+}
+
+/** A full copy of a gun's `magazine`, for the hand to carry: it shares the shapes and paint, but not the rounds, which it owns. */
+export function copyLoadedMagazine(root: THREE.Object3D, magazine: THREE.Object3D) {
+  const loaded = stacks.get(root) ?? [], before = loaded.map(stack => stack.rounds), witness = witnesses.get(root), lit = witness?.brass.count;
+  for (const stack of loaded) updateStack(stack, stack.capacity, stack.capacity);
+  if (witness) witness.brass.count = witness.holes.length;
+  const copy = magazine.clone(true); copy.visible = true;
+  loaded.forEach((stack, i) => updateStack(stack, before[i], stack.capacity));
+  if (witness) witness.brass.count = lit!;
+  return { copy, dispose() { copy.removeFromParent(); copy.traverse(node => { if (node instanceof THREE.InstancedMesh) node.dispose(); }); } };
 }
 
 /** The round each witness hole is numbered for, top hole first, and how many show brass. */

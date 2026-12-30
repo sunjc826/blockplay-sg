@@ -320,10 +320,31 @@ The model was rebuilt from photographs on 2026-12-30, because the old one was fa
 - **What sits on it.** The hands (`weapon-hands.ts`), add-ons (`weapon-fittings.ts`, `weapon-accessory-models.ts`), rounds
   (`magazine-ammo.ts`), sights (`weapon-optics.ts`, `weapon-sight-housings.ts`), cocking lever (`fps-viewmodel.ts`) and the marks on
   Three by Three (`edition-finish.ts`) are all placed by number. Change the model and check each of its nine versions.
-- **Hold.** Other guns are carried at arm's length. The owner chose Modern Warfare's hold for this one: tucked in under the eye, so the
+- **Hold.** Guns not yet redrawn are carried at arm's length. The owner chose Modern Warfare's hold for this one: tucked in under the eye, so the
   butt runs off the bottom of the picture instead of showing its end. `weapon-hold.ts` has the place, how the gun comes up
   and across for a reload so the magazine can be seen, and its own pose at a wall. Running is in `fps-weapon-run.ts`.
-- **Looking at it.** `scripts/fixtures/sar21.html` shows any version from any side, and aimed, run with, reloaded, racked, inspected or at a wall.
+- **Looking at it.** `scripts/fixtures/gun-in-hand.html` shows any version of any gun from any side, and aimed, run with, reloaded,
+  racked, inspected or at a wall. `gun-scale.html` lays guns side by side at one true scale.
+
+## The P30's, G36's and Ultimax's shapes
+
+Redrawn from photographs and maker's drawings on 2026-12-30, the same way as the SAR 21, and held close like it. The owner approved
+them from pictures. Widths that no photo showed head-on are estimates. Every bore stayed where it was, so rounds leave from the same place.
+
+- **P30** (`p30-model.ts`). Drawn in the photo's own millimetres; `at()` turns them into the game's. The magazine is a whole one
+  hidden up the grip, on the grip's rake, with rounded corners so none of it shows through. A longer magazine sticks out by a
+  length for each round it adds (`perRound` in `weapon-fittings.ts`).
+- **G36** (`buildG36` in `enemy-weapon-models.ts`). The gap under the carry handle is open, and the magazine is smoked rather than
+  black, with the rounds showing. Where the rounds sit is `userData.rounds` on the magazine's body.
+- **Ultimax** (`asset-pack/scripts/build_assets.py`, run with `-- --ultimax-only`, then copy the model to `public/models/field-kit`).
+  The carry handle is folded over to the right, as it is carried, which clears the sights. The cocking handle is on the left and
+  worked by the left hand; it moves, so the game draws it (`fps-viewmodel.ts`), not the model. A deeper drum grows downwards from its
+  neck. Kongsi's rifle magazine goes in the same place.
+- **The magazine in the hand.** A pouch reload used to show a plain dark box. It now shows a copy of the gun's own magazine, rounds
+  and all, for every gun fed by one (`copyLoadedMagazine` in `magazine-ammo.ts`, used by `fps-pouch-reload.ts`). The box is still
+  there, unseen, to steer the hand.
+- **Changing one.** Sights, hands, bipods, add-ons and edition marks are placed by number, as on the SAR 21. Look at all nine
+  Ultimaxes, eight P30s and seven G36s afterwards, and redraw the menu pictures.
 
 ## The MP5
 

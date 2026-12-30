@@ -3,6 +3,7 @@ import { aimForearm, dressReachArm, reachCuff, reachWrist } from './hand-model';
 import { RELOAD_POINTS, reloadLength } from './fps-rules';
 import { POUCH_INSERT_START, smoothStep } from './fps-weapon-motion';
 import { reloadDrive } from './fps-reload-energy';
+import { copyLoadedMagazine } from './magazine-ammo';
 
 export interface PouchReloadSource {
   model: THREE.Object3D;
@@ -29,7 +30,7 @@ export function localBounds(object: THREE.Object3D) {
   });
   return result;
 }
-// The carried magazine is the pouch's plain box, stretched to the size of the one it becomes. One that leans in its well has to be
+// What the hand carries is steered by the pouch's plain box, stretched to the size of the one it becomes; a copy of the gun's own is drawn in its place. One that leans in its well has to be
 // measured along its own length: an upright box round it would be far too deep. Radians, foot forward (docs/ARMORY.md, "The SAR 21's shape and hold").
 const LEAN: Readonly<Record<string, number>> = { 'sar21-inspired__magazine': .236 };
 /** `localBounds` of a magazine stood upright from its lean, centred on the same point of it as the box `upright` turned back. */
@@ -61,7 +62,8 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
   const geometry: THREE.BufferGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
   const upper = new THREE.Mesh(geometry, sleeve), forearm = new THREE.Mesh(geometry, sleeve);
   upper.name = 'reload-upper-arm'; forearm.name = 'reload-forearm'; root.add(upper, forearm);
-  let source: THREE.Object3D | undefined, carried: THREE.Object3D | undefined;
+  let source: THREE.Object3D | undefined, carried: THREE.Object3D | undefined, fresh: ReturnType<typeof copyLoadedMagazine> | undefined;
+  const freshSize = new THREE.Vector3(), freshCentre = new THREE.Vector3(), freshTurn = new THREE.Quaternion();
   const sourceCentre = new THREE.Vector3(), sourceSize = new THREE.Vector3();
   const sourceMatrix = new THREE.Matrix4(), inverse = new THREE.Matrix4();
   const sourcePosition = new THREE.Vector3(), sourceRotation = new THREE.Quaternion(), sourceScale = new THREE.Vector3();
@@ -82,7 +84,7 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
     mesh.scale.set(radius, delta.length(), radius);
     mesh.quaternion.setFromUnitVectors(Y, delta.normalize());
   }
-  function hide() { root.visible = false; if (carried) carried.visible = false; debug = null; }
+  function hide() { root.visible = false; if (carried) carried.visible = false; if (fresh) fresh.copy.visible = false; debug = null; }
   function updateArm(input?: PouchReloadSource, force = false) {
     if (!input || !root.visible && !force) return false;
     root.visible = true; dressReachArm(upper, forearm);
@@ -122,6 +124,7 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
     update(time: number, pending: boolean, input?: PouchReloadSource, options?: { mountMatrix?: THREE.Matrix4; deferArm?: boolean }) {
       hide();
       if (!input || !magazine || time < RELOAD_POINTS.out || time >= .84) return false;
+      if (time < RELOAD_POINTS.take) { fresh?.dispose(); fresh = undefined; }
       const originalHand = hand.position.clone(), originalRotation = hand.quaternion.clone();
       model.updateWorldMatrix(true, false); inverse.copy(model.matrixWorld).invert();
       input.model.updateWorldMatrix(true, false);
@@ -137,7 +140,8 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
         carried = source.clone(true); carried.name = 'reload-carried-magazine'; root.add(carried);
         // The moving belt replaces the rig's folded belt/raised handle cue.
         // Those decorations remain on the original stowed container.
-        if (options?.mountMatrix) carried.traverse(node => { if (node.userData.pouchDecoration) node.visible = false; });
+        // A magazine's box is only the guide for the copy drawn in its place.
+        carried.traverse(node => { if (!options?.mountMatrix) node.layers.mask = 0; else if (node.userData.pouchDecoration) node.visible = false; });
         // Authored gun meshes often have identity transforms and offset vertices.
         // Align physical bounds, never assume that a mesh's origin is its grip.
         const bounds = localBounds(source); bounds.getCenter(sourceCentre); bounds.getSize(sourceSize);
@@ -197,6 +201,18 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
         const matrix = new THREE.Matrix4().compose(centre.clone().sub(sourceCentre.clone().multiply(scale).applyQuaternion(rotation)), rotation, scale);
         matrix.premultiply(inverse); matrix.decompose(carried!.position, carried!.quaternion, carried!.scale);
         magazine.visible = false;
+        // A belt box is drawn by its own reload. Any other magazine is seen as itself, full, and never stretched: as tall as the
+        // pouch's at the start, and its own size by the time it is lined up.
+        if (!options?.mountMatrix) {
+          if (!fresh) {
+            fresh = copyLoadedMagazine(model, magazine); fresh.copy.name = 'reload-fresh-magazine'; root.add(fresh.copy);
+          }
+          const size = THREE.MathUtils.lerp(sourceSize.y * sourceScale.y / targetSize.y, 1, travel);
+          freshSize.copy(targetScale).multiplyScalar(size); freshTurn.copy(rotation).multiply(upright);
+          freshCentre.copy(wellCentre).multiply(freshSize).applyQuaternion(freshTurn);
+          matrix.compose(freshCentre.negate().add(centre), freshTurn, freshSize).premultiply(inverse);
+          matrix.decompose(fresh.copy.position, fresh.copy.quaternion, fresh.copy.scale); fresh.copy.visible = true;
+        }
       }
       // A connected two-segment sleeve follows the wrist all the way down to
       // the selected upper, lower or side pouch, including crouch and prone.
@@ -205,6 +221,6 @@ export function createPouchReload(model: THREE.Object3D, hand: THREE.Object3D, m
       debug = { phase, hand: hand.getWorldPosition(new THREE.Vector3()).toArray(), magazine: carried!.visible ? centre.toArray() : null, source: from.toArray(), sourceVisible: input.model.visible };
       return true;
     },
-    dispose() { carried?.removeFromParent(); root.removeFromParent(); geometry.dispose(); },
+    dispose() { fresh?.dispose(); carried?.removeFromParent(); root.removeFromParent(); geometry.dispose(); },
   };
 }

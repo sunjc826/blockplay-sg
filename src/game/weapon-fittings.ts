@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { EquippedWeapon } from './armory-state';
+import { FPS_WEAPONS } from './fps-rules';
 import { weaponHardware, type WeaponHardware } from './weapon-hardware';
 
 /**
@@ -19,13 +20,18 @@ import { weaponHardware, type WeaponHardware } from './weapon-hardware';
 interface Anchors {
   /** Height of the barrel's axis, which the model points down -Z. */
   axisY: number;
+  /** How far a heavier barrel stands out, for a gun slimmer than the first ones these were drawn on. */
+  bulk?: number;
   /** The run of bare barrel between handguard and muzzle, and its radius. */
   barrel: { from: number; to: number; radius: number };
   muzzle: number; gas: number;
   /** Just behind the butt, where a recoil pad would sit. */
   rear: { y: number; z: number; width: number; height: number };
-  /** A box magazine grows down from `bottom`; a drum grows in place and wears a band on `face`. */
-  magazine: { name: string; drum: boolean; bottom: number; width: number; depth: number; face: number; band: number };
+  /**
+   * A box magazine grows down from `bottom`, by `perRound` for each round over the issued count where that is given. A drum centred
+   * at `bottom` grows from its `top`, where it meets the gun, and wears a band on `face`.
+   */
+  magazine: { name: string; drum: boolean; bottom: number; top?: number; perRound?: number; width: number; depth: number; face: number; band: number };
 }
 const ANCHORS: Record<string, Anchors> = {
   'm16-inspired': {
@@ -39,14 +45,14 @@ const ANCHORS: Record<string, Anchors> = {
     magazine: { name: 'sar21-inspired__magazine', drum: false, bottom: .024, width: .031, depth: .071, face: .158, band: 0 },
   },
   'ultimax-inspired': {
-    axisY: .198, barrel: { from: -.315, to: -.566, radius: .018 }, muzzle: -.574, gas: -.352,
-    rear: { y: .118, z: .528, width: .062, height: .162 },
-    magazine: { name: 'ultimax-inspired__magazine', drum: true, bottom: .013, width: .199, depth: .117, face: .069, band: .062 },
+    axisY: .198, bulk: .4, barrel: { from: -.30, to: -.50, radius: .0090 }, muzzle: -.5525, gas: -.27,
+    rear: { y: .150, z: .4735, width: .041, height: .108 },
+    magazine: { name: 'ultimax-inspired__magazine', drum: true, bottom: .113, top: .181, width: .136, depth: .067, face: .065, band: .050 },
   },
   'p30-inspired': {
-    axisY: .197, barrel: { from: -.101, to: -.12, radius: .012 }, muzzle: -.13, gas: -.04,
-    rear: { y: .2, z: .095, width: .048, height: .04 },
-    magazine: { name: 'p30-inspired__magazine', drum: false, bottom: -.006, width: .041, depth: .057, face: 0, band: 0 },
+    axisY: .197, bulk: .15, barrel: { from: -.060, to: -.066, radius: .0076 }, muzzle: -.067, gas: -.02,
+    rear: { y: .195, z: .110, width: .028, height: .028 },
+    magazine: { name: 'p30-inspired__magazine', drum: false, bottom: .003, width: .0265, depth: .037, face: 0, band: 0, perRound: .0055 },
   },
   'mag-inspired': {
     axisY: .22, barrel: { from: -.35, to: -.65, radius: .016 }, muzzle: -.71, gas: -.36,
@@ -100,33 +106,34 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
   // What the barrel ends up measuring, so a gas block clears the sleeve in front
   // of it instead of disappearing inside a heavy profile.
   let outer = anchors.barrel.radius;
+  const bulk = anchors.bulk ?? 1, cuts = Math.max(.45, bulk);
 
   function barrel({ weight, extended, lightened }: WeaponHardware) {
     const zone = anchors.barrel, length = Math.abs(zone.to - zone.from), mid = (zone.from + zone.to) / 2;
-    outer = zone.radius + .004 + weight * (lightened ? .004 : .012);
+    outer = zone.radius + (.004 + weight * (lightened ? .004 : .012)) * bulk;
     sleeve(outer, length, mid, steel);
     if (lightened) {
       // Weight taken out has to show as material missing, not added: cooling ports.
-      const port = new THREE.BoxGeometry(.009, .006, .022);
+      const port = new THREE.BoxGeometry(.009 * cuts, .006 * cuts, .022);
       for (let i = 0; i < 3; i++) around(4, outer - .001, mid + (i - 1) * length / 4, port, cut);
-      ring(outer + .002, .004, zone.to + .012, accent);
+      ring(outer + .002 * bulk, .004 * cuts, zone.to + .012, accent);
     } else {
       // A heavier profile is thickest at the chamber, and flutes are how a match
       // barrel keeps that weight from costing it stiffness.
-      sleeve(outer + .005, .036, zone.from - .014, steel);
-      if (weight > .45) around(6, outer, mid, new THREE.BoxGeometry(.007, .005, length - .03), cut);
+      sleeve(outer + .005 * bulk, .036, zone.from - .014, steel);
+      if (weight > .45) around(6, outer, mid, new THREE.BoxGeometry(.007 * cuts, .005 * cuts, Math.max(.001, length - .03)), cut);
     }
     // A fitted can or compensator is the muzzle; the barrel stops behind it.
     if (weapon.accessories?.muzzle) return;
     if (extended) {
       const brake = anchors.muzzle - .030;
-      sleeve(outer + .007, .058, brake, steel);
-      const port = new THREE.BoxGeometry(.007, .014, .010);
-      for (let i = 0; i < 3; i++) around(2, outer + .007, brake - .017 + i * .017, port, cut);
-      ring(outer + .006, .005, brake - .032, accent);
+      sleeve(outer + .007 * bulk, .058, brake, steel);
+      const port = new THREE.BoxGeometry(.007 * cuts, .014 * cuts, .010);
+      for (let i = 0; i < 3; i++) around(2, outer + .007 * bulk, brake - .017 + i * .017, port, cut);
+      ring(outer + .006 * bulk, .005 * cuts, brake - .032, accent);
     } else if (weight > .1) {
-      sleeve(outer + .004, .024, anchors.muzzle - .008, steel);
-      ring(outer + .004, .004, anchors.muzzle - .021, accent);
+      sleeve(outer + .004 * bulk, .024, anchors.muzzle - .008, steel);
+      ring(outer + .004 * bulk, .004 * cuts, anchors.muzzle - .021, accent);
     }
   }
   function gas({ weight }: WeaponHardware) {
@@ -149,12 +156,21 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
     // the magazine swap still plays over the change.
     if (spec.drum || weight < 0) {
       const factor = Math.max(.86, Math.min(1.28, 1 + weight * (spec.drum ? .8 : .5)));
-      if (spec.drum) node.scale.multiplyScalar(factor); else node.scale.setY(factor);
+      if (spec.drum && spec.top !== undefined) for (const part of node.children) {
+        const { x, y, z } = part.scale, height = part.position.y;
+        part.scale.set(x * factor, y * factor, z); part.position.y = height + spec.top * (1 - factor);
+        restore.push(() => { part.scale.set(x, y, z); part.position.y = height; });
+      } else if (spec.drum) node.scale.multiplyScalar(factor); else node.scale.setY(factor);
     }
     if (weight <= 0) return;
-    if (spec.drum) mesh(use(new THREE.TorusGeometry(spec.band, .006, 8, 28)), accent, 0, spec.bottom, spec.face, node);
+    if (spec.drum) {
+      const factor = Math.min(1.28, 1 + weight * .8), top = spec.top;
+      mesh(use(new THREE.TorusGeometry(top === undefined ? spec.band : spec.band * factor, top === undefined ? .006 : .0022, 8, 40)), accent, 0,
+        top === undefined ? spec.bottom : top - (top - spec.bottom) * factor, spec.face, node);
+    }
     else {
-      const height = weight * .09 + .012;
+      const extra = weapon.capacity - (FPS_WEAPONS.find(base => base.id === weapon.id)?.capacity ?? weapon.capacity);
+      const height = spec.perRound && extra > 0 ? extra * spec.perRound + .008 : weight * .09 + .012;
       // Named for the witness holes magazine-ammo.ts cuts in its back.
       mesh(use(new RoundedBoxGeometry(spec.width, height, spec.depth, 2, .004)), steel, 0, spec.bottom - height / 2, spec.face, node).name = 'magazine-extension';
       mesh(use(new THREE.BoxGeometry(spec.width + .003, .006, spec.depth + .003)), accent, 0, spec.bottom - height, spec.face, node);
@@ -163,17 +179,17 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
   /**
    * A rifle magazine in the drum's place. The drum's own meshes are hidden and
    * the box hangs off the same node, so the reload still swaps it; the box
-   * rises into the well the drum's top sits in (y .11 to .13).
+   * rises into the well the drum's neck sits in.
    */
   function boxForDrum(node: THREE.Object3D) {
     const shown = node.children.filter(child => child.visible);
     shown.forEach(child => { child.visible = false; });
     restore.push(() => shown.forEach(child => { child.visible = true; }));
-    const box = new THREE.Group(); box.rotation.x = -.16; box.position.set(0, .125, .005); node.add(box);
+    const box = new THREE.Group(); box.rotation.x = -.10; box.position.set(0, .188, .034); node.add(box);
     restore.push(() => box.removeFromParent());
-    mesh(use(new RoundedBoxGeometry(.03, .2, .068, 2, .004)), cut, 0, -.1, 0, box);
-    for (const side of [-1, 1]) mesh(use(new THREE.BoxGeometry(.002, .15, .05)), steel, side * .0155, -.1, 0, box);
-    mesh(use(new RoundedBoxGeometry(.036, .014, .076, 2, .004)), accent, 0, -.205, -.002, box);
+    mesh(use(new RoundedBoxGeometry(.0255, .19, .062, 2, .004)), cut, 0, -.095, 0, box);
+    for (const side of [-1, 1]) mesh(use(new THREE.BoxGeometry(.002, .13, .045)), steel, side * .0125, -.105, 0, box);
+    mesh(use(new RoundedBoxGeometry(.029, .010, .067, 2, .003)), accent, 0, -.194, -.001, box);
   }
   function freefloat() {
     // The nut, and daylight behind it: the handguard carries no load on the barrel.

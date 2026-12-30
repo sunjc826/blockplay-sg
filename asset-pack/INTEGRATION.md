@@ -23,7 +23,7 @@ Reviewed against `main` at `7b9d58f` on 2026-09-13. The original standalone hand
 | Asset | Triangles | Material draw primitives | GLB |
 | --- | ---: | ---: | ---: |
 | SAR 21-inspired | 27,908 | 10 | 1,342 KB |
-| Ultimax-inspired | 21,232 | 7 | 1,050 KB |
+| Ultimax-inspired | 33,178 | 7 | 1,414 KB |
 | Equipment case | 5,264 | 6 | 594 KB |
 | Concrete barrier | 2,584 | 4 | 377 KB |
 | Sandbag cover | 4,136 | 2 | 279 KB |

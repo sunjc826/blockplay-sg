@@ -213,9 +213,9 @@ export function applyWeaponSurface(root: THREE.Object3D) {
       patched.set(material, { compile, key });
       material.onBeforeCompile = function (shader, renderer) {
         compile.call(this, shader, renderer);
-        const textures = surfaceTextures(family);
+        const textures = surfaceTextures(family), grain = typeof material.userData.grain === 'number' ? material.userData.grain : 1;
         Object.assign(shader.uniforms, { surfacePacked: { value: textures.packed }, surfaceNormal: { value: textures.normal },
-          surfaceTuning: { value: new THREE.Vector4(1 / tuning.tile, tuning.normal, tuning.gloss, tuning.occlusion) }, surfaceWet: rain });
+          surfaceTuning: { value: new THREE.Vector4(1 / tuning.tile, tuning.normal * grain, tuning.gloss, tuning.occlusion * grain) }, surfaceWet: rain });
         shader.vertexShader = after(shader.vertexShader, 'common', vertexDeclarations);
         shader.vertexShader = after(shader.vertexShader, 'begin_vertex', vertexBody);
         let fragment = after(shader.fragmentShader, 'common', fragmentDeclarations);

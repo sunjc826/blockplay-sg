@@ -282,7 +282,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
   const folded: THREE.Object3D[] = [];
   root.traverse(node => { if (mount?.folds.includes(node.name) && node.visible) folded.push(node); });
   folded.forEach(node => { node.visible = false; });
-  const aimHeight = mount?.main.y ?? built?.height ?? (integrated ? .289 : sar ? .3185 : .350);
+  const aimHeight = mount?.main.y ?? built?.height ?? (integrated ? .289 : sar ? .3185 : .3358);
   const rearZ = integrated ? .1441 : sar ? .12 : .15;
   const radius = mount?.main.radius ?? built?.radius ?? (integrated ? .0147 : .042);
   let housing: ReturnType<typeof buildReflexHousing> | undefined;

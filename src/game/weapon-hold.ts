@@ -12,12 +12,28 @@ interface OwnHold { carry: GunHold; /** Added while the magazine is changed. */ 
 // A bullpup at arm's length shows the player its butt plate and little else. The SAR 21 is tucked in under the eye instead,
 // so the butt runs off the bottom of the picture and the sight and handguard are what is seen. Its magazine is then out of the
 // picture too, so the gun comes up and across to have it changed.
+const TUCKED_WALL: GunHold = { x: -.05, y: .06, z: -.06, pitch: .42, yaw: .42, roll: -.34 };
 const holds: Readonly<Record<string, OwnHold>> = {
   'sar21-inspired': {
     carry: { x: .085, y: -.325, z: -.407, pitch: .043, yaw: .023, roll: 0 },
     change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
-    rack: .4, ready: .22,
-    wall: { x: -.05, y: .06, z: -.06, pitch: .42, yaw: .42, roll: -.34 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
+  'ultimax-inspired': {
+    carry: { x: .098, y: -.345, z: -.50, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .10, z: -.14, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
+  'g36-inspired': {
+    carry: { x: .088, y: -.332, z: -.425, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
+  'p30-inspired': {
+    carry: { x: .105, y: -.300, z: -.50, pitch: .035, yaw: .030, roll: 0 },
+    change: { x: .02, y: .03, z: -.03, pitch: 0, yaw: 0, roll: 0 },
+    rack: .3, ready: .22,
+    wall: { x: -.04, y: .02, z: .06, pitch: .50, yaw: .20, roll: -.20 },
   },
 };
 const AXES = ['x', 'y', 'z', 'pitch', 'yaw', 'roll'] as const;

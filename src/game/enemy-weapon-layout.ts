@@ -35,10 +35,10 @@ const ISM: EnemyOptic = { kind: 'reflex', height: .309, lens: -.088, radius: .02
  * the cheek weld stay where they were.
  */
 const XM8_SCOPE: EnemyOptic = { kind: 'scope', height: .309, lens: .062, radius: .018, aimDepth: -.235, reticle: 'mil-dot' };
-/** The G36's carry handle is its optic: a 3x scope behind a rubber eyecup, with a 1x reflex on top. */
-const DUAL_OPTIC: EnemyOptic = { kind: 'scope', height: .32, lens: .128, radius: .019, aimDepth: -.30 };
-/** The G36C's short rail handle carries a tube red dot instead. */
-const RAIL_DOT: EnemyOptic = { kind: 'reflex', height: .318, lens: -.047, radius: .021, aimDepth: -.22 };
+/** The G36's 3x telescope, on the rail along its carry handle, with a 1x reflex on top. */
+const DUAL_OPTIC: EnemyOptic = { kind: 'scope', height: .299, lens: .10, radius: .017, aimDepth: -.272 };
+/** The G36C carries a tube red dot on the same rail instead. */
+const RAIL_DOT: EnemyOptic = { kind: 'reflex', height: .297, lens: -.030, radius: .019, aimDepth: -.237 };
 export const ENEMY_WEAPON_LAYOUT = {
   'xm8-inspired': {
     axisY: .20, sightHeight: ISM.height, aimDepth: ISM.aimDepth, defaultConfig: 'carbine',
@@ -47,8 +47,8 @@ export const ENEMY_WEAPON_LAYOUT = {
   },
   'g36-inspired': {
     axisY: .20, sightHeight: DUAL_OPTIC.height, aimDepth: DUAL_OPTIC.aimDepth, defaultConfig: 'rifle',
-    configs: { rifle: { muzzle: -.615, optic: DUAL_OPTIC }, k: { muzzle: -.515, optic: DUAL_OPTIC }, c: { muzzle: -.405, optic: RAIL_DOT }, mg: { muzzle: -.615, optic: DUAL_OPTIC } },
-    hands: { right: [.027, .095, .09], support: [-.034, .128, -.255], magazine: [-.034, .04, -.075] },
+    configs: { rifle: { muzzle: -.64, optic: DUAL_OPTIC }, k: { muzzle: -.499, optic: DUAL_OPTIC }, c: { muzzle: -.361, optic: RAIL_DOT }, mg: { muzzle: -.64, optic: DUAL_OPTIC } },
+    hands: { right: [.0245, .104, .093], support: [-.027, .150, -.235], magazine: [-.030, .06, -.075] },
   },
   'mg4-inspired': {
     axisY: .215, sightHeight: .312, aimDepth: -.40, defaultConfig: 'standard',

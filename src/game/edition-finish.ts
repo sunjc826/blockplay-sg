@@ -60,7 +60,9 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
     for (const z of [-.05, .05]) block(mag, '#b09b79', -.046, .042, z, .005, .034, .013);
   }
   const mark = boxMarks[id];
-  if (mag && mark) stencil(mag, mark[0], mark[1], -mark[2], 0, .006, .09);
+  // The Ultimax's drum hangs level with its own middle, which a bigger one carries lower; the boxes are marked at their node.
+  if (mag && mark && weapon.id === 'ultimax-inspired') { const size = mag.children[0]?.scale.x ?? 1; stencil(mag, mark[0], mark[1], -.0685 * size, .181 - .068 * size, .028, .052); }
+  else if (mag && mark) stencil(mag, mark[0], mark[1], -mark[2], 0, .006, .09);
   if (id === 'sar-three') {
     for (let i = 0; i < 3; i++) block(root, '#dcd7c6', -.0222, .195, .085 + i * .009, .004, .015, .004);
   } else if (id === 'mag-shift') {
@@ -99,7 +101,8 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
     mate.name = 'quartermaster-mate';
     mate.position.x = primary.position.x + .04;
     mag.add(mate); additions.push(mate);
-    block(mate, '#bda365', 0, -.10, .028, .034, .018, .004);
+    // The clamp that holds the pair together.
+    block(mate, '#bda365', -.02, -.075, -.003, .018, .022, .058);
   }
   return () => {
     if (primary) primary.position.x = 0;
