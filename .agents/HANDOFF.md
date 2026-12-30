@@ -23535,3 +23535,12 @@ a crown shows through the gaps there as it does to the eye.
   the ordinary throw, so timing, recharge and refusals are the same (`quickThrow` in `fps-engine.ts`). Rules: `docs/GRENADES.md`.
 - `scripts/fixtures/utility-wheels.html` had stopped loading, since the HUD now carries a function that cannot be cloned. Fixed, and
   the smoke covers the middle button. It passes on SwiftShader; headless Metal lost its graphics context on this VM.
+
+## 2026-12-30: Life-size furniture, Lorong 8 market first
+
+- The owner approved a mockup of Toa Payoh's Lorong 8 market at real sizes and asked for every map and prop to be swept the same way.
+  The market is done: stalls of 3 m with counters and menus, tables for four, produce counters, shelves, stacked crates, a roof 4.5 m
+  at the eaves. The blocks stand where they stood, so the arena plays on the same plan. Rules: `docs/LEVEL-DESIGN.md`.
+- `kit.life` (`life-size.ts`) makes the furniture for any district. Next: the other food places, then benches, tables and crates.
+- Cost at the market on this VM: 0.1 to 0.5 ms a frame, with a few draws fewer than before.
+- `check:maps` fails on Toa Payoh by 2.6 mm in the ground. It did before this change too.

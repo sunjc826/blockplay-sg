@@ -579,34 +579,32 @@ export function* buildToaPayohSteps() {
   // food centre is open on all sides, with a bank of stalls down each long side and tables in the middle; the market
   // has rows of counters at two heights. A car park is on Lorong 6's side.
   {
-    const food = TOA_PAYOH_FOOD_CENTRE, market = TOA_PAYOH_MARKET_HALL, fx = (food.minX + food.maxX) / 2, fz = (food.minZ + food.maxZ) / 2, mz = (market.minZ + market.maxZ) / 2;
-    for (const hall of [food, market]) {
-      for (let x = hall.minX + 1; x <= hall.maxX - 1; x += (hall.maxX - hall.minX - 2) / 6) for (const z of [hall.minZ + 1, hall.maxZ - 1]) post(x, z, 6, pale, .4);
-      pitched(hall, 6, 3.4, 'x', terra, 2);
-      for (let x = hall.minX + 4; x < hall.maxX; x += 8) { box(x, 10.2, (hall.minZ + hall.maxZ) / 2, 3.4, 1, 3, stone); box(x, 10.9, (hall.minZ + hall.maxZ) / 2, 4, .3, 4, dark); }
-      overhead(hall, 5.6, 11);
-    }
-    // The food centre's stalls: three to a bank with ways through between, a signboard over each.
-    for (const side of [-1, 1]) for (const [i, x] of [fx - 19, fx, fx + 19].entries()) {
-      const z = fz + side * 13.6;
-      box(x, 1.6, z, 15, 3.2, 4.4, bands[(i + (side > 0 ? 2 : 0)) % bands.length], scene, true); solid(x, z, 15, 4.4);
-      box(x, 1.2, z - side * 2.4, 13.6, .9, .5, steel); low(x, z - side * 2.4, 13.6, .5, 1.1);
-      for (const dx of [-5, 0, 5]) box(x + dx, 3.6, z - side * 2.4, 4.4, .9, .25, [teal, rust, scale2][(i + Math.round(dx / 5) + 3) % 3]);
-    }
-    // Fixed tables with their stools, in two rows down the middle.
-    for (const dz of [-5.2, 5.2]) for (let x = food.minX + 8; x <= food.maxX - 8; x += 8) { if (Math.abs(x - 182) < 5) continue; box(x, .72, fz + dz, 2.4, .12, 1.3, white); box(x, .33, fz + dz, 2, .66, .9, orange); low(x, fz + dz, 2.4, 2.2, .8); }
-    // A tray return and a drinks stall at the two open ends.
-    box(food.minX + 2.4, .9, fz, 1.2, 1.8, 3, steel, scene, true); solid(food.minX + 2.4, fz, 1.2, 3);
-    hut(food.maxX - 3.4, fz, 4, 5, 2.8, white, teal);
-    // The market: a back wall on the north, and three rows of counters with a tall shelf at every other stall.
-    wall({ minX: market.minX, maxX: market.maxX, minZ: market.minZ, maxZ: market.minZ + .6 }, 5, pale);
-    for (const [row, z] of [mz - 7, mz, mz + 7].entries()) for (let x = market.minX + 7; x <= market.maxX - 6; x += 10.6) {
-      box(x, .5, z, 7.6, 1, 2.2, row % 2 ? white : bands[1]); low(x, z, 7.6, 2.2, 1);
-      if ((Math.round(x) + row) % 2) { box(x, 1.5, z, 2.2, 3, 2.2, bands[(row + 2) % bands.length], scene, true); solid(x, z, 2.2, 2.2); }
-    }
-    // The lane between the halls: a flat roof, crates and a hand cart.
-    box(fx, 5.4, (food.minZ + market.maxZ) / 2, food.maxX - food.minX - 4, .3, food.minZ - market.maxZ + 2, white);
-    for (const [x, n] of [[food.minX + 10, 2], [fx + 10, 3], [food.maxX - 9, 1]] as const) for (let i = 0; i < n; i++) { box(x + i * 1.3, .6, market.maxZ + 2.2, 1.2, 1.2, 1.2, i % 2 ? scale2 : wood); low(x + i * 1.3, market.maxZ + 2.2, 1.2, 1.2, 1.2); }
+    const food = TOA_PAYOH_FOOD_CENTRE, market = TOA_PAYOH_MARKET_HALL, fx = (food.minX + food.maxX) / 2, fz = (food.minZ + food.maxZ) / 2, mz = (market.minZ + market.maxZ) / 2, { life } = kit;
+    // Everything in the two halls is the size it is in life (life-size.ts); the blocks stand where the plan put them.
+    kit.freeform(() => {
+      const eaves = 4.5, rise = 2.6;
+      for (const hall of [food, market]) {
+        pitched(hall, eaves, rise, 'x', terra, 2); overhead(hall, eaves - .4, 8.4);
+        for (const p of life.hall(hall, { eaves, rise, bays: 12 })) solid(p.x, p.z, .55, .55);
+      }
+      // The food centre: three blocks of five stalls down each long side, with ways through between.
+      for (const side of [-1, 1] as const) for (const [i, x] of [fx - 19, fx, fx + 19].entries()) { const z = fz + side * 13.6; life.foodStalls(x, z, 15, 4.4, side > 0 ? Math.PI : 0, i * 5 + (side > 0 ? 3 : 0)); solid(x, z, 15, 4.4); }
+      // Tables for four in rows, leaving the middle and the ways between the blocks open.
+      for (const dz of [-8.7, -5.6, 5.6, 8.7]) for (let x = food.minX + 7; x <= food.maxX - 7; x += 3.2) { if ([fx - 9.5, fx + 9.5].some(way => Math.abs(x - way) < 1.7)) continue; for (const s of life.table(x, fz + dz)) low(s.x, s.z, s.w, s.d, s.h); }
+      // A tray return and a drinks stall at the two open ends.
+      life.trayReturn(food.minX + 2.4, fz, 3, Math.PI / 2); solid(food.minX + 2.4, fz, .7, 3);
+      life.foodStalls(food.maxX - 3.4, fz, 3, 3, -Math.PI / 2, 2); solid(food.maxX - 3.4, fz, 3, 3);
+      // The market: a back wall on the north, and three rows of islands, each two counters with the sellers' room
+      // between them, and shelves of dry goods across the end of every other one.
+      wall({ minX: market.minX, maxX: market.maxX, minZ: market.minZ, maxZ: market.minZ + .6 }, 3, pale);
+      for (const [row, z] of [mz - 7, mz, mz + 7].entries()) for (let x = market.minX + 7, n = 0; x <= market.maxX - 6; x += 10.6, n++) {
+        life.produceStalls(x, z, 7.6, 2.2, 0, row * 4 + n * 3); low(x, z, 7.6, 2.2, 1);
+        if ((Math.round(x) + row) % 2) { life.shelves(x + 4.1, z, 2.2, Math.PI / 2); solid(x + 4.1, z, .5, 2.2); }
+      }
+      // The lane between the halls: a low flat roof, and crates of produce stacked chest high.
+      box(fx, 3.6, (food.minZ + market.maxZ) / 2, food.maxX - food.minX - 4, .2, food.minZ - market.maxZ + 1, white);
+      for (const [x, n] of [[food.minX + 10, 2], [fx + 10, 3], [food.maxX - 9, 1]] as const) for (let i = 0; i < n; i++) { life.crates(x + i * 1.3, market.maxZ + 2.2, 1.2, 1.2, 1.2); low(x + i * 1.3, market.maxZ + 2.2, 1.2, 1.2, 1.2); }
+    });
     // The yard between the food centre and the shops of Block 211: tables under umbrellas, and bicycles by the wall.
     const umbrella = geo(new THREE.ConeGeometry(2, .7, 8));
     for (const [x, z] of [[213.5, -136], [213, -188]] as const) { cylinder(x, .4, z, 1, .8, white); low(x, z, 2, 2, .8); cylinder(x, 1.5, z, .06, 3, steel); kit.freeform(() => { const shadeCloth = new THREE.Mesh(umbrella, rust); shadeCloth.position.set(x, 3.1, z); scene.add(shadeCloth); }); }
@@ -616,8 +614,8 @@ export function* buildToaPayohSteps() {
     // A delivery lorry stands along the kerb: a cab and a box body.
     box(194, 1.9, lot.maxZ - 3.4, 6, 2.8, 2.4, white, scene, true); box(198.1, 1.3, lot.maxZ - 3.4, 2, 2, 2.3, bands[3], scene, true); box(195.2, .45, lot.maxZ - 3.4, 8, .5, 2.2, dark); solid(195.2, lot.maxZ - 3.4, 8.4, 2.4);
     for (let x = lot.minX + 4; x < lot.maxX; x += 4) box(x, .04, lot.minZ + 3.2, .12, .02, 5, white);
-    sign('LORONG 8 MARKET & FOOD CENTRE', fx, 7.4, food.maxZ + 2.4, 36, 1.8, '#8a4a20');
-    sign('BLK 210 MARKET', market.minX - 2.3, 6.4, mz, 16, 1.5, '#8a4a20').rotation.y = -Math.PI / 2;
+    sign('LORONG 8 MARKET & FOOD CENTRE', fx, 5.5, food.maxZ + 2.4, 26, 1.3, '#8a4a20');
+    sign('BLK 210 MARKET', market.minX - 2.3, 5.1, mz, 10, .94, '#8a4a20').rotation.y = -Math.PI / 2;
   }
 
   // The United Temple, where the old hub stood: a hall under a two-tier tiled roof behind a porch of red columns, a

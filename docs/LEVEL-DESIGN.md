@@ -168,29 +168,25 @@ sitting and not two.
     still throws the ground plan away with it. Massing, walk and corner wait
     for a verdict as before.
 
-## For later: sizing the world and its props together
+## Sizing the world and its props together
 
 The owner tried the live props at Toa Payoh's Lorong 8 market on 2026-12-24, missed all but the water drum at first, and
-found them too small. They are life-size, so the fault may be in the world round them. Put off, not refused. When it is
-picked up, decide which side gives way: where the props are right, it is the buildings and furniture that need changing.
+found them too small. They are life-size: it was the furniture round them that was wrong, blocks of 15 m and cubes of 1.2 m
+with nothing on them for the eye to measure by. On 2026-12-30 the owner approved a mockup of that market with life-size
+furniture and asked for the same on every map.
 
-What was measured then:
+The rules, which `src/game/life-size.ts` carries (`kit.life` in every district):
 
-| Thing | In the game | In life |
-| --- | --- | --- |
-| The player | 1.83 m tall, sees from 1.75 m | A man here is about 1.7 m, eyes about 1.6 m (from memory, not looked up) |
-| Kitchen gas cylinder | 58 cm by 33 cm | The same |
-| Water drum | 95 cm by 59 cm | The same |
-| Crates in the market lane | Cubes of 1.2 m | Much smaller |
-| Market counters | 7.6 m long, 2.2 m deep, 1 m high | Shallower |
-| Food stalls | Blocks of 15 m by 4.4 m, three to a side | A stall is a few metres wide |
+- A metre is a metre. A person is 1.83 m tall here and sees from 1.75 m. Counters are 0.8 to 0.9 m high, seats 0.45 m,
+  tables 0.75 m, a food stall about 3 m wide and 2.9 m high, a produce crate 60 by 40 by 30 cm.
+- The plan does not move. A block keeps the ground it stands on and what it stops, and is drawn as the row of stalls,
+  the two counters or the stack of crates that would fill it. Wide ways through stay for the fighting.
+- What stops a walker or a round is what is drawn. Where a thing shrinks, its collider shrinks with it.
+- Nothing is a bare box: a stall has a counter, a menu and pots, a crate has slats.
+- The player's height, speed and view are not changed by this.
 
-Only that one market was measured. The camera also shows a wide view (65 degrees up and down), which makes near things look
-smaller. Wide ways through are there for the fighting, so furniture can shrink without them. Changing the player's height
-would touch aim, cover and what can be seen over on every map.
-
-The idea on the table, not chosen: props a third larger, and tall commercial gas cylinders behind the food stalls. Photographs
-first, then a before-and-after picture from the same spot.
+Stall sizes are the government's figures for hawker stalls (5 to 13 m2 before 1985, at least 10 m2 since). Roof heights and
+counter depths are judged from photographs.
 
 ## Where Marina Bay stands against these
 

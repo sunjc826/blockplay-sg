@@ -16,6 +16,7 @@ import { captureStagePart, captureStageState, type StageZone } from './stage-par
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PlanPoint } from './level-plan';
 import { CROSSING, type GridKerbedStreets } from './kerbed-streets';
+import { createLifeSize } from './life-size';
 import { buildStreetGround, quad } from './street-ground';
 
 /** What a sign says and in what colours. */
@@ -482,10 +483,12 @@ export function createSceneKit(options: SceneKitOptions) {
    * they took shadows, and every batch takes them.
    */
   type Finish<Stamp> = { car: THREE.Object3D; stamps: Stamp[]; animate: (time: number) => void; beforeBatch?: () => void; foliageColors?: readonly string[]; receiveShadows?: boolean };
+  /** Furniture at the size it is in life, merged when the district is finished (life-size.ts). */
+  const life = createLifeSize({ scene, geo });
   const finish = <Stamp extends THREE.Object3D = THREE.Mesh>(parts: Finish<Stamp>) => takeAllSteps(finishSteps(parts));
   /** `finish`, able to stop between its pieces. */
   function* finishSteps<Stamp extends THREE.Object3D = THREE.Mesh>({ car: carGroup, stamps, animate, beforeBatch, foliageColors, receiveShadows = false }: Finish<Stamp>): Steps<RegionWorld & { stamps: Stamp[] }> {
-    beforeBatch?.();
+    beforeBatch?.(); const undoFurniture = life.finish(); yield 'furniture';
     yield* foliageDriftSteps(scene, foliageColors); yield 'foliage';
     scene.userData.authoredMeshCount = scene.children.filter(child => child instanceof THREE.Mesh).length;
     const batches = new Map<string, THREE.Mesh[]>(), instances = batchTrees(scene, geo, m => materials.push(m)); yield 'trees';
@@ -517,7 +520,7 @@ export function createSceneKit(options: SceneKitOptions) {
       dispose() {
         instances.forEach(mesh => mesh.dispose());
         stageInstances.forEach(mesh => mesh.dispose());
-        streetUndo.forEach(undo => undo());
+        streetUndo.forEach(undo => undo()); undoFurniture();
         geometries.forEach(geometry => geometry.dispose());
         materials.forEach(material => material.dispose());
         textures.forEach(texture => texture.dispose());
@@ -526,6 +529,6 @@ export function createSceneKit(options: SceneKitOptions) {
     };
   }
 
-  return { scene, sun, obstacles, unit, geo, mat, keep, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, finishSteps, freeform, stage, stageState, THREE };
+  return { scene, sun, obstacles, life, unit, geo, mat, keep, water, box, cylinder, beam, blob, solid, standOn, sign, painting, tree, palm, plant, walker, car, streetGrid, stampRings, finish, finishSteps, freeform, stage, stageState, THREE };
 }
 export type SceneKit = ReturnType<typeof createSceneKit>;

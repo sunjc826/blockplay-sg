@@ -163,7 +163,7 @@ export function* groundCoverSteps<T extends RegionWorld>(world: T, bounds: Regio
   let looked = 0;
   for (const object of [...world.scene.children]) {
     if (++looked % 60 === 0) yield 'ground pieces';
-    if (!(object instanceof THREE.Mesh) || Array.isArray(object.material) || object.material.transparent) continue;
+    if (!(object instanceof THREE.Mesh) || Array.isArray(object.material) || object.material.transparent || object.userData.lifeSize) continue;
     const material = object.material, water = isWaterObject(object), grass = !water && green(material);
     if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
     const local = object.geometry.boundingBox!;
