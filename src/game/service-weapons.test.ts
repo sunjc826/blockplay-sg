@@ -70,9 +70,11 @@ it('keeps each class distinct and makes caliber width independent of power', () 
   expect(pistol.reload).toBeLessThan(rifle.reload);
   expect(heavy.mobility).toBeLessThan(gpmg.mobility); expect(gpmg.mobility).toBeLessThan(rifle.mobility);
   const fx = [rifle, pistol, gpmg, heavy].map(effectStyleForWeapon);
-  expect(fx[3].impact.holeRadius).toBeGreaterThan(fx[1].impact.holeRadius);
-  expect(fx[1].impact.holeRadius).toBeGreaterThan(fx[2].impact.holeRadius);
+  expect(fx[3].impact.holeRadius).toBeGreaterThan(fx[2].impact.holeRadius);
   expect(fx[2].impact.holeRadius).toBeGreaterThan(fx[0].impact.holeRadius);
+  // A pistol round is wider than a rifle's but slow: its hole is a little smaller, not the widest but one.
+  expect(fx[1].impact.holeRadius).toBeLessThan(fx[0].impact.holeRadius);
+  expect(fx[1].impact.holeRadius).toBeGreaterThan(fx[0].impact.holeRadius * .85);
   expect(fx[3].impact.holeDepth).toBeGreaterThan(fx[1].impact.holeDepth);
   const base = createProfile(), id = 'cis50-merlion';
   const premium = resolveLoadout(equip({ ...base, owned: [...base.owned, id] }, id, 4)).weapons[4];

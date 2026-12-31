@@ -1,3 +1,5 @@
+import { threatOf } from './armor-inserts';
+
 /** Arcade visual dimensions, not a penetration or wound simulation. */
 export interface ImpactProfile {
   /** Radius of the chipped decal in world units. Caliber controls this axis. */
@@ -18,13 +20,18 @@ export interface ImpactProfile {
 const bounded = (n: number, fallback: number, low: number, high: number) =>
   Math.max(low, Math.min(high, Number.isFinite(n) ? n : fallback));
 
+/**
+ * How much of a pistol round's bore counts towards the width of its hole. It is fat but short and slow, so it chips
+ * no wider than a rifle's; by bore alone a 9 mm left a wider hole than a GPMG.
+ */
+const PISTOL_BORE = .6;
 /** Exaggerated enough to read in play; damage controls power independently of bore. */
 export function impactProfile(caliberMm = 5.56, damage = 36): ImpactProfile {
   const bore = bounded(caliberMm, 5.56, 2, 25) / 5.56;
   const power = bounded(damage, 36, 9, 256) / 36;
   return {
     // Superlinear chipping makes heavy-caliber strikes readable at combat range.
-    holeRadius: .075 * Math.pow(bore, 1.5),
+    holeRadius: .075 * Math.pow(threatOf(caliberMm) === 'pistol' ? bore * PISTOL_BORE : bore, 1.5),
     holeDepth: .007 * Math.pow(power, 1.6),
     smokeSize: Math.pow(power, 1.1) * Math.sqrt(bore),
     smokeOpacity: Math.min(.85, .48 * Math.pow(power, .7)),

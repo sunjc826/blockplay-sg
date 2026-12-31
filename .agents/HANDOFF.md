@@ -23588,3 +23588,9 @@ a crown shows through the gaps there as it does to the eye.
   through, footsteps, echo and the damage bill still read the seven kinds. Rules: `docs/ARMORY.md`, "What was struck".
 - Parked cars, drinks machines, hydrants and shutters threw dirt when shot in a match. They now ring or shatter (`live-prop-finish.ts`).
 - The finish is a guess from colour where nothing is named, so some walls will read wrong. Name the material to settle one.
+
+## 2026-12-31: A 9 mm hole is no wider than a rifle's
+
+- Hole width went by bore alone, so the P30 and MP5 left wider holes than the FN MAG. Pistol rounds (`threatOf`) now count six tenths
+  of their bore in `fps-impact-profile.ts`, whatever the edition's damage. Every other calibre is as it was. Looks only: the damage is
+  untouched, and a 9 mm strike is a shade quieter because the sound reads the same width.

@@ -17,6 +17,11 @@ it('widens holes with caliber independently of weapon power', () => {
   expect(stronger.smokeOpacity).toBeGreaterThan(rifle.smokeOpacity);
   expect(stronger.smokeLifetime).toBeGreaterThan(rifle.smokeLifetime);
 });
+it('never lets a 9 mm hole outgrow a rifle\'s, whatever the edition, and leaves the big calibres by bore', () => {
+  const width = (mm: number, damage = 36) => impactProfile(mm, damage).holeRadius / impactProfile().holeRadius;
+  for (const damage of [26, 28, 36, 50]) { expect(width(9, damage)).toBeLessThan(1); expect(width(9, damage)).toBeGreaterThan(.85); }
+  for (const mm of [5.8, 7.62, 10.36, 12.7]) expect(width(mm)).toBeCloseTo(Math.pow(mm / 5.56, 1.5));
+});
 it('resolves each real variant from its power, including both variants in the same premium tier', () => {
   const impactOf = (item: typeof ARMORY_CATALOG[number], family: number) => {
     const base = createProfile(), owner = equip({ ...base, owned: [...base.owned, item.id] }, item.id, family);
