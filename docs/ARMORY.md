@@ -346,6 +346,25 @@ them from pictures. Widths that no photo showed head-on are estimates. Every bor
 - **Changing one.** Sights, hands, bipods, add-ons and edition marks are placed by number, as on the SAR 21. Look at all nine
   Ultimaxes, eight P30s and seven G36s afterwards, and redraw the menu pictures.
 
+## The M16's, XM8's, MG4's and SCARs' shapes
+
+The second batch, redrawn the same way on 2026-12-31 and held close. The owner approved them from pictures. Lengths are the
+published ones: M16A1 986 mm, XM8 838 mm, MG4 1,030 mm, SCAR-L 889 mm, SCAR-H 969 mm. Only the MG4's width is published; the other
+widths, the SCARs' folded sights and the MG4's rear sight are estimates.
+
+- **Drawing one.** `traceKit` in `traced-parts.ts` takes the photo's own numbers: millimetres back from the muzzle and up from the
+  bore. The shapes are in `m16-model.ts`, `buildXm8` and `buildMg4` in `enemy-weapon-models.ts`, and `scar-model.ts`.
+- **M16.** An A1: triangular ribbed handguard, fixed carry handle, solid stock. Its cocking handle is at the very back of the
+  receiver, so the gun goes nearly to arm's length to be cocked, or the hand would fill the view. A longer magazine carries on along
+  the curve of the standard one (`rake` in `weapon-fittings.ts`). A new gas block is a collar at the foot of the front sight.
+- **XM8.** The magazine is smoked and the rounds follow its curve. The long versions' bipod hangs under the end of the handguard,
+  ahead of the magazine.
+- **MG4.** The belt, its box and the feed cover moved in with the narrower body. The cocking handle is on the right.
+- **The SCARs** (Soft Power and Hard Power). Both come out of one builder; the heavy one is longer by its receiver and has a straight
+  magazine. They are cocked with the left hand. `proxy-weapon-models.ts` uses the same shapes for the faction studies.
+- **Changing one.** As above, everything fitted to a gun is placed by number. Look at all six M16s, seven XM8s, six MG4s and both
+  SCARs, and redraw the M16's menu pictures and all five outlines.
+
 ## The MP5
 
 The submachine gun (family 19, since 2026-12-27) is free to everybody in its plain

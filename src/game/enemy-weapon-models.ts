@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeStaticParts } from './weapon-part-merge';
+import { traceKit, type Traced } from './traced-parts';
 import { ENEMY_WEAPON_LAYOUT, isEnemyWeaponId, type EnemyWeaponId } from './enemy-weapon-layout';
 
 /**
@@ -174,39 +175,23 @@ function createKit(root: THREE.Group, id: EnemyWeaponId) {
   return { root, id, polymer, steel, dark, edge, rubber, smoke, brass, copper, lens, tint, interior, mesh, box, cylinder, crosswise, rod, side, upright, tube, section, rounded, circle, variant, socket, flashHider, boxMagazine, twinDrum };
 }
 
-/** Trigger, guard and pistol grip, with the grip's centre at about (z, .095). */
-function lowerGroup(k: Kit, z: number, top: number) {
-  k.side('pistol-grip', [[z - .035, top], [z - .016, .05], [z - .008, .038], [z + .027, .042], [z + .03, .056], [z + .012, top]], .034);
-  for (let i = 0; i < 3; i++) k.box('grip-groove', .036, .004, .006, 0, .07 + i * .022, z - .024 + i * .004, k.dark);
-  const g = z - .07;
-  k.side('trigger-guard', [[g - .02, top], [g - .02, top - .026], [g, top - .05], [g + .04, top - .05], [g + .046, top]], .02, k.polymer, k.root,
-    [[[g - .008, top - .007], [g - .008, top - .024], [g + .006, top - .038], [g + .034, top - .038], [g + .036, top - .007]]]);
-  k.box('trigger', .006, .022, .008, 0, top - .02, g + .018, k.dark).rotation.x = -.3;
-  k.crosswise('selector', .007, .006, -.033, top + .022, z - .03, k.edge);
-}
-
 /**
  * The XM8's integrated sighting module, sat on the front of the carry handle:
  * a squared body with a round window cut through it, a rubber eyepiece, a
- * shade over the front glass, a laser pod on the right with its two emitters,
+ * hood round the front glass, a laser pod on the right with its two emitters,
  * and the battery cap on the left. weapon-optics fits the glass and the dot.
  */
 function integratedSightingModule(k: Kit, parent: THREE.Object3D) {
-  const { height: y, radius } = ENEMY_WEAPON_LAYOUT['xm8-inspired'].configs.carbine.optic;
-  const front = -.095, rear = .005, window = radius + .0006;
-  k.section('ism-body', k.rounded(0, y, .078, .078, .016), front, rear, k.polymer, [k.circle(0, y, window, 64)], parent);
-  // Seen from inside, so an open double-sided wall rather than a tube's outward faces.
-  k.mesh('ism-liner', new THREE.CylinderGeometry(window - .0002, window - .0002, rear - front - .004, 64, 1, true), k.interior, 0, y, (front + rear) / 2, parent).rotation.x = Math.PI / 2;
-  k.section('ism-shade', k.rounded(0, y + .002, .082, .084, .018), front - .016, front + .002, k.polymer, [k.circle(0, y, radius + .0045, 32)], parent);
-  k.tube('ism-bezel', radius + .004, window, .004, y, front + .001, k.edge, parent);
-  k.tube('ism-eyepiece', radius + .0065, window, .011, y, rear + .004, k.rubber, parent);
-  for (const [z, x] of [[-.012, -.012], [-.034, .012]] as const) k.box('ism-button', .013, .005, .013, x, y + .041, z, k.rubber, parent);
-  k.box('ism-mode-switch', .008, .004, .02, 0, y + .041, -.065, k.edge, parent);
-  k.crosswise('ism-battery-cap', .012, .008, -.041, y - .004, -.045, k.edge, parent);
-  k.crosswise('ism-battery-grip', .0125, .003, -.045, y - .004, -.045, k.dark, parent);
-  k.box('ism-laser-pod', .018, .03, .072, .046, y - .012, -.052, k.polymer, parent);
-  for (const dy of [-.004, -.02]) k.cylinder('ism-laser-window', .0055, .004, .046, y + dy + .004, front - .002, k.lens, parent);
-  k.box('ism-seam', .08, .002, .1, 0, y - .028, -.045, k.dark, parent);
+  const { height: y, radius } = ENEMY_WEAPON_LAYOUT['xm8-inspired'].configs.carbine.optic, front = -.062, rear = .030, rearRadius = radius - .0022;
+  k.section('ism-body', k.rounded(0, y - .0005, .044, .0385, .010), front, rear, k.polymer, [k.circle(0, y, radius + .0006, 64)], parent);
+  // The tunnel opens towards the front, so its rim frames the glass; seen from inside, so an open double-sided wall rather than a tube's outward faces.
+  k.mesh('ism-liner', new THREE.CylinderGeometry(rearRadius, radius + .0004, rear - front - .002, 64, 1, true), k.interior, 0, y, (front + rear) / 2, parent).rotation.x = Math.PI / 2;
+  k.tube('ism-shade', radius + .0026, radius + .0010, .018, y, front - .008, k.rubber, parent, 40);
+  k.tube('ism-eyepiece', radius + .0014, rearRadius, .013, y, rear + .006, k.rubber, parent, 40);
+  for (const [z, x] of [[-.004, -.008], [-.018, .008]] as const) k.box('ism-button', .009, .003, .009, x, y + .0188, z, k.rubber, parent);
+  k.crosswise('ism-battery-cap', .0085, .005, -.0235, y - .002, -.030, k.dark, parent);
+  k.box('ism-laser-pod', .013, .019, .062, .0265, y - .006, -.030, k.polymer, parent);
+  for (const dy of [.0045, -.0045]) k.cylinder('ism-laser-window', .0034, .003, .0265, y - .006 + dy, front + .001, k.lens, parent);
 }
 
 /**
@@ -217,7 +202,7 @@ function integratedSightingModule(k: Kit, parent: THREE.Object3D) {
  */
 function sharpshooterScope(k: Kit, parent: THREE.Object3D) {
   const { height: y, lens, radius } = ENEMY_WEAPON_LAYOUT['xm8-inspired'].configs.sharpshooter.optic;
-  const top = .276, objective = -.19;
+  const top = .2725, objective = -.165;
   k.box('scope-rail', .024, .007, .19, 0, top + .0035, -.06, k.dark, parent);
   for (let i = 0; i < 11; i++) k.box('scope-rail-tooth', .028, .004, .006, 0, top + .009, -.14 + i * .016, k.dark, parent);
   for (const z of [-.105, -.012]) {
@@ -285,59 +270,77 @@ function railDot(k: Kit, parent: THREE.Object3D) {
   k.crosswise('dot-battery', .0072, .010, -outer - .004, y, centre, k.steel, parent);
 }
 
+/** The XM8 is traced from its maker's side photo scaled to the published 838 mm, in millimetres back from the carbine's muzzle and up from the bore (docs/ARMORY.md). */
 function buildXm8(k: Kit) {
-  const { axisY: y } = ENEMY_WEAPON_LAYOUT['xm8-inspired'];
-  // One smooth shell from the stock joint to the handguard joint, with the
-  // carry handle rising out of it. The sight sits on top of the handle.
-  k.side('receiver', [[.10, .148], [.10, .232], [.08, .246], [-.20, .246], [-.20, .155], [-.09, .150], [-.085, .136], [-.025, .136], [-.02, .146]], .062);
-  k.side('carry-handle', [[.075, .246], [.05, .276], [-.16, .276], [-.20, .246]], .036, k.polymer, k.root,
-    [[[.034, .252], [.024, .268], [-.125, .268], [-.155, .252]]]);
+  const layout = ENEMY_WEAPON_LAYOUT['xm8-inspired'], { axisY: y } = layout;
+  const t = traceKit(k.root, k.id, { muzzle: layout.configs.carbine.muzzle, bore: y });
+  k.polymer.color.set('#545240'); k.polymer.userData.grain = .4; k.smoke.color.set('#3c4138'); k.smoke.opacity = .86;
+  // One smooth shell: the stock's tube, the receiver over the grip and the magazine well, with the sight's tower rising out of it.
+  t.side('receiver', [[724, 10.5], [713, -35], [580, -35], [568, -38], [561, -45], [559, -54], [518, -54], [514, -49], [508, -46], [460, -46], [458, -77], [376, -61], [376, -52], [372, -43], [364, -38.5], [336, -38.5], [336, 27], [572, 27], [578, 10.5]], .044, k.polymer, { round: .004 });
+  t.side('receiver-belly', [[545, -40], [500, -46], [460, -46], [458, -76.5], [376, -60.5], [378, -44], [366, -37], [350, -30], [540, -30]], .040, k.polymer, { round: .003 });
+  t.side('sight-tower', [[578, 8], [566, 44], [561, 53], [557, 73], [463, 73], [457, 58], [451, 24], [451, 8]], .040, k.polymer, { round: .004, narrow: .86 });
+  t.side('cheek-piece', [[725, 21], [690, 23], [660, 27.5], [630, 34], [600, 42.5], [586, 46.5], [562, 46.5], [577, 9.5], [725, 9.5]], .037, k.rubber, { round: .005, narrow: .8 });
   integratedSightingModule(k, k.variant('ism', ['carbine', 'compact', 'automatic']));
   sharpshooterScope(k, k.variant('telescope', ['sharpshooter']));
-  k.box('charging-handle', .018, .01, .03, 0, .255, -.03, k.edge);
-  k.box('ejection-port', .004, .02, .05, .032, .215, -.035, k.dark);
-  k.box('shell-seam', .064, .003, .26, 0, .19, -.05, k.dark);
-  k.box('magazine-release', .01, .012, .012, .033, .155, -.02, k.dark);
-  lowerGroup(k, .07, .146);
+  t.box('charging-handle', .015, .0085, .158, 376, 31.5, k.dark); t.box('charging-track', .024, .003, .19, 392, 27.6, k.polymer);
+  for (const s of [-1, 1]) {
+    t.box('port-frame', .002, .021, .088, 418, 1.5, k.polymer, { x: s * .0220 }); t.box('shell-seam', .0014, .0022, .11, 404, -5.8, k.dark, { x: s * .0222 });
+    t.side('selector', [[540, -26], [529, -25.5], [524, -18], [515, -16.5], [510, -22], [511, -30], [517, -33], [541, -32.5]], .003, k.dark, { x: s * .0228, round: .0008 });
+    t.pin('stock-pin', .003, .002, 591.5, 0, k.dark, { x: s * .0222 }); t.pin('sight-bolt', .0062, .004, 524, 62.5, k.dark, { x: s * .0182 });
+  }
+  t.box('ejection-port', .0026, .015, .076, 420, 1, k.dark, { x: .0222 }); t.side('deflector', [[471, 11], [463, 11], [462, -9], [469, -10]], .006, k.polymer, { x: .0232, round: .001 }); t.box('port-blank', .0026, .013, .070, 418, 1, k.dark, { x: -.0222 });
+  // The grip leans well back and ends in a rubber foot; the guard is one piece with the magazine catch behind it.
+  t.grip('pistol-grip', [[-42, 512, 560, .0152], [-58, 514.5, 560.5, .0154], [-72, 516.5, 567, .0157], [-86, 522, 575.5, .0160], [-102, 531.5, 586, .0164], [-118, 541, 596.5, .0167], [-130, 547.5, 605, .0168]], k.polymer);
+  t.grip('grip-foot', [[-119, 543, 595, .0168], [-128, 545.5, 604, .0176], [-137, 548.5, 616, .0180], [-142.5, 549.5, 619, .0180], [-149, 556, 607, .0170], [-155, 566, 587, .0140]], k.rubber);
+  t.side('trigger-guard', [[520, -45], [519, -66], [514, -76], [506, -82], [490, -83], [470, -80], [458, -77], [458, -45]], .0125, k.polymer, { round: .001, holes: [[[515, -50], [515, -64], [511, -73], [504, -78.5], [490, -79.5], [478, -77.5], [467, -73], [467, -48], [511, -48]]] });
+  t.side('trigger', [[509, -46], [506, -58], [505, -68], [500, -76], [495, -79.5], [493.6, -78.6], [498, -70], [499.4, -60], [494, -46]], .0076, k.dark, { round: .001 });
+  t.side('magazine-release', [[459, -77], [457, -103], [452, -104], [447, -78], [452, -75]], .0085, k.dark, { round: .001 }); t.side('bolt-catch', [[488, -82], [488, -86], [480, -86.8], [461, -82.4], [460, -78], [470, -78]], .0125, k.dark, { round: .001 });
 
-  const fullStock = k.variant('stock-full', ['carbine', 'sharpshooter', 'automatic']);
-  k.side('stock', [[.10, .236], [.31, .222], [.335, .218], [.335, .085], [.30, .085], [.20, .14], [.10, .15]], .044, k.polymer, fullStock,
-    [[[.16, .205], [.27, .2], [.27, .15], [.21, .17]]]);
-  k.box('butt-pad', .046, .135, .012, 0, .152, .34, k.rubber, fullStock);
+  // The stock slides on its tube: right out for all but the compact, which carries it pushed home.
+  for (const [name, configs, home] of [['stock-full', ['carbine', 'sharpshooter', 'automatic'], 0], ['stock-short', ['compact'], 66]] as const) {
+    const parent = k.variant(name, configs), at = (points: readonly Traced[]) => points.map(([px, py]) => [px - home, py] as const);
+    t.side('stock', at([[806, 18.5], [716, 18.5], [712, 6], [712, -30.5], [792, -30.5], [797, -38], [812, -96], [822, -96], [823, 8]]), .035, k.polymer, { parent, round: .004 });
+    t.side('butt-pad', at([[837.6, 21], [834, 27], [829, 28.4], [821, 24.6], [812, 22.2], [801, 22], [803, 10.4], [812, 9.6], [819, 5], [823, -10], [822, -60], [817, -84], [811, -99], [814, -104.6], [831, -104.6], [836.6, -101], [836, -84], [831.4, -52], [832, -22], [835, 4]]), .040, k.rubber, { parent, round: .004 });
+    for (let i = 0; i < 5; i++) { const px = 790 - i * 11.6 - home; t.side('stock-groove', [[px, 0], [px + 2, 0], [px - 4, -23], [px - 6, -23]], .0356, k.dark, { parent, round: .0004 }); }
+  }
   const riser = k.variant('cheek-riser', ['sharpshooter']);
-  k.box('cheek-riser', .036, .018, .11, 0, .238, .24, k.polymer, riser);
-  const shortStock = k.variant('stock-short', ['compact']);
-  k.side('stock', [[.10, .236], [.25, .226], [.27, .222], [.27, .095], [.24, .095], [.17, .14], [.10, .15]], .044, k.polymer, shortStock);
-  k.box('butt-pad', .046, .125, .012, 0, .158, .275, k.rubber, shortStock);
+  t.side('cheek-riser', [[716, 20], [716, 36], [710, 40], [610, 47], [600, 44], [604, 36]], .034, k.polymer, { parent: riser, round: .004 });
 
-  // Handguards in three lengths, each with its barrel and muzzle device.
-  const handguard = (name: string, configs: string[], end: number) => {
-    const group = k.variant(name, configs);
-    k.side('handguard', [[-.20, .240], [end + .017, .236], [end, .222], [end, .17], [end + .012, .155], [-.20, .152]], .058, k.polymer, group);
-    const vents = Math.max(2, Math.round((-.2 - end) / .035));
-    for (let i = 0; i < vents; i++) for (const sideX of [-1, 1])
-      k.box('handguard-vent', .003, .024, .016, sideX * .03, .2, -.22 + (end + .04 + .22) * i / Math.max(1, vents - 1), k.dark, group);
-    return group;
+  // The bridge from the sight runs down into the handguard as one sweep. Everything ahead of its opening is drawn out or in for the other barrels.
+  const handguard = (name: string, configs: readonly string[], nose: number) => {
+    const parent = k.variant(name, configs), stretch = (262 - nose) / (262 - 55), at = (points: readonly Traced[]) => points.map(([px, py]) => [px >= 262 ? px : 262 - (262 - px) * stretch, py] as const);
+    const vents = [[261, 234], [227, 199], [192, 164], [157.5, 129]].map(([back, front], i) => at([[back, 36.6 - i], [front, 36 - i], [front, 28.6 - i * .5], [back - 3, 29.6 - i * .5]]));
+    t.side('handguard', at([[466, 70.6], [420, 71], [380, 70.2], [340, 68.6], [300, 66.4], [260, 63], [220, 58], [180, 51.6], [140, 42.8], [100, 32.8], [86, 27.6], [77, 20], [70, 10], [62, -4], [55, -21], [55.4, -24.5], [76, -24.5], [85, -5], [92, -1.5], [338, -1.5], [338, 27], [284, 27], [275, 29.6], [268, 37], [261.6, 57.6], [300, 61], [380, 63.6], [466, 64]]), .050, k.polymer, { parent, round: .0028, narrow: .5, holes: vents });
+    t.side('handguard-skirt', at([[338, 27], [300, 27], [110, 22], [82, 14], [66, -6], [60, -22], [77, -23], [86, -4], [338, -1]]), .0505, k.polymer, { parent, round: .004, narrow: .9 });
+    t.side('handguard-grip', at([[336, -40], [319, -7], [312, -1.8], [92, -1.8], [84, -6], [75, -27]]), .049, k.rubber, { parent, round: .006 });
+    const ribs = Math.round(11 * stretch); for (let i = 0; i < ribs; i++) { const px = 296 - i * (296 - (262 - (262 - 92) * stretch)) / Math.max(1, ribs - 1), foot = -31 + (296 - px) * .035 / stretch; t.side('grip-rib', [[px + 3, -11], [px, -11], [px + 5, foot], [px + 9, foot]], .0502, k.dark, { parent, round: .0006 }); }
+    for (const px of [243, 164]) t.pin('handguard-bolt', .0058, .0510, at([[px, 10.5]])[0][0], 10.5, k.dark, { parent });
+    return parent;
   };
-  const carbine = handguard('handguard-carbine', ['carbine'], -.342);
-  k.cylinder('barrel', .0105, .14, 0, y, -.405, k.steel, carbine);
-  k.flashHider('flash-hider', .0135, .05, -.525, carbine);
-  const compact = handguard('handguard-compact', ['compact'], -.257);
-  k.cylinder('barrel', .0105, .08, 0, y, -.29, k.steel, compact);
-  k.flashHider('flash-hider', .0135, .045, -.375, compact);
-  const marksman = handguard('handguard-long', ['sharpshooter'], -.432);
-  k.cylinder('barrel', .012, .185, 0, y, -.5175, k.steel, marksman);
-  k.flashHider('muzzle-brake', .016, .045, -.655, marksman);
-  const automatic = handguard('handguard-long', ['automatic'], -.432);
-  k.cylinder('heavy-barrel', .015, .175, 0, y, -.5125, k.steel, automatic);
-  for (let i = 0; i < 4; i++) k.cylinder('barrel-flute', .0158, .004, 0, y, -.46 - i * .03, k.dark, automatic);
-  k.flashHider('flash-hider', .016, .045, -.645, automatic);
+  const front = (config: keyof typeof layout.configs) => Math.round((layout.configs[config].muzzle - layout.configs.carbine.muzzle) * 1000);
+  const barrel = (parent: THREE.Object3D, config: keyof typeof layout.configs, nose: number, radius: number) => { t.tube('barrel', radius, front(config) + 38, nose + 40, k.steel, { parent }); };
+  const carbine = handguard('handguard-carbine', ['carbine'], 55), compact = handguard('handguard-compact', ['compact'], 128), marksman = handguard('handguard-long', ['sharpshooter'], -40), automatic = handguard('handguard-long', ['automatic'], -40);
+  barrel(carbine, 'carbine', 55, .0080); t.birdcage('flash-hider', .0102, front('carbine'), front('carbine') + 46, 5, k.steel, k.dark, { parent: carbine, reach: .86 });
+  barrel(compact, 'compact', 128, .0080); t.birdcage('flash-hider', .0102, front('compact'), front('compact') + 40, 5, k.steel, k.dark, { parent: compact, reach: .86 });
+  barrel(marksman, 'sharpshooter', -40, .0086); t.birdcage('muzzle-brake', .0112, front('sharpshooter'), front('sharpshooter') + 46, 5, k.steel, k.dark, { parent: marksman, reach: .86 });
+  barrel(automatic, 'automatic', -40, .0100); t.birdcage('flash-hider', .0112, front('automatic'), front('automatic') + 46, 5, k.steel, k.dark, { parent: automatic, reach: .86 });
+  for (let i = 0; i < 4; i++) t.tube('barrel-flute', .0105, -136 + i * 18, -132 + i * 18, k.dark, { parent: automatic });
 
-  const magazine = new THREE.Group(); magazine.name = 'xm8-inspired__magazine'; magazine.position.set(0, .143, -.055); k.root.add(magazine);
-  k.boxMagazine('magazine', k.variant('magazine-30', ['carbine', 'compact'], magazine), .17, k.smoke);
-  k.boxMagazine('magazine', k.variant('magazine-20', ['sharpshooter'], magazine), .12, k.smoke);
+  const magazine = new THREE.Group(); magazine.name = 'xm8-inspired__magazine'; magazine.position.set(0, .143, t.z(409)); k.root.add(magazine);
+  const m = traceKit(k.root, k.id, { muzzle: layout.configs.carbine.muzzle - t.z(409), bore: y - .143 });
+  const box = (name: string, configs: readonly string[], cut: number) => {
+    const group = k.variant(name, configs, magazine);
+    const rows = ([[-50, 377, 441], [-64, 377, 441], [-90, 373, 438.6], [-115, 367.4, 433.8], [-140, 360.4, 428.4], [-163, 354, 422.4]] as const).filter(([py]) => py >= cut), [foot, front, back] = rows[rows.length - 1];
+    const body = m.side('magazine-body', [...rows.map(([py, , b]) => [b, py] as const), [back - 3, foot - 15], ...rows.map(([py, f]) => [f, py] as const).reverse()], .0232, k.smoke, { parent: group, round: .0016 });
+    body.userData.rounds = cut < -160 ? { z: .004, curve: -.019, travel: .098, capacity: 30 } : { z: .004, curve: -.007, travel: .050, capacity: 20 };
+    m.side('magazine-rounds', [...rows.map(([py, , b]) => [b - 8, py] as const), [back - 11, foot - 9], ...rows.map(([py, f]) => [f + 9, py] as const).reverse()], .015, k.brass, { parent: group, round: .001 });
+    m.side('magazine-floorplate', [[back - .5, foot - 13], [back - 2, foot - 24], [back - 9, foot - 25.5], [front - 1.4, foot - 7], [front - 1, foot + 1]], .0265, k.dark, { parent: group, round: .0015 });
+    m.box('magazine-top-round', .008, .006, .036, 405, -49, k.brass, { parent: group });
+    for (const s of [-1, 1]) for (const [px, py] of [[411, -86], [397, -148]] as const) if (py > cut) m.pin('magazine-stud', .0036, .003, px, py, k.smoke, { x: s * .0126, parent: group });
+  };
+  box('magazine-30', ['carbine', 'compact'], -170); box('magazine-20', ['sharpshooter'], -120);
   k.twinDrum('drum', k.variant('twin-drum', ['automatic'], magazine));
-  k.socket('muzzle', 0, y, -.525); k.socket('eject', .04, .215, -.035);
+  k.socket('muzzle', 0, y, layout.configs.carbine.muzzle); k.socket('eject', .032, t.up(418, 2), t.z(418));
 }
 
 /** The G36's points are millimetres in the maker's side photo scaled to its published 999 mm: back from the muzzle, up from the foot of the magazine (docs/ARMORY.md, "The G36's shape"). */
@@ -430,85 +433,94 @@ function buildG36(k: Kit) {
   k.socket('muzzle', 0, y, muzzle('rifle')); k.socket('eject', .032, g36(0, 222)[1], g36(600, 0)[0]);
 }
 
+/** The MG4 is traced from a photo of the whole gun scaled to the published 1,030 mm, in millimetres back from the muzzle and up from the bore (docs/ARMORY.md). */
 function buildMg4(k: Kit) {
-  const { axisY: y, sightHeight: sightY } = ENEMY_WEAPON_LAYOUT['mg4-inspired'];
-  k.side('receiver', [[.10, .165], [.10, .258], [-.20, .258], [-.20, .17], [-.02, .165]], .08, k.steel);
-  for (const sideX of [-1, 1]) {
-    k.box('receiver-panel', .004, .05, .22, sideX * .041, .215, -.05, k.dark);
-    for (const z of [-.13, -.02, .06]) k.crosswise('receiver-pin', .004, .088, 0, .2, z, k.edge);
+  const layout = ENEMY_WEAPON_LAYOUT['mg4-inspired'], { axisY: y, sightHeight: sightY } = layout;
+  const t = traceKit(k.root, k.id, { muzzle: layout.configs.standard.muzzle, bore: y }), sight = (sightY - y) * 1000;
+  k.steel.color.set('#2c3236'); k.polymer.color.set('#22272a'); k.polymer.userData.grain = .4;
+  const pouch = new THREE.MeshStandardMaterial({ name: 'Belt pouch polymer', color: '#34362a', roughness: .96 });
+
+  // Receiver: a long stamped box with two raised strips and a recess between them, and the trunnion block at its tail.
+  t.side('receiver', [[830, 20], [822, 26], [500, 26], [496, 9], [246, 8], [246, -34], [258, -37], [262, -48], [830, -48]], .046, k.steel);
+  for (const s of [-1, 1]) {
+    t.box('receiver-strip', .003, .0125, .570, 531, -4, k.steel, { x: s * .0240 }); t.box('receiver-strip', .003, .0095, .570, 531, -33, k.steel, { x: s * .0240 });
+    t.box('receiver-recess', .0012, .0135, .560, 531, -19, k.dark, { x: s * .0232 }); t.box('receiver-seam', .0014, .0020, .30, 660, 6.6, k.dark, { x: s * .0232 });
+    t.pin('trunnion', .0072, .003, 808, 11, k.edge, { x: s * .0240 }); t.box('fore-slot', .0014, .0060, .024, 294, -16.5, k.dark, { x: s * .0236 });
+    t.side('housing-plate', [[656, -39], [656, -68], [651, -74], [638, -74], [633.5, -68], [633.5, -39]], .003, k.steel, { x: s * .0200, round: .0008 }); t.pin('housing-pin', .0058, .003, 646, -65, k.dark, { x: s * .0212 });
+    t.side('selector', [[757, -71], [755, -67], [741, -66], [734, -59], [727, -58], [722, -64], [729, -73], [737, -74]], .0026, k.edge, { x: s * .0184, round: .0006 });
   }
-  k.side('trigger-housing', [[.11, .166], [.11, .14], [-.04, .14], [-.06, .166]], .06);
-  lowerGroup(k, .08, .14);
-  k.box('charging-handle', .03, .012, .02, .052, .225, -.10, k.edge);
-  k.box('charging-track', .004, .008, .12, .041, .225, -.07, k.dark);
-  k.box('ejection-port', .05, .004, .06, 0, .163, -.04, k.dark);
+  t.side('trigger-housing', [[799, -46], [799, -58], [791, -67], [770, -75], [755, -80], [749, -90], [702, -90], [695, -80], [684, -77.5], [633, -77.5], [633, -46]], .035, k.polymer, { round: .003 });
+  t.grip('pistol-grip', [[-76, 696, 750, .0148], [-92, 702, 750, .0150], [-106, 703.6, 753, .0154], [-122, 708, 763, .0159], [-140, 716.5, 776.5, .0164], [-158, 725.5, 789.5, .0168], [-171, 732, 798, .0170], [-178, 734.5, 777, .0165], [-185, 732.5, 754, .0155], [-191, 733, 739, .0120]], k.polymer);
+  t.side('trigger-guard', [[705, -86], [705, -113], [698, -118], [655, -119], [644, -115], [637, -106], [633.5, -90], [633.5, -76], [705, -76]], .0135, k.polymer, { round: .001, holes: [[[699.5, -90], [702, -104], [699, -112], [655, -113], [646, -110], [640, -101], [639.6, -87], [644, -81], [690, -80.5]]] });
+  t.side('trigger', [[694, -78], [692, -94], [688, -105], [681, -111], [673, -112], [678, -106], [681, -97], [680, -88], [674, -78]], .0090, k.dark, { round: .001 });
+  t.box('ejection-port', .030, .0016, .056, 578, -48.4, k.dark);
+  const handle = new THREE.Group(); handle.name = 'mg4-inspired__charging-handle'; handle.position.set(.0320, t.up(500, -1), t.z(500)); k.root.add(handle);
+  k.box('handle-arm', .023, .008, .012, .0025, 0, 0, k.edge, handle); k.box('handle-grip', .008, .011, .022, .016, 0, .004, k.dark, handle);
 
-  // Feed cover, hinged at its front edge so its rear lifts on a belt change.
-  const cover = new THREE.Group(); cover.name = 'mg4-inspired__feed-cover'; cover.position.set(0, .258, -.19); k.root.add(cover);
-  k.box('cover-shell', .086, .022, .25, 0, .011, .125, k.steel, cover);
-  for (const sideX of [-1, 1]) k.box('cover-rib', .006, .005, .2, sideX * .022, .024, .12, k.edge, cover);
-  k.box('cover-latch', .03, .012, .014, 0, .01, .245, k.dark, cover);
-  k.crosswise('cover-hinge', .007, .094, 0, .262, -.19, k.edge);
-  k.box('feed-port', .012, .03, .07, -.045, .232, -.05, k.dark);
+  // Feed cover, hinged at its front edge so its rear lifts on a belt change; its sight rail goes with it.
+  const cover = new THREE.Group(); cover.name = 'mg4-inspired__feed-cover'; cover.position.set(0, t.up(507, 30), t.z(507)); k.root.add(cover);
+  const c = traceKit(k.root, k.id, { muzzle: layout.configs.standard.muzzle - t.z(507), bore: y - t.up(507, 30) });
+  c.side('cover-shell', [[771, 15], [771, 36.5], [520, 38], [510, 34], [508, 24], [516, 15]], .058, k.steel, { parent: cover, round: .003, narrow: .78 }); c.rail('cover-rail', 516, 748, 38, 'up', k.dark, { parent: cover });
+  for (const s of [-1, 1]) c.box('cover-rib', .0014, .0030, .22, 640, 24, k.dark, { x: s * .0268, parent: cover });
+  c.side('cover-latch', [[779, 33], [778, 42], [774, 43.5], [757, 38], [757, 28], [776, 27]], .026, k.dark, { parent: cover, round: .001 });
+  t.box('feed-tray', .066, .0070, .150, 592, 12, k.steel); t.box('feed-port', .010, .018, .070, 566, 20, k.dark, { x: -.0245 });
+  t.side('front-block', [[512, 39], [503, 40.5], [497, 34], [455, 34], [455, 6], [512, 6]], .044, k.steel); t.pin('front-block-pin', .0105, .049, 472, 18, k.edge); t.pin('cover-hinge', .0046, .052, 505, 34, k.edge);
+  t.side('barrel-lever', [[470, 9], [456, 9], [430, -9], [424, -8], [421, -2], [432, 10], [452, 24], [470, 26]], .004, k.steel, { x: .0240, round: .001 });
 
-  // Rear aperture behind the cover; the front post rides on whichever barrel is fitted.
-  const rearZ = .078;
-  k.box('rear-sight-foot', .05, .012, .03, 0, .264, rearZ, k.steel);
-  k.box('rear-sight-pedestal', .03, sightY - .019 - .27, .018, 0, (sightY - .019 + .27) / 2, rearZ, k.dark);
-  const ring = new THREE.Shape(); ring.absarc(0, 0, .02, 0, Math.PI * 2, false);
-  const opening = new THREE.Path(); opening.absarc(0, 0, .013, 0, Math.PI * 2, true); ring.holes.push(opening);
-  k.mesh('rear-sight', new THREE.ExtrudeGeometry(ring, { depth: .006, bevelEnabled: true, bevelSize: .0008, bevelThickness: .0008, bevelSegments: 1, curveSegments: 28 }), k.dark, 0, sightY, rearZ - .003);
-  const frontSight = (parent: THREE.Object3D, z: number) => {
-    k.cylinder('front-sight-base', .017, .022, 0, y, z, k.steel, parent);
-    k.box('front-sight-post', .012, sightY - y - .012, .012, 0, (sightY + y) / 2 - .008, z, k.dark, parent);
-    k.box('front-sight-blade', .0035, .014, .004, 0, sightY - .007, z, k.dark, parent);
-    for (const sideX of [-1, 1]) k.box('front-sight-ear', .004, .03, .012, sideX * .013, sightY - .01, z, k.steel, parent);
-  };
+  // Folding stock: a deep hollow comb, a stepped toe, three raised ribs and a hinge down its left side.
+  t.side('stock', [[1027, 20], [1021, 26], [1000, 28.5], [988, 26.5], [970, 19], [950, 12.5], [930, 9], [905, 7.4], [880, 8.6], [858, 12.6], [842, 18], [833, 21], [833, -52], [838, -58], [920, -59], [928, -62], [931, -68], [931, -82], [934, -89.5], [941, -93], [1010, -104], [1021, -104], [1027, -98]], .038, k.polymer, { round: .006 });
+  t.side('butt-pad', [[1030, 17], [1025, 24], [1017, 27], [1009, 27.6], [1008, -103.6], [1021, -105.4], [1028, -99], [1030.6, -86], [1027, -22]], .0405, k.rubber, { round: .004 });
+  for (const px of [1001, 984, 967]) for (const s of [-1, 1]) t.box('stock-rib', .003, .057, .0062, px, -41 - (1001 - px) * .02, k.polymer, { x: s * .0186 });
+  t.side('hinge-plate', [[846, -8], [846, -42], [826, -42], [826, -8]], .040, k.steel); t.post('stock-hinge', .0072, 836.5, -52, 20, k.steel, { x: -.0205 }); t.post('hinge-barrel', .0092, 836.5, -39, 8, k.dark, { x: -.0205 });
 
-  k.side('stock', [[.10, .25], [.40, .235], [.43, .228], [.43, .10], [.40, .098], [.24, .16], [.10, .17]], .04, k.polymer, k.root,
-    [[[.15, .232], [.39, .222], [.40, .215], [.40, .12], [.38, .118], [.25, .172], [.15, .18]]]);
-  k.box('butt-pad', .042, .135, .012, 0, .164, .435, k.rubber);
-  k.side('handguard', [[-.20, .21], [-.33, .205], [-.335, .165], [-.20, .16]], .07);
+  // Handguard: two moulded shells with slanted grooves and a hand stop behind them, the legs lying folded in the channel beneath.
+  t.side('handguard', [[314.5, 5], [320, 7], [408, 7], [414, -4], [427, -23], [441, -34], [460, -38], [492, -39], [497, -44], [496.6, -86], [492.4, -86], [490, -58], [485, -51], [472, -49.6], [461, -56], [456.6, -72], [450, -80], [426, -80], [416, -74], [400, -70], [331, -69.4], [320, -64], [315, -52]], .054, k.polymer, { round: .006 });
+  for (let i = 0; i < 6; i++) { const px = 326 + i * 17, foot = i === 0 ? -37 : -63; for (const s of [-1, 1]) t.side('handguard-groove', [[px, -8], [px + 2.6, -9], [px + 2.6 + (-9 - foot) * .60, foot], [px - .4 + (-9 - foot) * .60, foot]], .0010, k.dark, { x: s * .0269, round: .0003 }); }
+  for (const s of [-1, 1] as const) t.rail('side-rail', 246, 313, 2, s, k.dark, { x: s * .0200 });
+  t.side('gas-block', [[226, 14], [200, 14], [198, 8], [198, -20], [197, -38], [212, -39], [217, -44], [226, -44]], .025, k.steel); t.tube('gas-tube', .0105, 224, 252, k.steel, { y: -29 }); t.tube('barrel-root', .0108, 225, 250, k.steel);
+  t.side('leg-pivot', [[262, -38], [246, -38], [243, -52], [232, -54], [226, -62], [236, -66], [262, -62]], .024, k.steel);
 
-  const barrel = (name: string, configs: string[], end: number, radius: number, sightZ: number) => {
-    const group = k.variant(name, configs), length = -.20 - end;
-    k.cylinder('barrel', radius, length, 0, y, -.20 - length / 2, k.steel, group);
-    const gas = Math.min(.24, length - .09);
-    k.cylinder('gas-tube', .009, gas, 0, .183, -.20 - gas / 2, k.steel, group);
-    k.box('gas-block', .03, .05, .03, 0, .195, -.20 - gas, k.dark, group);
-    // The barrel's carry handle folds flat, below the sight line.
-    // Its own node, hinged on the barrel, so it can lift and rattle.
-    const handle = new THREE.Group(); handle.name = 'mg4-inspired__carry-handle'; handle.position.set(0, y + radius, -.31); group.add(handle);
-    const lift = .268 - y - radius;
-    for (const z of [.02, -.02]) k.rod('barrel-handle-post', new THREE.Vector3(0, 0, z), new THREE.Vector3(.04, lift, z), .005, k.steel, handle);
-    k.rod('barrel-handle-grip', new THREE.Vector3(.04, lift, .025), new THREE.Vector3(.04, lift, -.025), .009, k.polymer, handle);
-    frontSight(group, sightZ);
+  // Rear peep behind the cover. The front post folds up off the gas block, between two ears.
+  t.box('rear-sight-foot', .028, .0070, .026, 792, 28.5, k.steel); for (const side of [-1, 1]) t.pin('rear-sight-knob', .0062, .0040, 792, 34, k.dark, { x: side * .0130 });
+  const leaf = new THREE.Shape(([[-.0105, -.041], [.0105, -.041], [.0105, .002], [.0085, .0085], [.004, .0112], [-.004, .0112], [-.0085, .0085], [-.0105, .002]] as const).map(([x, at]) => new THREE.Vector2(x, at)));
+  const opening = new THREE.Path(); opening.absarc(0, 0, .0066, 0, Math.PI * 2, true); leaf.holes.push(opening);
+  t.mesh('rear-sight', new THREE.ExtrudeGeometry(leaf, { depth: .0034, bevelEnabled: true, bevelSize: .0005, bevelThickness: .0005, bevelSegments: 1, curveSegments: 28 }), k.dark).position.set(0, sightY, t.z(792) - .0017);
+  t.side('front-sight-base', [[227, 12], [226, 20], [222, 30], [226, 36], [225, 52], [208, 52], [207, 17], [200, 12]], .0135, k.steel, { round: .001 });
+  for (const s of [-1, 1]) t.side('front-sight-ear', [[225, 50], [225, 60], [222, 69], [217, 75], [212, 74], [207, 66], [208, 50]], .0026, k.steel, { x: s * .0070, round: .0006 });
+  t.box('front-sight-blade', .0028, (sight - 50) / 1000, .0030, 215, (sight + 50) / 2, k.dark);
+
+  const barrel = (name: string, configs: string[], config: keyof typeof layout.configs, radius: number) => {
+    const group = k.variant(name, configs), front = Math.round((layout.configs[config].muzzle - layout.configs.standard.muzzle) * 1000);
+    t.tube('barrel', radius * .86, front + 48, 200, k.steel, { parent: group, taper: radius });
+    t.birdcage('flash-hider', .0112, front, front + 45, 5, k.steel, k.dark, { parent: group, reach: .56 }); t.tube('flash-hider-collar', .0118, front + 45, front + 53, k.steel, { parent: group });
+    // The barrel's carry handle folds out to the right, below the sight line. Its own node, hinged on the barrel, so it can lift and rattle.
+    const grip = new THREE.Group(); grip.name = 'mg4-inspired__carry-handle'; grip.position.set(.014, t.up(441, 16), t.z(441)); group.add(grip);
+    k.rod('barrel-handle-post', new THREE.Vector3(0, 0, 0), new THREE.Vector3(.036, .016, 0), .0062, k.dark, grip);
+    k.rod('barrel-handle-grip', new THREE.Vector3(.040, .017, -.010), new THREE.Vector3(.043, .018, .098), .0098, k.polymer, grip);
+    for (let i = 0; i < 4; i++) k.rod('barrel-handle-ridge', new THREE.Vector3(.0408 + i * .0005, .0172, .012 + i * .022), new THREE.Vector3(.0411 + i * .0005, .0173, .022 + i * .022), .0106, k.polymer, grip);
     return group;
   };
-  k.flashHider('flash-hider', .016, .045, -.665, barrel('barrel-standard', ['standard'], -.62, .0115, -.56));
-  k.flashHider('flash-hider', .016, .045, -.535, barrel('barrel-short', ['short'], -.49, .0115, -.445));
-  const heavy = barrel('barrel-heavy', ['heavy'], -.63, .0145, -.57);
-  for (let i = 0; i < 5; i++) k.cylinder('barrel-flute', .0152, .005, 0, y, -.37 - i * .035, k.dark, heavy);
-  k.flashHider('flash-hider', .017, .045, -.675, heavy);
+  barrel('barrel-standard', ['standard'], 'standard', .0100); barrel('barrel-short', ['short'], 'short', .0100);
+  const heavy = barrel('barrel-heavy', ['heavy'], 'heavy', .0132); for (let i = 0; i < 5; i++) t.tube('barrel-flute', .0137, 72 + i * 25, 76 + i * 25, k.dark, { parent: heavy });
 
-  // Belt box hung under the left of the receiver; the heavier variant carries the bigger one.
-  const magazine = new THREE.Group(); magazine.name = 'mg4-inspired__magazine'; magazine.position.set(-.055, .085, -.04); k.root.add(magazine);
-  const ammoBox = (name: string, configs: string[], w: number, h: number, d: number) => {
-    const group = k.variant(name, configs, magazine);
-    k.box('ammo-box', w, h, d, 0, -h / 2 + .06, 0, k.polymer, group);
-    k.box('ammo-box-lid', w + .006, .01, d + .006, 0, .062, 0, k.steel, group);
-    for (const z of [-d * .3, d * .3]) k.box('ammo-box-rib', w + .004, h * .7, .006, 0, -h / 2 + .06, z, k.dark, group);
-    k.box('ammo-box-catch', .02, .024, .008, 0, .04, d / 2 + .004, k.edge, group);
+  // The belt hangs in a soft pouch under the left of the feed tray; the heavier variant carries the bigger one.
+  const magazine = new THREE.Group(); magazine.name = 'mg4-inspired__magazine'; magazine.position.set(-.052, .085, t.z(568)); k.root.add(magazine);
+  const p = traceKit(k.root, k.id, { muzzle: layout.configs.standard.muzzle - t.z(568), bore: y - .085 });
+  const bag = (name: string, configs: string[], w: number, low: number, long: number) => {
+    const parent = k.variant(name, configs, magazine), shape = (points: readonly Traced[]) => points.map(([px, py]) => [568 + (px - 568) * long, py < -40 ? -40 + (py + 40) * low : py] as const);
+    p.side('ammo-box', shape([[604, 6], [610, -20], [628, -34], [629, -80], [626, -140], [614, -156], [610, -178], [600, -188], [520, -191], [510, -184], [514, -150], [516, -30], [511, 6]]), w, pouch, { parent, round: .009 });
+    p.side('ammo-box-flap', shape([[608, 8], [612, -28], [604, -66], [560, -78], [524, -70], [514, -30], [508, 8]]), w + .004, pouch, { parent, round: .006 });
+    p.side('ammo-box-strap', shape([[574, -30], [582, -80], [574, -150], [566, -178], [556, -178], [562, -150], [568, -80], [562, -30]]), w + .006, k.dark, { parent, round: .0015 });
+    p.box('ammo-box-clip', w * .7, .010, .062, 560, 9, k.steel, { parent });
   };
-  ammoBox('box-100', ['standard', 'short'], .09, .13, .16);
-  ammoBox('box-200', ['heavy'], .1, .17, .2);
+  bag('box-100', ['standard', 'short'], .054, 1, 1); bag('box-200', ['heavy'], .066, 1.16, 1.14);
   const belt = new THREE.Group(); belt.name = 'mg4-inspired__feed-belt'; k.root.add(belt);
   for (let i = 0; i < 6; i++) {
-    const t = i / 5, x = THREE.MathUtils.lerp(-.07, -.057, t), yy = THREE.MathUtils.lerp(.152, .232, t) + Math.sin(t * Math.PI) * .01;
-    const round = new THREE.Group(); round.name = 'mg4-inspired__belt-round'; round.position.set(x, yy, 0); belt.add(round);
+    const along = i / 5, x = THREE.MathUtils.lerp(-.060, -.0340, along), up = THREE.MathUtils.lerp(5, 21, Math.sin(along * Math.PI / 2));
+    const round = new THREE.Group(); round.name = 'mg4-inspired__belt-round'; round.position.set(x, t.up(566, up), t.z(566) + .054); belt.add(round);
     k.cylinder('belt-case', .0045, .042, 0, 0, -.05, k.brass, round);
     const tip = k.mesh('belt-projectile', new THREE.ConeGeometry(.0038, .016, 10), k.copper, 0, 0, -.079, round); tip.rotation.x = -Math.PI / 2;
     k.box('belt-link', .012, .004, .016, 0, .0045, -.046, k.dark, round);
   }
-  k.socket('muzzle', 0, y, -.665); k.socket('eject', .045, .2, -.04);
+  k.socket('muzzle', 0, y, layout.configs.standard.muzzle); k.socket('eject', .030, t.up(578, -44), t.z(578));
 }

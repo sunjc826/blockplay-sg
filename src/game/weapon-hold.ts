@@ -29,6 +29,32 @@ const holds: Readonly<Record<string, OwnHold>> = {
     change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
     rack: .4, ready: .22, wall: TUCKED_WALL,
   },
+  // Its cocking handle is at the very back of the receiver, so it goes nearly to arm's length to be cocked: any nearer and the hand fills the view.
+  'm16-inspired': {
+    carry: { x: .088, y: -.286, z: -.455, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .074, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .85, ready: .85, wall: TUCKED_WALL,
+  },
+  'xm8-inspired': {
+    carry: { x: .088, y: -.326, z: -.395, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
+  'ff-scar-l': {
+    carry: { x: .088, y: -.341, z: -.415, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
+  'ff-scar-h': {
+    carry: { x: .090, y: -.341, z: -.415, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
+  'mg4-inspired': {
+    carry: { x: .098, y: -.324, z: -.455, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
   'p30-inspired': {
     carry: { x: .105, y: -.300, z: -.50, pitch: .035, yaw: .030, roll: 0 },
     change: { x: .02, y: .03, z: -.03, pitch: 0, yaw: 0, roll: 0 },

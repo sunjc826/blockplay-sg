@@ -25,8 +25,10 @@ describe('proxy weapon exterior studies', () => {
   it('has eight different geometric silhouettes with bounded render cost and finite exterior surfaces', () => {
     const shapes = PROXY_WEAPONS.map(study => {
       const model = buildProxyWeapon(study.id), parts = meshes(model.root), bounds = new THREE.Box3().setFromObject(model.root), size = bounds.getSize(new THREE.Vector3());
-      expect(parts.length).toBeLessThanOrEqual(6);
-      expect(parts.reduce((total, part) => total + part.geometry.getAttribute('position').count / 3, 0)).toBeLessThan(6500);
+      // The SCARs are traced from photographs, in more materials than the block studies.
+      const traced = study.id.startsWith('ff-scar');
+      expect(parts.length).toBeLessThanOrEqual(traced ? 12 : 6);
+      expect(parts.reduce((total, part) => total + part.geometry.getAttribute('position').count / 3, 0)).toBeLessThan(traced ? 24000 : 6500);
       expect(size.z).toBeGreaterThan(.65); expect(size.z).toBeLessThan(study.id === 'ff-intervention' ? 1.55 : 1.25); expect(size.x).toBeLessThan(study.id === 'ff-intervention' ? .27 : .16);
       expect(size.y).toBeGreaterThan(.2); expect(size.y).toBeLessThan(.55);
       for (const part of parts) expect(Array.from(part.geometry.getAttribute('position').array).every(Number.isFinite)).toBe(true);
@@ -89,24 +91,30 @@ describe('proxy weapon exterior studies', () => {
     model.dispose(); longwatch.dispose();
   });
 
-  it('makes the SCAR-H physically wider and longer than the L, with a larger box-magazine profile', () => {
+  it('makes the SCAR-H wider and, by the published 80 mm, longer than the L, with a larger box-magazine profile', () => {
     const light = buildProxyWeapon('ff-scar-l'), heavy = buildProxyWeapon('ff-scar-h');
     const size = (model: ReturnType<typeof buildProxyWeapon>) => new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3());
-    expect(size(heavy).z).toBeGreaterThan(size(light).z + .08);
-    expect(size(heavy).x).toBeGreaterThan(size(light).x + .005);
+    expect(size(heavy).z).toBeCloseTo(size(light).z + .08, 3);
+    expect(size(heavy).x).toBeGreaterThan(size(light).x + .002);
     // The magazine can be observed separately from the receiver without relying on colors.
     const magBounds = (model: ReturnType<typeof buildProxyWeapon>) => {
+      model.root.updateMatrixWorld(true);
       const bounds = new THREE.Box3();
       for (const mesh of meshes(model.root)) {
         const vertices = mesh.geometry.getAttribute('position');
         for (let i = 0; i < vertices.count; i++) {
-          const point = new THREE.Vector3().fromBufferAttribute(vertices, i);
-          if (point.y < -.055 && point.z < -.06) bounds.expandByPoint(point);
+          const point = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld);
+          if (point.y < -.01 && point.z < -.06) bounds.expandByPoint(point);
         }
       }
       return bounds.getSize(new THREE.Vector3());
     };
-    expect(magBounds(heavy).z).toBeGreaterThan(magBounds(light).z);
+    // Front to back at one height: the light one's curve would otherwise count towards its depth.
+    const magDepth = (model: ReturnType<typeof buildProxyWeapon>) => {
+      const face = (from: number, way: number) => new THREE.Raycaster(new THREE.Vector3(.004, .010, from), new THREE.Vector3(0, 0, way), 0, 1).intersectObject(model.root, true)[0].point.z;
+      return face(-.085, -1) - face(-.9, 1);
+    };
+    expect(magDepth(light)).toBeGreaterThan(.05); expect(magDepth(heavy)).toBeGreaterThan(magDepth(light) + .01); expect(magDepth(heavy)).toBeLessThan(.1);
     expect(magBounds(heavy).x).toBeGreaterThan(magBounds(light).x);
     light.dispose(); heavy.dispose();
   });
@@ -121,8 +129,8 @@ describe('proxy weapon exterior studies', () => {
     }
   });
 
-  it('authors real negative space through carbine/SCAR stocks and the bullpup carry bridge', () => {
-    for (const [id, y, z] of [['cc-qts11', .073, .24], ['ff-scar-l', .06, .24], ['ff-scar-h', .06, .24], ['cc-gatekeeper', .197, .02]] as const) {
+  it('authors real negative space through the carbine stock, the SCAR trigger guards and the bullpup carry bridge', () => {
+    for (const [id, y, z] of [['cc-qts11', .073, .24], ['ff-scar-l', .008, -.055], ['ff-scar-h', .008, -.058], ['cc-gatekeeper', .197, .02]] as const) {
       const model = buildProxyWeapon(id); model.root.updateMatrixWorld(true);
       const ray = new THREE.Raycaster(new THREE.Vector3(.5, y, z), new THREE.Vector3(-1, 0, 0), 0, 1);
       expect(ray.intersectObject(model.root, true)).toHaveLength(0);

@@ -64,7 +64,7 @@ const MOUNTS: Record<string, Mount> = {
   'p30-inspired': { base: .2122, z: .034 },
   'sar21-inspired': { base: .2585, z: .07, rail: { y: .2485, length: .165, z: .034, teeth: 7 } },
   'ultimax-inspired': { base: .2435, z: .108, rail: { y: .2335, length: .126, z: .108, teeth: 6 } },
-  'mg4-inspired': { base: .293, z: -.04, rail: { y: .283, length: .15, z: -.04, teeth: 6 }, carrier: 'feed-cover', folds: REAR_SIGHT },
+  'mg4-inspired': { base: .2618, z: -.04, carrier: 'feed-cover', folds: REAR_SIGHT },
   'mag-inspired': { base: .326, z: .03, rail: { y: .316, length: .2, z: .01, teeth: 8 }, carrier: 'feed-cover', folds: REAR_SIGHT },
   'cis50-inspired': { base: .356, z: .03, rail: { y: .346, length: .2, z: .01, teeth: 8 }, carrier: 'feed-cover', folds: REAR_SIGHT },
 };

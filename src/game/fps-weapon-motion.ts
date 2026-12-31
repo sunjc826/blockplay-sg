@@ -69,7 +69,7 @@ const CHARGE = { reach: .94, back: 1.04, release: 1.16, home: 1.19 } as const;
  * the left, out along the fore-end (MP5).
  */
 export type HandleSide = 'right' | 'top' | 'left';
-export const handleSide = (weaponId: string): HandleSide => weaponId === 'sar21-inspired' ? 'top' : weaponId === 'mp5-inspired' || weaponId === 'ultimax-inspired' ? 'left' : 'right';
+export const handleSide = (weaponId: string): HandleSide => weaponId === 'sar21-inspired' ? 'top' : weaponId === 'mp5-inspired' || weaponId === 'ultimax-inspired' || weaponId === 'ff-scar-l' || weaponId === 'ff-scar-h' ? 'left' : 'right';
 // A right-side handle: the gun rolls the other way from the magazine change,
 // towards the centre, to turn its right side up.
 const rightKeys: readonly Key[] = [...magazineChange,

@@ -1,5 +1,16 @@
 # Blockplay: portable agent handoff
 
+## The M16, XM8, MG4 and both SCARs, rebuilt and held closer (2026-12-31)
+
+- The second batch, redrawn from photographs and held close like the SAR 21. The owner approved them from pictures. What sits where,
+  and what was estimated: `docs/ARMORY.md`, "The M16's, XM8's, MG4's and SCARs' shapes".
+- The SCARs are cocked with the left hand now, on their left side.
+- `traced-parts.ts` is the shared way to draw a gun from a side photograph; use it for the rest.
+- Next, a few at a time and pictures first: the guns not yet done. The MP5 is already close.
+- All five were played in a real match here, on the production build. The XM8, MG4 and SCARs cannot be carried from the locker, so the
+  test browser was let past that rule. Not checked: frame time (the models have more triangles), the owner's PC, the other versions in a
+  match (those were looked at in `scripts/fixtures/gun-in-hand.html`).
+
 ## The P30, G36 and Ultimax, rebuilt and held closer (2026-12-30)
 
 - Redrawn from photographs and maker's drawings, and held close like the SAR 21. The owner approved them from pictures. What sits
