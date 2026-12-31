@@ -28,13 +28,13 @@ interface EnemyWeaponLayout {
   hands: { right: Point; support: Point; magazine: Point };
 }
 /** The XM8's integrated sighting module: a 1x red dot in a window on the carry handle. */
-const ISM: EnemyOptic = { kind: 'reflex', height: .309, lens: -.088, radius: .025, aimDepth: -.24 };
+const ISM: EnemyOptic = { kind: 'reflex', height: .291, lens: -.052, radius: .0170, aimDepth: -.21 };
 /**
  * The sharpshooter trades the ISM for a 3.5x telescopic sight in rings on a
  * rail along the carry handle, its axis on the ISM's line so the hands and
  * the cheek weld stay where they were.
  */
-const XM8_SCOPE: EnemyOptic = { kind: 'scope', height: .309, lens: .062, radius: .018, aimDepth: -.235, reticle: 'mil-dot' };
+const XM8_SCOPE: EnemyOptic = { kind: 'scope', height: .300, lens: .062, radius: .0165, aimDepth: -.232, reticle: 'mil-dot' };
 /** The G36's 3x telescope, on the rail along its carry handle, with a 1x reflex on top. */
 const DUAL_OPTIC: EnemyOptic = { kind: 'scope', height: .299, lens: .10, radius: .017, aimDepth: -.272 };
 /** The G36C carries a tube red dot on the same rail instead. */
@@ -42,8 +42,8 @@ const RAIL_DOT: EnemyOptic = { kind: 'reflex', height: .297, lens: -.030, radius
 export const ENEMY_WEAPON_LAYOUT = {
   'xm8-inspired': {
     axisY: .20, sightHeight: ISM.height, aimDepth: ISM.aimDepth, defaultConfig: 'carbine',
-    configs: { carbine: { muzzle: -.525, optic: ISM }, compact: { muzzle: -.375, optic: ISM }, sharpshooter: { muzzle: -.655, optic: XM8_SCOPE }, automatic: { muzzle: -.645, optic: ISM } },
-    hands: { right: [.027, .095, .075], support: [-.033, .128, -.235], magazine: [-.033, .04, -.06] },
+    configs: { carbine: { muzzle: -.525, optic: ISM }, compact: { muzzle: -.436, optic: ISM }, sharpshooter: { muzzle: -.715, optic: XM8_SCOPE }, automatic: { muzzle: -.715, optic: ISM } },
+    hands: { right: [.0235, .108, .042], support: [-.029, .158, -.275], magazine: [-.028, .06, -.118] },
   },
   'g36-inspired': {
     axisY: .20, sightHeight: DUAL_OPTIC.height, aimDepth: DUAL_OPTIC.aimDepth, defaultConfig: 'rifle',
@@ -51,9 +51,9 @@ export const ENEMY_WEAPON_LAYOUT = {
     hands: { right: [.0245, .104, .093], support: [-.027, .150, -.235], magazine: [-.030, .06, -.075] },
   },
   'mg4-inspired': {
-    axisY: .215, sightHeight: .312, aimDepth: -.40, defaultConfig: 'standard',
-    configs: { standard: { muzzle: -.665 }, short: { muzzle: -.535 }, heavy: { muzzle: -.675 } },
-    hands: { right: [.03, .09, .085], support: [-.038, .14, -.27], magazine: [-.085, .09, -.06] },
+    axisY: .215, sightHeight: .286, aimDepth: -.30, defaultConfig: 'standard',
+    configs: { standard: { muzzle: -.665 }, short: { muzzle: -.575 }, heavy: { muzzle: -.665 } },
+    hands: { right: [.0245, .093, .084], support: [-.034, .158, -.285], magazine: [-.082, .09, -.095] },
   },
 } as const satisfies Record<string, EnemyWeaponLayout>;
 export type EnemyWeaponId = keyof typeof ENEMY_WEAPON_LAYOUT;

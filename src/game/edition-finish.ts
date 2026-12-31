@@ -6,7 +6,7 @@ const boxMarks: Record<string, [string, string, number]> = {
   'ult-parade': ['PARADE 07', '#888674', .105], 'ult-one-drum': ['03', '#474840', .11],
   'mag-kopi': ['', '#876843', .07], 'mag-full-shift': ['200', '#4b5942', .07],
   'cis50-weighbridge': ['25 KG', '#676a60', .095], 'cis50-port': ['PORT 75', '#685e46', .095],
-  'mg4-rear-guard': ['II', '#7e6b54', .048], 'mg4-long-count': ['50 / 100 / 150', '#464744', .052],
+  'mg4-rear-guard': ['II', '#7e6b54', .0312], 'mg4-long-count': ['50 / 100 / 150', '#464744', .0372],
 };
 export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
   const id = weapon.equipment.variant, mag = root.getObjectByName(weapon.id + '__magazine');
@@ -57,7 +57,7 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
     for (const end of [-1, 1]) block(mag, '#aaa99b', -.066, -.143, end * .084, .008, .018, .013);
   }
   if (mag && id === 'mg4-rear-guard') {
-    for (const z of [-.05, .05]) block(mag, '#b09b79', -.046, .042, z, .005, .034, .013);
+    for (const z of [-.05, .05]) block(mag, '#b09b79', -.0275, .042, z, .005, .034, .013);
   }
   const mark = boxMarks[id];
   // The Ultimax's drum hangs level with its own middle, which a bigger one carries lower; the boxes are marked at their node.
@@ -80,7 +80,7 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
       stencil(ring, '2 / 6', '#574e42', -.0235, 0, 0, .021);
     }
   } else if (id === 'xm8-standard-bearer') {
-    stencil(root, 'BK', '#d6d5c9', -.043, .214, .048, .048);
+    stencil(root, 'BK', '#d6d5c9', -.0232, .206, .052, .040);
   } else if (id === 'ff-final-authority') {
     block(root, '#baab8e', 0, .18, .32, .073, .033, .17);
     stencil(root, 'FF 01', '#9c8457', -.047, .226, .035, .055);

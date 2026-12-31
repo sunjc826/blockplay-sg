@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildScar } from './scar-model';
 import { buildOpenReflex, REFLEX_WINDOW, windowRadius, windowShape, type SightWindow } from './weapon-sight-housings';
 
 export type ProxyWeaponId = 'ff-oicw' | 'ff-scar-l' | 'ff-scar-h' | 'ff-longwatch' | 'ff-intervention' | 'cc-gatekeeper' | 'cc-network' | 'cc-qts11';
@@ -60,6 +61,7 @@ const GATEKEEPER_WINDOW: SightWindow = { width: .05, height: .038, corner: .006,
 export function buildProxyWeapon(id: ProxyWeaponId, playable = false, mode: 'rifle' | 'launcher' = 'rifle'): ProxyWeaponModel {
   const study = PROXY_WEAPONS.find(candidate => candidate.id === id);
   if (!study) throw new Error('Unknown proxy weapon study.');
+  if (id === 'ff-scar-l' || id === 'ff-scar-h') return buildScar(study, playable);
   const root = new THREE.Group(); root.name = id; root.userData.artStudy = true; root.userData.heat = 'none';
   const western = study.faction === 'freedom-force';
   // Wider precision eyepieces and a consistent eye relief give snipers more
@@ -311,30 +313,6 @@ export function buildProxyWeapon(id: ProxyWeaponId, playable = false, mode: 'rif
       box(.005, .032, .12, Math.sign(x) * .0405, .176, .025, trim);
       box(.007, .009, .026, Math.sign(x) * .0405, .177, .025, accent);
     }
-  } else if (id === 'ff-scar-l' || id === 'ff-scar-h') {
-    // Same visual family, independently authored receiver and magazine envelopes.
-    const heavy = id === 'ff-scar-h', receiverFront = heavy ? -.23 : -.19, width = heavy ? .081 : .068;
-    // The upper steps in to the rail, as the extruded original does.
-    side([[receiverFront, .02], [.145, .02], [.15, .10], [.142, .116], [receiverFront + .004, .116], [receiverFront, .11]], width, metal, [], { round: .005 });
-    side([[receiverFront + .006, .106], [.14, .106], [.125, .137], [receiverFront + .015, .137]], width * .66, metal, [], { round: .006 });
-    flank = shelf = width / 2;
-    const foreEnd = heavy ? -.47 : -.415;
-    vented(foreEnd, receiverFront + .005, .034, heavy ? 5 : 4); rail(foreEnd - .006, .135, .148); grip(.025);
-    magZ = heavy ? -.135 : -.105;
-    magazine(magZ, heavy ? .128 : .165, heavy ? 0 : .026, heavy ? 1.35 : 1);
-    // The H's wider box magazine is supported by a deeper, wider external well.
-    box(heavy ? .064 : .048, heavy ? .048 : .025, heavy ? .115 : .084, 0, heavy ? .014 : .026, magZ, metal);
-    side([[.15, .105], [.22, .102], [.25, .145], [.355, .145], [.395, .105], [.39, -.066], [.326, -.066], [.302, .015], [.16, .023]], .05, furniture,
-      [[[.186, .043], [.285, .043], [.302, .075], [.235, .075]]], { round: .007 });
-    block(.064, .03, .115, 0, .1465, .302, furniture, .012); block(.062, .163, .027, 0, .025, .40, dark, .009);
-    box(.073, .068, .016, 0, .079, .15, dark);
-    for (const x of [-1, 1]) {
-      box(.004, .027, .125, x * (width / 2 + .003), .075, -.035, trim);
-      for (let mark = 0; mark < (heavy ? 2 : 1); mark++) box(.005, .008, .015, x * (width / 2 + .006), .075, -.055 + mark * .027, accent);
-    }
-    // Further back on the rail for the red dot's tail, its lens where it always was.
-    optic(heavy ? 'prism' : 'reflex', heavy ? -.065 : SCAR_DOT_Z);
-    front = muzzle(heavy ? -.68 : -.575, foreEnd + .01, .083); foreZ = heavy ? -.32 : -.275;
   } else if (id === 'ff-longwatch') {
     side([[-.195, .035], [.15, .035], [.15, .116], [-.19, .116], [-.195, .11]], .076, metal, [], { round: .005 });
     side([[-.188, .106], [.143, .106], [.143, .135], [-.175, .135]], .05, metal, [], { round: .006 });
@@ -460,9 +438,9 @@ export function buildProxyWeapon(id: ProxyWeaponId, playable = false, mode: 'rif
     const eject = new THREE.Object3D(); eject.name = `${id}__socket_eject`; eject.position.set(.045, .224, id === 'cc-gatekeeper' ? .17 : .014); root.add(eject);
     root.userData.artStudy = false;
     root.userData.proxyHands = { right: [.027, .105, gripZ + .02], support: [-.033, .15, foreZ], magazine: [-.025, .095, magZ] };
-    const long = id === 'ff-longwatch' || id === 'ff-intervention', heavy = id === 'ff-scar-h' || id === 'cc-network', oicw = id === 'ff-oicw', qts = id === 'cc-qts11', bullpup = id === 'cc-gatekeeper';
+    const long = id === 'ff-longwatch' || id === 'ff-intervention', heavy = id === 'cc-network', oicw = id === 'ff-oicw', qts = id === 'cc-qts11', bullpup = id === 'cc-gatekeeper';
     const lens = id === 'ff-intervention' ? .114 : long ? .039 : oicw ? .099 : qts ? .094 : heavy ? -.004 : bullpup ? GATEKEEPER_DOT_LENS : SCAR_DOT_Z + SCAR_DOT_LENS;
-    const dotWindow = bullpup ? GATEKEEPER_WINDOW : id === 'ff-scar-l' ? REFLEX_WINDOW : undefined;
+    const dotWindow = bullpup ? GATEKEEPER_WINDOW : undefined;
     root.userData.proxyOptic = { ...(id === 'ff-longwatch' ? { reticle: 'tmr' } : id === 'ff-intervention' ? { reticle: 'mil-dot' } : {}), kind: long || heavy || oicw || qts ? 'scope' : 'reflex', height: (long ? .22 : oicw ? .302 : qts ? .286 : heavy ? .2075 : bullpup ? GATEKEEPER_DOT_Y : SCAR_DOT_Y) + lift,
       lens, radius: precisionScope?.radius ?? (dotWindow ? windowRadius(dotWindow) : heavy || oicw ? .024 : .022), window: dotWindow, aimDepth: precisionScope ? -(lens + .15) : -.28 };
   }

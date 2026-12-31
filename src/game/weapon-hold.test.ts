@@ -6,10 +6,10 @@ import { WALL_PRESS } from './viewmodel-wall-press';
 const SAR = 'sar21-inspired', AXES = ['x', 'y', 'z', 'pitch', 'yaw', 'roll'] as const;
 
 it('leaves every other gun at arm\'s length, whatever the hands are doing', () => {
-  const rest = gunHold('m16-inspired');
+  const rest = gunHold('mp5-inspired');
   expect(rest).toEqual({ x: .20, y: -.32, z: -.78, pitch: 0, yaw: 0, roll: 0 });
-  expect(gunHold('m16-inspired', { reload: .4 })).toEqual(rest); expect(gunHold('m16-inspired', { inspect: .4 })).toEqual(rest); expect(gunHold('m16-inspired', { ready: .4 })).toEqual(rest);
-  expect(wallHold('m16-inspired').z).toBe(WALL_PRESS.back);
+  expect(gunHold('mp5-inspired', { reload: .4 })).toEqual(rest); expect(gunHold('mp5-inspired', { inspect: .4 })).toEqual(rest); expect(gunHold('mp5-inspired', { ready: .4 })).toEqual(rest);
+  expect(wallHold('mp5-inspired').z).toBe(WALL_PRESS.back);
 });
 
 it('starts and ends every job at the carry, without a jump on the way', () => {

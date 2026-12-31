@@ -31,13 +31,15 @@ interface Anchors {
    * A box magazine grows down from `bottom`, by `perRound` for each round over the issued count where that is given. A drum centred
    * at `bottom` grows from its `top`, where it meets the gun, and wears a band on `face`.
    */
-  magazine: { name: string; drum: boolean; bottom: number; top?: number; perRound?: number; width: number; depth: number; face: number; band: number };
+  magazine: { name: string; drum: boolean; bottom: number; top?: number; perRound?: number; width: number; depth: number; face: number; band: number; /** A curved magazine's lean where it ends, and its own finish. */ rake?: number; tone?: string };
+  /** The gas tube runs unseen under the handguard, and the block is a collar at the foot of the front sight. */
+  hiddenGas?: boolean;
 }
 const ANCHORS: Record<string, Anchors> = {
   'm16-inspired': {
-    axisY: .188, barrel: { from: -.402, to: -.547, radius: .014 }, muzzle: -.589, gas: -.395,
-    rear: { y: .151, z: .417, width: .059, height: .108 },
-    magazine: { name: 'm16-inspired__magazine', drum: false, bottom: -.138, width: .034, depth: .071, face: 0, band: 0 },
+    axisY: .188, bulk: .15, barrel: { from: -.424, to: -.544, radius: .0068 }, muzzle: -.590, gas: -.402,
+    rear: { y: .142, z: .396, width: .040, height: .118 },
+    magazine: { name: 'm16-inspired__magazine', drum: false, bottom: -.150, perRound: .0048, width: .0228, depth: .058, face: -.022, band: 0, rake: .235, tone: '#5d646a' }, hiddenGas: true,
   },
   'sar21-inspired': {
     axisY: .197, barrel: { from: -.258, to: -.392, radius: .0095 }, muzzle: -.398, gas: -.306,
@@ -142,6 +144,7 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
     mesh(use(new THREE.CylinderGeometry(.006, .006, .014, 12)), accent, 0, 0, -.030, block).rotation.x = Math.PI / 2;
     const vent = use(new THREE.BoxGeometry(.020, .004, .006));
     for (let i = 0; i <= Math.round(weight * 2); i++) mesh(vent, cut, 0, .013, -.015 + i * .013, block);
+    if (anchors.hiddenGas) { block.scale.set(.62, .55, .62); return; }
     // The tube runs back along the top of the barrel towards the receiver.
     mesh(use(new THREE.CylinderGeometry(.004, .004, .09, 10)), steel, 0, anchors.axisY + outer + .026, anchors.gas + .048).rotation.x = Math.PI / 2;
   }
@@ -171,6 +174,11 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
     else {
       const extra = weapon.capacity - (FPS_WEAPONS.find(base => base.id === weapon.id)?.capacity ?? weapon.capacity);
       const height = spec.perRound && extra > 0 ? extra * spec.perRound + .008 : weight * .09 + .012;
+      if (spec.rake !== undefined) {
+        const end = new THREE.Group(); end.position.set(0, spec.bottom, spec.face); end.rotation.x = spec.rake; node.add(end); restore.push(() => end.removeFromParent());
+        mesh(use(new RoundedBoxGeometry(spec.width, height, spec.depth, 2, .003)), spec.tone ? material(spec.tone, .5, .45) : steel, 0, -height / 2, 0, end).name = 'magazine-extension';
+        mesh(use(new THREE.BoxGeometry(spec.width + .003, .006, spec.depth + .003)), accent, 0, -height, 0, end); return;
+      }
       // Named for the witness holes magazine-ammo.ts cuts in its back.
       mesh(use(new RoundedBoxGeometry(spec.width, height, spec.depth, 2, .004)), steel, 0, spec.bottom - height / 2, spec.face, node).name = 'magazine-extension';
       mesh(use(new THREE.BoxGeometry(spec.width + .003, .006, spec.depth + .003)), accent, 0, spec.bottom - height, spec.face, node);

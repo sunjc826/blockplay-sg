@@ -9,10 +9,10 @@ const BIPODS = {
   'ultimax-inspired': { y: .155, z: -.243, width: .050, length: .225, radius: .0055, heavy: false },
   'mag-inspired': { y: .174, z: -.44, width: .12, length: .33, radius: .008, heavy: false },
   'cis50-inspired': { y: .194, z: -.50, width: .20, length: .43, radius: .014, heavy: true },
-  // Enemy issue: under the long handguards, and on the MG4's barrel ahead of its handguard.
-  'xm8-inspired': { y: .155, z: -.36, width: .085, length: .25, radius: .006, heavy: false },
+  // Enemy issue: under the long handguards, and ahead of the MG4's handguard.
+  'xm8-inspired': { y: .150, z: -.43, width: .056, length: .225, radius: .0055, heavy: false, clamp: .020 },
   'g36-inspired': { y: .156, z: -.40, width: .062, length: .26, radius: .006, heavy: false },
-  'mg4-inspired': { y: .17, z: -.42, width: .11, length: .31, radius: .007, heavy: false },
+  'mg4-inspired': { y: .148, z: -.420, width: .046, length: .245, radius: .0052, heavy: false },
 } as const;
 export function buildWeaponBipod(id: string, kind: BipodKind = id === 'cis50-inspired' ? 'heavy' : 'standard'): THREE.Group | null {
   const layout = BIPODS[id as keyof typeof BIPODS]; if (!layout || kind === 'none') return null;
@@ -32,7 +32,7 @@ export function buildWeaponBipod(id: string, kind: BipodKind = id === 'cis50-ins
     mesh.name = `${id}__${name}`; mesh.position.set(x, yy, zz); parent.add(mesh); return mesh;
   };
   // Clamp, underside saddle and cross-pin form a continuous load path to the gun.
-  const collar = tube(root, 'bipod-clamp', heavy ? .037 : .027, .032, 0, y + .045, z, dark); collar.rotation.x = Math.PI / 2;
+  const collar = tube(root, 'bipod-clamp', 'clamp' in layout ? layout.clamp : heavy ? .037 : .027, .032, 0, y + .045, z, dark); collar.rotation.x = Math.PI / 2;
   box(root, 'bipod-saddle', width + radius * 2, .032, .038, 0, y + .012, z);
   const crossPin = tube(root, 'bipod-cross-pin', radius * 1.5, width + radius * 4, 0, y, z, edge); crossPin.rotation.z = Math.PI / 2;
   for (const [name, side] of [['left', -1], ['right', 1]] as const) {
