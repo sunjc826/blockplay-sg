@@ -365,6 +365,25 @@ widths, the SCARs' folded sights and the MG4's rear sight are estimates.
 - **Changing one.** As above, everything fitted to a gun is placed by number. Look at all six M16s, seven XM8s, six MG4s and both
   SCARs, and redraw the M16's menu pictures and all five outlines.
 
+## The FN MAG's, CIS 50MG's and Intervention's shapes
+
+The third batch, redrawn the same way on 2026-12-31. The owner approved them from pictures. Lengths are published ones: FN MAG 1,263 mm,
+CIS 50MG 1,670 mm with a 1,143 mm barrel, and the CheyTac M200 behind the Foreign Intervention 1,346 mm with its stock out. Sources
+disagree on the fifty (1,670 or 1,778 mm); the shorter is the bare gun. No true side photo of the fifty was found, so everything on it
+but those two lengths is an estimate, as are most widths and both ammunition boxes.
+
+- **Where.** `machine-gun-models.ts` (`buildMag`, `buildCis50`) and `intervention-model.ts`, all on `traceKit`.
+- **FN MAG.** Solid stock, bright gas collar, piston tube under the barrel, carrying handle folded to the right. Held close like the rifles.
+- **CIS 50MG.** Spade grips, slotted belt guides on both sides, a tall flip-up rear sight. It stays at arm's length, as a mounted gun
+  would. The left guide lifts with the feed cover.
+- **Intervention.** Kept tan, as the owner had it. The faction study is the same shape without the working parts.
+- **Boxes.** An edition with more rounds has a deeper box in the same olive. Boxes that are scaled whole grow down from the lid
+  (`edition-finish.ts`).
+- **Seen on others.** A gun longer than 1.3 m is drawn a little coarser in other people's hands (`figure-guns.ts`), so the fifty keeps to
+  the same limit as the rest.
+- **Changing one.** Look at all eight FN MAGs, seven CIS 50MGs and both Interventions, with sights fitted and bipods down, and redraw
+  the menu pictures, the skins shown on families 3 and 4, and the three outlines.
+
 ## The MP5
 
 The submachine gun (family 19, since 2026-12-27) is free to everybody in its plain

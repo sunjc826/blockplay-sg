@@ -5,10 +5,10 @@ import { smoothStep } from './fps-weapon-motion';
 
 /** Authored attachment points. -Z is muzzle-forward; folded legs lie aft. */
 const BIPODS = {
-  'ff-intervention': { y: .179, z: -.40, width: .052, length: .18, radius: .007, heavy: false },
+  'ff-intervention': { y: .172, z: -.566, width: .046, length: .23, radius: .0062, heavy: false, clamp: .018 },
   'ultimax-inspired': { y: .155, z: -.243, width: .050, length: .225, radius: .0055, heavy: false },
-  'mag-inspired': { y: .174, z: -.44, width: .12, length: .33, radius: .008, heavy: false },
-  'cis50-inspired': { y: .194, z: -.50, width: .20, length: .43, radius: .014, heavy: true },
+  'mag-inspired': { y: .150, z: -.503, width: .046, length: .29, radius: .0066, heavy: false, clamp: .018 },
+  'cis50-inspired': { y: .152, z: -.50, width: .130, length: .43, radius: .012, heavy: true, clamp: .030 },
   // Enemy issue: under the long handguards, and ahead of the MG4's handguard.
   'xm8-inspired': { y: .150, z: -.43, width: .056, length: .225, radius: .0055, heavy: false, clamp: .020 },
   'g36-inspired': { y: .156, z: -.40, width: .062, length: .26, radius: .006, heavy: false },

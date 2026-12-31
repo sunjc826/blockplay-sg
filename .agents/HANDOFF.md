@@ -23605,3 +23605,12 @@ a crown shows through the gaps there as it does to the eye.
 - Hole width went by bore alone, so the P30 and MP5 left wider holes than the FN MAG. Pistol rounds (`threatOf`) now count six tenths
   of their bore in `fps-impact-profile.ts`, whatever the edition's damage. Every other calibre is as it was. Looks only: the damage is
   untouched, and a 9 mm strike is a shade quieter because the sound reads the same width.
+
+## 2026-12-31: FN MAG, CIS 50MG and Foreign Intervention rebuilt from photographs
+
+- Third gun batch, approved by the owner from pictures. Real lengths, new shapes, every edition's add-ons and marks refitted, menu
+  pictures redrawn. The FN MAG and Intervention are held close; the fifty stays at arm's length. Looks only: no gun's figures changed.
+- What is published and what is estimated is in `docs/ARMORY.md`, "The FN MAG's, CIS 50MG's and Intervention's shapes".
+- Two tests described the old Intervention and were changed to the traced one: its length over the SCAR 20S, where daylight shows
+  through, its width, and how many parts it is made of.
+- Still in their old shapes: the SCAR 20S, OICW and the other faction guns. The MP5 is already close.

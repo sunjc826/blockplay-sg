@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildIntervention } from './intervention-model';
 import { buildScar } from './scar-model';
 import { buildOpenReflex, REFLEX_WINDOW, windowRadius, windowShape, type SightWindow } from './weapon-sight-housings';
 
@@ -62,12 +63,12 @@ export function buildProxyWeapon(id: ProxyWeaponId, playable = false, mode: 'rif
   const study = PROXY_WEAPONS.find(candidate => candidate.id === id);
   if (!study) throw new Error('Unknown proxy weapon study.');
   if (id === 'ff-scar-l' || id === 'ff-scar-h') return buildScar(study, playable);
+  if (id === 'ff-intervention') return buildIntervention(study, playable);
   const root = new THREE.Group(); root.name = id; root.userData.artStudy = true; root.userData.heat = 'none';
   const western = study.faction === 'freedom-force';
   // Wider precision eyepieces and a consistent eye relief give snipers more
   // usable sight picture than compact rifle optics at the same magnification.
-  const precisionScope = id === 'ff-longwatch' ? { radius: .032, objective: .045 }
-    : id === 'ff-intervention' ? { radius: .035, objective: .048 } : undefined;
+  const precisionScope = id === 'ff-longwatch' ? { radius: .032, objective: .045 } : undefined;
   const material = (name: string, color: string, roughness: number, metalness: number) => {
     const result = new THREE.MeshStandardMaterial({ color, roughness, metalness }); result.name = name; return result;
   };
@@ -324,50 +325,6 @@ export function buildProxyWeapon(id: ProxyWeaponId, playable = false, mode: 'rif
     for (const x of [-.025, .025]) box(.018, .047, .02, x, .027, -.295, dark);
     for (const x of [-.04, .04]) box(.008, .025, .12, x, .087, -.06, trim);
     optic('scope', -.12); front = muzzle(-.75, -.43, .083); foreZ = -.32;
-  } else if (id === 'ff-intervention') {
-    // M200 exterior study: long exposed barrel, round fore-end and open chassis.
-    cylinder(.043, .33, 0, .083, -.015, metal);
-    side([[-.18, .015], [.15, .015], [.17, .082], [.13, .12], [-.16, .12]], .069, metal, [], { round: .007 });
-    flank = .0345; shelf = .043;
-    grip(.05); gripZ = .05; magazine(-.09, .115, 0, 1.12); magZ = -.09;
-    cylinder(.048, .31, 0, .083, -.335, furniture);
-    cylinder(.052, .022, 0, .083, -.195, dark);
-    cylinder(.052, .023, 0, .083, -.40, metal);
-    // Open carry handle is below the fore-end, separate from the trigger guard.
-    side([[-.425, .045], [-.40, -.10], [-.17, -.10], [-.15, .035]], .029, metal,
-      [[[-.39, .015], [-.37, -.068], [-.20, -.068], [-.18, .015]]], { round: .008 });
-    block(.034, .021, .15, 0, -.105, -.285, dark, .008);
-    // Collapsing-style twin rods leave daylight below the cheek rest.
-    for (const x of [-.024, .024]) cylinder(.007, .29, x, .056, .285, dark);
-    block(.058, .027, .16, 0, .128, .345, furniture, .011);
-    side([[.275, .055], [.30, .055], [.30, .137], [.275, .137]], .045, furniture, [], { round: .006 });
-    side([[.405, .145], [.465, .145], [.475, -.055], [.425, -.055], [.405, -.01]], .052, furniture, [], { round: .011 });
-    block(.061, .20, .024, 0, .044, .48, dark, .009);
-    // Rear monopod and splayed bipod are static display equipment.
-    box(.017, .10, .018, 0, -.10, .435, dark);
-    box(.04, .012, .035, 0, -.153, .435, metal);
-    for (const sign of playable ? [] : [-1, 1]) {
-      box(.018, .18, .024, sign * .067, -.047, -.40, dark, 0, 0, sign * .47);
-      box(.041, .018, .044, sign * .109, -.13, -.40, furniture);
-      box(.02, .045, .037, sign * .026, .039, -.40, metal);
-    }
-    // A longer, thicker exposed barrel and banded muzzle device, all exterior.
-    cylinder(.018, .42, 0, .083, -.69, dark);
-    for (const x of [-.014, .014]) box(.003, .009, .26, x, .091, -.70, metal);
-    const brake = [[.009, 0], [.031, 0], [.031, .075], [.018, .075], [.018, .08], [.009, .08], [.009, 0]].map(([r, y]) => new THREE.Vector2(r, y - .04));
-    add(new THREE.LatheGeometry(brake, 20), dark, 0, .083, -.935, Math.PI / 2);
-    for (const x of [-.031, .031]) for (const z of [-.957, -.937, -.917]) box(.003, .02, .009, x, .083, z, trim);
-    front = -.975; foreZ = -.29;
-    rail(-.17, .15, .148); optic('scope', -.045);
-    // Visible bolt-handle cue, with no moving bolt or internal mechanism.
-    if (!playable) {
-      box(.045, .013, .016, .053, .09, .105, dark);
-      add(new THREE.SphereGeometry(.014, 10, 6), dark, .08, .077, .105);
-    }
-    for (const x of [-.041, .041]) {
-      box(.005, .027, .09, x, .074, .018, trim);
-      box(.007, .009, .026, x, .074, .018, accent);
-    }
   } else if (id === 'cc-gatekeeper') {
     side([[-.28, .018], [.285, .018], [.30, .13], [.24, .17], [-.18, .155], [-.28, .09]], .075, furniture, [], { round: .013 });
     side([[-.17, .145], [.21, .145], [.21, .253], [-.16, .253], [-.20, .21]], .038, dark, [[[ -.145, .17], [.17, .17], [.17, .224], [-.13, .224]]], { round: .006 });
@@ -418,13 +375,9 @@ export function buildProxyWeapon(id: ProxyWeaponId, playable = false, mode: 'rif
     }
     root.add(mag);
     const handle = new THREE.Group(); handle.name = `${id}__charging-handle`;
-    handle.position.set(.053, animatingLauncher ? .21 : .09, id === 'ff-intervention' ? .105 : id === 'cc-gatekeeper' ? .05 : -.035);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(id === 'ff-intervention' ? .045 : .032, .014, .025), dark);
+    handle.position.set(.053, animatingLauncher ? .21 : .09, id === 'cc-gatekeeper' ? .05 : -.035);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.032, .014, .025), dark);
     handle.add(arm); geometries.push(arm.geometry);
-    if (id === 'ff-intervention') {
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(.014, 10, 6), dark);
-      knob.position.set(.027, -.013, 0); handle.add(knob); geometries.push(knob.geometry);
-    }
     root.add(handle);
   }
   const socket = (name: string, x: number, y: number, z: number) => { const node = new THREE.Object3D(); node.name = `${id}__study_${name}`; node.position.set(x, y, z); root.add(node); return node; };
@@ -438,10 +391,10 @@ export function buildProxyWeapon(id: ProxyWeaponId, playable = false, mode: 'rif
     const eject = new THREE.Object3D(); eject.name = `${id}__socket_eject`; eject.position.set(.045, .224, id === 'cc-gatekeeper' ? .17 : .014); root.add(eject);
     root.userData.artStudy = false;
     root.userData.proxyHands = { right: [.027, .105, gripZ + .02], support: [-.033, .15, foreZ], magazine: [-.025, .095, magZ] };
-    const long = id === 'ff-longwatch' || id === 'ff-intervention', heavy = id === 'cc-network', oicw = id === 'ff-oicw', qts = id === 'cc-qts11', bullpup = id === 'cc-gatekeeper';
-    const lens = id === 'ff-intervention' ? .114 : long ? .039 : oicw ? .099 : qts ? .094 : heavy ? -.004 : bullpup ? GATEKEEPER_DOT_LENS : SCAR_DOT_Z + SCAR_DOT_LENS;
+    const long = id === 'ff-longwatch', heavy = id === 'cc-network', oicw = id === 'ff-oicw', qts = id === 'cc-qts11', bullpup = id === 'cc-gatekeeper';
+    const lens = long ? .039 : oicw ? .099 : qts ? .094 : heavy ? -.004 : bullpup ? GATEKEEPER_DOT_LENS : SCAR_DOT_Z + SCAR_DOT_LENS;
     const dotWindow = bullpup ? GATEKEEPER_WINDOW : undefined;
-    root.userData.proxyOptic = { ...(id === 'ff-longwatch' ? { reticle: 'tmr' } : id === 'ff-intervention' ? { reticle: 'mil-dot' } : {}), kind: long || heavy || oicw || qts ? 'scope' : 'reflex', height: (long ? .22 : oicw ? .302 : qts ? .286 : heavy ? .2075 : bullpup ? GATEKEEPER_DOT_Y : SCAR_DOT_Y) + lift,
+    root.userData.proxyOptic = { ...(id === 'ff-longwatch' ? { reticle: 'tmr' } : {}), kind: long || heavy || oicw || qts ? 'scope' : 'reflex', height: (long ? .22 : oicw ? .302 : qts ? .286 : heavy ? .2075 : bullpup ? GATEKEEPER_DOT_Y : SCAR_DOT_Y) + lift,
       lens, radius: precisionScope?.radius ?? (dotWindow ? windowRadius(dotWindow) : heavy || oicw ? .024 : .022), window: dotWindow, aimDepth: precisionScope ? -(lens + .15) : -.28 };
   }
   if (animatingLauncher) root.traverse(node => { node.name = node.name.replace(id, `${id}-launcher`); });

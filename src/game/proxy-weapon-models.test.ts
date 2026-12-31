@@ -25,9 +25,9 @@ describe('proxy weapon exterior studies', () => {
   it('has eight different geometric silhouettes with bounded render cost and finite exterior surfaces', () => {
     const shapes = PROXY_WEAPONS.map(study => {
       const model = buildProxyWeapon(study.id), parts = meshes(model.root), bounds = new THREE.Box3().setFromObject(model.root), size = bounds.getSize(new THREE.Vector3());
-      // The SCARs are traced from photographs, in more materials than the block studies.
-      const traced = study.id.startsWith('ff-scar');
-      expect(parts.length).toBeLessThanOrEqual(traced ? 12 : 6);
+      // The SCARs and the Intervention are traced from photographs, in more materials than the block studies.
+      const traced = study.id.startsWith('ff-scar') || study.id === 'ff-intervention';
+      expect(parts.length).toBeLessThanOrEqual(study.id === 'ff-intervention' ? 15 : traced ? 12 : 6);
       expect(parts.reduce((total, part) => total + part.geometry.getAttribute('position').count / 3, 0)).toBeLessThan(traced ? 24000 : 6500);
       expect(size.z).toBeGreaterThan(.65); expect(size.z).toBeLessThan(study.id === 'ff-intervention' ? 1.55 : 1.25); expect(size.x).toBeLessThan(study.id === 'ff-intervention' ? .27 : .16);
       expect(size.y).toBeGreaterThan(.2); expect(size.y).toBeLessThan(.55);
@@ -77,17 +77,18 @@ describe('proxy weapon exterior studies', () => {
   });
 
   it('gives the Intervention a longer exposed profile, open carry handle and daylight through its stock', () => {
+    // As traced from photographs: 1,346 mm with the stock out, and slim but for the bolt handle.
     const model = buildProxyWeapon('ff-intervention'), longwatch = buildProxyWeapon('ff-longwatch');
     const bounds = new THREE.Box3().setFromObject(model.root), other = new THREE.Box3().setFromObject(longwatch.root);
-    expect(bounds.getSize(new THREE.Vector3()).z).toBeGreaterThan(other.getSize(new THREE.Vector3()).z + .22);
+    expect(bounds.getSize(new THREE.Vector3()).z).toBeGreaterThan(other.getSize(new THREE.Vector3()).z + .16);
     model.root.updateMatrixWorld(true);
-    for (const [y, z] of [[-.04, -.28], [.08, .34]]) {
+    for (const [y, z] of [[.007, -.40], [.055, .14], [-.02, .19]]) {
       const ray = new THREE.Raycaster(new THREE.Vector3(.5, y, z), new THREE.Vector3(-1, 0, 0), 0, 1);
       expect(ray.intersectObject(model.root, true)).toHaveLength(0);
     }
-    const front = new THREE.Raycaster(new THREE.Vector3(.025, .083, -1.1), new THREE.Vector3(0, 0, 1), 0, 2);
+    const front = new THREE.Raycaster(new THREE.Vector3(.009, .083, -1.1), new THREE.Vector3(0, 0, 1), 0, 2);
     expect(Math.abs(front.intersectObject(model.root, true)[0].point.z - model.sockets.muzzle.position.z)).toBeLessThan(.006);
-    expect(bounds.min.x).toBeLessThan(-.12); expect(bounds.max.x).toBeGreaterThan(.12);
+    expect(bounds.min.x).toBeGreaterThan(-.05); expect(bounds.max.x).toBeGreaterThan(.08);
     model.dispose(); longwatch.dispose();
   });
 

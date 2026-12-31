@@ -11,9 +11,8 @@ import { CANT_ROLL, type SightModel } from './weapon-accessories';
  * (z −.095) and the rear sight (z .07); the SAR 21's flat-top rail stands where
  * the reflex housing puts it (y .273, its teeth to .283); the Ultimax's sits
  * on the top cover at y .252 (teeth to .262). The machine guns take a rail
- * along the feed cover, as the real guns do: its shell tops out at y .307 on
- * the FN MAG and .337 on the CIS 50MG, between the hinge (z −.115) and the
- * latch (z .127).
+ * along the feed cover, as the real guns do: its shell tops out at y .269 on
+ * the FN MAG (z −.136 to .106) and .338 on the CIS 50MG (z −.053 to .147).
  */
 export interface SightPlacement {
   /** Lens centre: height, and how far off the bore line sideways (only an offset dot has one). */
@@ -65,8 +64,8 @@ const MOUNTS: Record<string, Mount> = {
   'sar21-inspired': { base: .2585, z: .07, rail: { y: .2485, length: .165, z: .034, teeth: 7 } },
   'ultimax-inspired': { base: .2435, z: .108, rail: { y: .2335, length: .126, z: .108, teeth: 6 } },
   'mg4-inspired': { base: .2618, z: -.04, carrier: 'feed-cover', folds: REAR_SIGHT },
-  'mag-inspired': { base: .326, z: .03, rail: { y: .316, length: .2, z: .01, teeth: 8 }, carrier: 'feed-cover', folds: REAR_SIGHT },
-  'cis50-inspired': { base: .356, z: .03, rail: { y: .346, length: .2, z: .01, teeth: 8 }, carrier: 'feed-cover', folds: REAR_SIGHT },
+  'mag-inspired': { base: .287, z: .010, rail: { y: .277, length: .17, z: -.010, teeth: 7 }, carrier: 'feed-cover', folds: REAR_SIGHT },
+  'cis50-inspired': { base: .356, z: .060, rail: { y: .346, length: .18, z: .046, teeth: 7 }, carrier: 'feed-cover', folds: REAR_SIGHT },
 };
 
 /** A holographic sight's window: about 30 by 23 mm, scaled up a little for the viewmodel. */

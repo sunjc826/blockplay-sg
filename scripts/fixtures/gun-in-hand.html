@@ -39,7 +39,7 @@ for(const [i,[id,url]] of picks.entries()){const scene=new THREE.Scene();scene.e
         :view==='wall'?[wallHold(spec.id)]:[];
       const [x,y,z,pitch,yaw,roll]=['x','y','z','pitch','yaw','roll'].map((axis,k)=>(typed?.[k]??own[axis])+(typed?0:added.reduce((sum,m)=>sum+m[axis],0)));rig.position.set(x,y,z);rig.rotation.set(pitch,yaw,roll);}
     if(q.has('close'))c.lookAt(.17,-.2,-.85);}
-  else{c.position.copy(mid).add(V(...EYE[view]));if(view==='top')c.up.set(1,0,0);c.lookAt(mid);if(q.has('fov'))c.fov=Number(q.get('fov'));}
+  else{c.position.copy(mid).add(V(...(q.get('eye')?.split(',').map(Number)??EYE[view])));if(view==='top')c.up.set(1,0,0);c.lookAt(mid);if(q.has('fov'))c.fov=Number(q.get('fov'));}
   if(!q.has('nograin'))applyWeaponSurface(gun);c.updateProjectionMatrix();const x=i%cols*W,y=(rows-1-Math.floor(i/cols))*H;renderer.setViewport(x,y,W,H);renderer.setScissor(x,y,W,H);renderer.render(scene,c);
   const l=document.createElement('div');l.className='l';l.textContent=`${itemById(id).name}${old?url?' · now':' · new':''}`;l.style.left=i%cols*W+14+'px';l.style.top=Math.floor(i/cols)*H+12+'px';document.body.append(l);}
 window.ready=true;

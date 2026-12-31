@@ -55,6 +55,16 @@ const holds: Readonly<Record<string, OwnHold>> = {
     change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
     rack: .4, ready: .22, wall: TUCKED_WALL,
   },
+  'mag-inspired': {
+    carry: { x: .105, y: -.336, z: -.47, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
+  'ff-intervention': {
+    carry: { x: .100, y: -.362, z: -.42, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .125, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
   'p30-inspired': {
     carry: { x: .105, y: -.300, z: -.50, pitch: .035, yaw: .030, roll: 0 },
     change: { x: .02, y: .03, z: -.03, pitch: 0, yaw: 0, roll: 0 },
