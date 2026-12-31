@@ -1,61 +1,73 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
-import { craterHeight, createBulletHoleMaterial, createBulletHoleTextures, createDecalAtlas, decalTile } from './fps-impact-material';
-import { DECAL_KINDS } from './fps-surfaces';
+import { DECAL_ATLAS, DECAL_SHAPES, DECAL_TILES, decalTile, paintDecals, type DecalTile } from './decal-painters';
+import { createBulletHoleMaterial, createDecalAtlas, decalRect } from './fps-impact-material';
+import { DECAL_KINDS, FINISH_KINDS, SURFACE_LOOKS } from './fps-surfaces';
 
-it('builds a recessed cavity with a raised rim and transparent exterior', () => {
-  expect(craterHeight(0, 0)).toBeLessThan(0);
-  expect(craterHeight(.675, 0)).toBeGreaterThan(0);
-  const { map, normalMap } = createBulletHoleTextures();
-  expect(map.colorSpace).toBe(THREE.SRGBColorSpace);
-  expect(normalMap.colorSpace).toBe(THREE.NoColorSpace);
-  const size = 128, center = (64 * size + 64) * 4;
-  expect(map.image.data[3]).toBe(0);
-  expect(map.image.data[center + 3]).toBe(255);
-  expect(normalMap.image.data[center + 3]).toBeGreaterThan(240);
-  // On the cavity's right slope the normal must face left: a dent, not a bump.
-  const right = (64 * size + 88) * 4;
-  expect(normalMap.image.data[right]).toBeLessThan(128);
-  expect(normalMap.image.data[right + 2]).toBeGreaterThan(128);
-  map.dispose(); normalMap.dispose();
+const unit = 64, made = paintDecals(unit);
+const pixel = (tile: DecalTile, x: number, y: number) => ((tile.y * unit + y) * made.width + tile.x * unit + x) * 4;
+const each = (tile: DecalTile, see: (i: number, x: number, y: number) => void) => { for (let y = 0; y < tile.size * unit; y++) for (let x = 0; x < tile.size * unit; x++) see(pixel(tile, x, y), x, y); };
+const HARD = ['concrete', 'plaster', 'brick', 'tile', 'stone', 'asphalt', 'metal', 'painted', 'glass'] as const;
+
+it('keeps every tile inside the atlas and clear of the others, at whole pixels', () => {
+  const taken = new Set<string>();
+  for (const tile of DECAL_TILES) {
+    expect(tile.x + tile.size).toBeLessThanOrEqual(DECAL_ATLAS.columns); expect(tile.y + tile.size).toBeLessThanOrEqual(DECAL_ATLAS.rows);
+    for (let y = tile.y; y < tile.y + tile.size; y += .5) for (let x = tile.x; x < tile.x + tile.size; x += .5) { const at = `${x},${y}`; expect(taken.has(at), at).toBe(false); taken.add(at); }
+  }
+  expect(new Set(DECAL_TILES.map(tile => tile.kind))).toEqual(new Set(DECAL_KINDS));
 });
-it('binds a lit normal map and keeps per-instance fade and depth in the shader', () => {
-  const textures = createBulletHoleTextures(), material = createBulletHoleMaterial(textures);
+it('paints every shape opaque inside and clear at its border', () => {
+  for (const tile of DECAL_TILES) {
+    const name = `${tile.kind} ${tile.heavy} ${tile.shape}`, size = tile.size * unit; let border = 0, inside = 0, deep = 0;
+    each(tile, (i, x, y) => {
+      const edge = !x || !y || x === size - 1 || y === size - 1;
+      if (edge) border = Math.max(border, made.colour[i + 3], made.normal[i + 3]); else inside = Math.max(inside, made.colour[i + 3]);
+      deep = Math.max(deep, made.normal[i + 3]);
+    });
+    expect(border, name).toBe(0); expect(inside, name).toBeGreaterThan(200);
+    if (tile.kind !== 'blood') expect(deep, name).toBeGreaterThan(60);
+  }
+});
+it('gives every hard surface three small shapes and three broken-out ones, no two with the same hole', () => {
+  for (const surface of HARD) {
+    const kind = SURFACE_LOOKS[surface].decal!, tiles = [false, true].flatMap(heavy => Array.from({ length: DECAL_SHAPES }, (_, i) => decalTile(kind, heavy, i)));
+    expect(new Set(tiles).size, surface).toBe(DECAL_SHAPES * 2);
+    // The deep part of each, on one grid: where two agree they are the same hole.
+    const holes = tiles.map(tile => { const size = tile.size * unit, cells = new Set<number>(); each(tile, (i, x, y) => { if (made.normal[i + 3] > 110) cells.add(Math.floor(y / size * 48) * 48 + Math.floor(x / size * 48)); }); return cells; });
+    holes.forEach((a, i) => holes.slice(i + 1).forEach((b, j) => {
+      const both = [...a].filter(cell => b.has(cell)).length, any = new Set([...a, ...b]).size;
+      expect(a.size, `${surface} ${i}`).toBeGreaterThan(0); expect(both / any, `${surface} ${i} and ${i + 1 + j}`).toBeLessThan(.8);
+    }));
+  }
+  // Anything else has one, whoever struck it.
+  for (const surface of FINISH_KINDS.filter(kind => !(HARD as readonly string[]).includes(kind))) { const kind = SURFACE_LOOKS[surface].decal; if (kind) expect(decalTile(kind, true, 2)).toBe(decalTile(kind)); }
+});
+it('leaves one hole to a mark: the nicks round a broken patch are shallow', () => {
+  for (const surface of ['concrete', 'plaster', 'brick', 'stone'] as const) for (let shape = 0; shape < DECAL_SHAPES; shape++) {
+    const tile = decalTile(SURFACE_LOOKS[surface].decal!, true, shape), size = tile.size * unit; let outside = 0;
+    each(tile, (i, x, y) => { if (Math.hypot(x / size - .5, y / size - .5) > .41) outside = Math.max(outside, made.normal[i + 3]); });
+    expect(outside, `${surface} ${shape}`).toBeLessThan(110);
+  }
+});
+it('paints blood red', () => {
+  const tile = decalTile('blood'), i = pixel(tile, unit / 2, unit / 2); expect(made.colour[i]).toBeGreaterThan(made.colour[i + 1] * 4);
+});
+it('binds a lit normal map and keeps per-instance fade, depth and tile in the shader', () => {
+  const atlas = createDecalAtlas(made), material = createBulletHoleMaterial(atlas);
+  expect(atlas.map.colorSpace).toBe(THREE.SRGBColorSpace); expect(atlas.normalMap.colorSpace).toBe(THREE.NoColorSpace);
   const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
   material.onBeforeCompile(shader as Parameters<typeof material.onBeforeCompile>[0], {} as THREE.WebGLRenderer);
-  expect(material.normalMap).toBe(textures.normalMap);
+  expect(material.normalMap).toBe(atlas.normalMap);
   expect(material.depthWrite).toBe(false);
   expect(shader.fragmentShader).toContain('normalScale * vImpactDepth');
   expect(shader.fragmentShader).toContain('diffuseColor.a *= vEffectOpacity');
   expect(shader.vertexShader).toContain('vImpactDepth = impactDepth');
-  material.dispose(); textures.map.dispose(); textures.normalMap.dispose();
-});
-it('paints one tile per material mark, each opaque inside and clear at its border', () => {
-  const tile = 64, atlas = createDecalAtlas(tile), size = tile * atlas.columns, colour = atlas.map.image.data as Uint8Array;
-  expect(atlas.columns * atlas.columns).toBeGreaterThanOrEqual(DECAL_KINDS.length);
-  DECAL_KINDS.forEach(kind => {
-    const index = decalTile(kind), x0 = (index % atlas.columns) * tile, y0 = Math.floor(index / atlas.columns) * tile;
-    const alpha = (x: number, y: number) => colour[((y0 + y) * size + x0 + x) * 4 + 3];
-    let border = 0, inside = 0;
-    for (let i = 0; i < tile; i++) border = Math.max(border, alpha(i, 0), alpha(i, tile - 1), alpha(0, i), alpha(tile - 1, i));
-    for (let y = tile / 4; y < tile * 3 / 4; y++) for (let x = tile / 4; x < tile * 3 / 4; x++) inside = Math.max(inside, alpha(x, y));
-    expect(border, kind).toBe(0);
-    expect(inside, kind).toBeGreaterThan(200);
-  });
-  // Blood reads red; a wood tear and a metal dent are not the same grey crater.
-  const centre = (kind: (typeof DECAL_KINDS)[number], dx = 0) => {
-    const index = decalTile(kind), i = ((Math.floor(index / atlas.columns) * tile + tile / 2) * size + (index % atlas.columns) * tile + tile / 2 + Math.round(dx)) * 4;
-    return [colour[i], colour[i + 1], colour[i + 2]];
-  };
-  const [r, g] = centre('blood'); expect(r).toBeGreaterThan(g * 4);
-  expect(centre('splinter', tile / 5)).not.toEqual(centre('crater', tile / 5));
-  atlas.map.dispose(); atlas.normalMap.dispose();
-});
-it('selects each instance\'s atlas tile in the vertex shader', () => {
-  const atlas = createDecalAtlas(16), material = createBulletHoleMaterial(atlas, atlas.columns);
-  const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
-  material.onBeforeCompile(shader as Parameters<typeof material.onBeforeCompile>[0], {} as THREE.WebGLRenderer);
-  expect(shader.vertexShader).toContain('attribute float decalTile');
-  expect(shader.vertexShader).toContain('vNormalMapUv = (vNormalMapUv + decalCell)');
+  expect(shader.vertexShader).toContain('attribute vec4 decalTile');
+  expect(shader.vertexShader).toContain('vNormalMapUv = decalTile.xy + vNormalMapUv * decalTile.zw');
   material.dispose(); atlas.map.dispose(); atlas.normalMap.dispose();
+});
+it('reads a mirrored tile from its other side', () => {
+  const tile = decalTile('crater', true, 1), as = decalRect(tile, false, new THREE.Vector4()), turned = decalRect(tile, true, new THREE.Vector4());
+  expect(turned.x).toBeCloseTo(as.x + as.z); expect(turned.x + turned.z).toBeCloseTo(as.x); expect([turned.y, turned.w]).toEqual([as.y, as.w]);
 });

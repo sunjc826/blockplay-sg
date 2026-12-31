@@ -1,4 +1,5 @@
-import { createBulletHoleMaterial, createDecalAtlas, decalTile, withInstanceOpacity } from './fps-impact-material';
+import { decalTile } from './decal-painters';
+import { createBulletHoleMaterial, createDecalAtlas, decalRect, withInstanceOpacity } from './fps-impact-material';
 import * as THREE from 'three';
 import { advanceCasings, casingFade, caseSize, ejectCasing, MAX_CASINGS, type Casing } from './fps-casings';
 import { advanceImpacts, type GroundLookup, clearImpactField, createImpactField, debrisScale, impactDust, impactRing, MAX_DEBRIS, MAX_IMPACTS, MAX_SCORCHES, MAX_SPARKS, recordDecal, recordImpact, scorchAlpha, scorchRelief, sparkHeat, sparkStreak, type ImpactKind } from './fps-impacts';
@@ -186,10 +187,10 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
 
   const scorchGeometry = keep(new THREE.PlaneGeometry(1, 1));
   const atlas = createDecalAtlas(); paint(atlas.map); paint(atlas.normalMap);
-  const scorchMaterial = hold(createBulletHoleMaterial(atlas, atlas.columns));
+  const scorchMaterial = hold(createBulletHoleMaterial(atlas));
   const scorchOpacity = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SCORCHES), 1).setUsage(THREE.DynamicDrawUsage);
   const scorchDepth = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SCORCHES), 1).setUsage(THREE.DynamicDrawUsage);
-  const scorchTile = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SCORCHES), 1).setUsage(THREE.DynamicDrawUsage);
+  const tileRect = new THREE.Vector4(), scorchTile = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SCORCHES * 4), 4).setUsage(THREE.DynamicDrawUsage);
   scorchGeometry.setAttribute('effectOpacity', scorchOpacity);
   scorchGeometry.setAttribute('impactDepth', scorchDepth);
   scorchGeometry.setAttribute('decalTile', scorchTile);
@@ -296,6 +297,8 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
     streaks,
     get style() { return current; },
     /** Live counts, surfaced so a browser smoke can assert the effects ran. */
+    /** Settled once the marks' pictures are painted (`createDecalAtlas`); until then a mark is there but clear. */
+    marksReady: atlas.ready,
     get counts() { return { casings: casings.length, impacts: field.impacts.length, sparks: field.sparks.length, scorches: field.scorches.length, debris: field.debris.length, smoke: smoke.length, streaks: streaks.streaks.length, splashes: splashField.splashes.length, droplets: splashField.droplets.length }; },
     /** Re-parents the flare when the equipped weapon changes. */
     attachMuzzle(socket?: THREE.Object3D | null) { if (socket) socket.add(flare); else flare.removeFromParent(); },
@@ -477,7 +480,7 @@ export function createFpsEffects(world: THREE.Scene, view: THREE.Scene, options:
         // Blood is not powder burn, so the weapon's scorch darkness never reaches it.
         colour.setScalar(1); if (scorch.colour && scorch.own) colour.lerp(ownColour.set(scorch.colour), scorch.own);
         scorchMesh.setColorAt(i, colour.multiplyScalar(scorch.decal === 'blood' ? 1 : Math.max(.1, 1.7 - styleOf(scorch.style).scorch)));
-        scorchTile.setX(i, decalTile(scorch.decal));
+        decalRect(decalTile(scorch.decal, scorch.heavy, scorch.shape), scorch.mirrored, tileRect); scorchTile.setXYZW(i, tileRect.x, tileRect.y, tileRect.z, tileRect.w);
         scorchOpacity.setX(i, scorchAlpha(scorch));
         scorchDepth.setX(i, scorchRelief(scorch));
         scorchMesh.setMatrixAt(i, matrix.compose(

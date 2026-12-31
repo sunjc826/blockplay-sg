@@ -588,10 +588,15 @@ its own dust in `SURFACE_LOOKS`; `sound` there names the kind it is heard as.
 - Flakes, dust and some marks take the struck colour, so a red container sheds red paint.
 - An undrawn shape that stands for something else answers through `userData.struckAs`; parked cars and drinks
   machines do (`live-prop-finish.ts`), so a windscreen crazes and a door rings.
-- A new finish needs a row in `SURFACE_LOOKS` and a painter in `fps-impact-material.ts`. The atlas has room for
-  one more mark at four to a side. Fragment counts stay at a dozen or fewer, since a burst shares one pool.
+- One round leaves one mark. The nine hard finishes have six shapes each (`decal-painters.ts`): three for pistol and
+  rifle rounds, and three for 7.62 mm and up that break the face away in one uneven patch, with cracks and nicks
+  about it. The hole differs too: torn, oval, two bites run together, or a groove from a round that came in askew.
+  Marks are turned and mirrored at random, and two running are never the same shape. A part too narrow for a wide mark gets a small one.
+- A worker paints them once a page (`decal-atlas.worker.ts`, under a second), so a map does not wait. Until then marks are clear.
+- A new finish needs a row in `SURFACE_LOOKS` and a painter in `decal-painters.ts`; the atlas lays itself out.
+  Fragment counts stay at a dozen or fewer, since a burst shares one pool.
 - `scripts/fixtures/impact-materials.html` draws them all: `window.board(1.6)` for the marks, `window.board(.12)`
-  for the burst, and `window.board(1.6, true)` for the seven kinds alone.
+  for the burst, `window.board(1.6, true)` for the seven kinds alone, and `window.wall()` for every shape on the hard ones.
 
 ## Range and hit zones
 

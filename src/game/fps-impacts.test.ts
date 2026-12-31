@@ -151,13 +151,23 @@ it('gives the issued rifle\'s hole the atlas\'s full relief and keeps every cali
   expect(scorchRelief(recordDecal(createImpactField(), wall, out, 'blood', .2))).toBe(0);
 });
 
+it('leaves one mark a round, broken out from 7.62 mm up, and never the same shape twice running', () => {
+  let seed = 3; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+  for (const [mm, damage, heavy] of [[5.56, 36, false], [5.8, 44, false], [9, 50, false], [7.62, 55, true], [10.36, 120, true], [12.7, 160, true]] as const) {
+    const field = createImpactField(); for (let i = 0; i < 40; i++) recordImpact(field, wall, out, 'surface', 1, random, undefined, impactProfile(mm, damage), 'concrete');
+    expect(field.scorches, `${mm}`).toHaveLength(40); expect(field.scorches.every(mark => mark.heavy === heavy), `${mm}`).toBe(true);
+    field.scorches.slice(1).forEach((mark, i) => expect(mark.shape).not.toBe(field.scorches[i].shape));
+    expect(new Set(field.scorches.map(mark => mark.shape)).size).toBe(3); expect(new Set(field.scorches.map(mark => mark.mirrored)).size).toBe(2);
+  }
+});
+
 describe('impact visibility', () => {
-  it('cuts a mark down to a part too narrow for it, with no chips beside it', () => {
-    const heavy = { ...DEFAULT_IMPACT_PROFILE, spallMarks: 5 }, wall = { x: 0, y: 1, z: 0 }, out = { x: 0, y: 0, z: 1 };
+  it('cuts a mark down to a part too narrow for it, and keeps it a small one', () => {
+    const heavy = impactProfile(12.7, 160), wall = { x: 0, y: 1, z: 0 }, out = { x: 0, y: 0, z: 1 };
     const field = createImpactField(); recordImpact(field, wall, out, 'surface', 1, () => .5, undefined, heavy, 'metal'); const full = field.scorches[field.scorches.length - 1].radius;
-    expect(field.scorches.length).toBeGreaterThan(1);
+    expect(field.scorches).toHaveLength(1); expect(field.scorches[0].heavy).toBe(true);
     const bar = createImpactField(); recordImpact(bar, wall, out, 'surface', 1, () => .5, undefined, heavy, 'metal', .012);
-    expect(bar.scorches).toHaveLength(1); expect(bar.scorches[0].radius).toBe(.012);
+    expect(bar.scorches).toHaveLength(1); expect(bar.scorches[0]).toMatchObject({ radius: .012, heavy: false });
     const post = createImpactField(); recordImpact(post, wall, out, 'surface', 1, () => .5, undefined, heavy, 'metal', 1);
     expect(post.scorches[post.scorches.length - 1].radius).toBeCloseTo(full);
   });
