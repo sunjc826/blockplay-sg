@@ -11,6 +11,9 @@ import { createScopeBarrel } from './scope-barrel';
 import { createDepthFocusUniforms, DEPTH_FOCUS_GLSL } from './depth-of-field';
 import { SCOPE_TUBE, limitScopeEye, scopeEyeBox } from './scope-shadow';
 
+/** Guns whose own telescope is modelled with an open eyepiece, which needs something solid behind the picture. */
+const BACKED_SCOPES: ReadonlySet<string> = new Set(['xm8-inspired', 'ff-longwatch', 'ff-intervention', 'ff-oicw', 'ff-oicw-launcher', 'cc-network', 'cc-qts11', 'cc-qts11-launcher']);
+
 export interface WeaponSight {
   aimHeight: number; aimDepth: number; radius: number; magnification: number;
   /** Variable scopes keep their live optical image at their 1× detent. */
@@ -320,7 +323,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
   }
   // These telescopes have open modelled eyepieces. Keep actual glass behind
   // the PiP plane, including in the shop and during hip/inspection animations.
-  const backing = magnified && (weapon.id === 'xm8-inspired' || weapon.id === 'ff-longwatch' || weapon.id === 'ff-intervention') ? createScopeBacking(radius) : undefined;
+  const backing = magnified && BACKED_SCOPES.has(weapon.id) ? createScopeBacking(radius) : undefined;
   if (backing) {
     backing.surface.position.copy(main.lens.position); backing.surface.position.z -= .003;
     group.add(backing.surface);

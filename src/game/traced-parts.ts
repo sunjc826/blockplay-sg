@@ -50,8 +50,8 @@ export function traceKit(root: THREE.Object3D, id: string, { muzzle, bore, level
       geometry.translate(x, 0, 0); return mesh(name, spread(geometry), m, parent);
     },
     /** A block centred on a point of the photo: `w` across, `h` high and `long` in metres. */
-    box(name: string, w: number, h: number, long: number, px: number, py: number, m: THREE.Material, { x = 0, parent = root }: PartOptions = {}) {
-      const part = mesh(name, new RoundedBoxGeometry(w, h, long, 1, Math.min(.0012, w / 5, h / 5, long / 5)), m, parent); part.position.set(x, up(px, py), z(px)); return part;
+    box(name: string, w: number, h: number, long: number, px: number, py: number, m: THREE.Material, { x = 0, parent = root, crisp = false }: PartOptions & { /** Square edges, for parts too small to show rounded ones. */ crisp?: boolean } = {}) {
+      const part = mesh(name, crisp ? new THREE.BoxGeometry(w, h, long) : new RoundedBoxGeometry(w, h, long, 1, Math.min(.0012, w / 5, h / 5, long / 5)), m, parent); part.position.set(x, up(px, py), z(px)); return part;
     },
     /** A cross-section, given as [metres across, millimetres up] down one side, run along the gun and mirrored. */
     bar(name: string, half: readonly Traced[], from: number, to: number, m: THREE.Material, { parent = root }: PartOptions = {}) {
@@ -96,10 +96,10 @@ export function traceKit(root: THREE.Object3D, id: string, { muzzle, bore, level
       return mesh(name, surface(positions, uvs, index), m, parent);
     },
     /** An accessory rail: a bar with a tooth every ten millimetres, facing up, down or out to one side. `seat` is the millimetre it stands on. */
-    rail(name: string, from: number, to: number, seat: number, face: 'up' | 'down' | -1 | 1, m: THREE.Material, { x = 0, parent = root }: PartOptions = {}) {
+    rail(name: string, from: number, to: number, seat: number, face: 'up' | 'down' | -1 | 1, m: THREE.Material, { x = 0, parent = root, crisp = false }: PartOptions & { crisp?: boolean } = {}) {
       const out = face === 'down' ? -1 : 1, across = typeof face === 'number', middle = (from + to) / 2, long = (to - from) / 1000;
       const place = (part: string, thick: number, wide: number, length: number, at: number, px: number) => across
-        ? this.box(part, thick, wide, length, px, seat, m, { x: x + face * at, parent }) : this.box(part, wide, thick, length, px, seat + out * at * 1000, m, { x, parent });
+        ? this.box(part, thick, wide, length, px, seat, m, { x: x + face * at, parent, crisp }) : this.box(part, wide, thick, length, px, seat + out * at * 1000, m, { x, parent, crisp });
       place(name, .0052, .0158, long, .0026, middle); place(`${name}-lip`, .0024, .0212, long, .0050, middle);
       for (let i = 0, n = Math.floor((to - from) / 10); i < n; i++) place(`${name}-tooth`, .0030, .0196, .0053, .0072, from + 5 + i * 10);
     },

@@ -61,12 +61,13 @@ it('lets the rifle alone outperform every XM8 in damage, cycle, reach, recoil an
     expect(rifle.weightKg!).toBeGreaterThan(other.weightKg!); expect(rifle.mobility).toBeLessThan(other.mobility);
   }
 });
-it('moves the rear magazine and upper muzzle in launcher mode while leaving the aiming tunnel clear', () => {
+it('moves the rear magazine and upper muzzle in launcher mode with nothing in front of the sight picture', () => {
   const root=buildServiceWeapon('ff-oicw-launcher')!;
   const magazine=root.getObjectByName('ff-oicw-launcher__magazine')!, muzzle=root.getObjectByName('ff-oicw-launcher__socket_muzzle')!;
-  expect(magazine.position.z).toBeGreaterThan(0); expect(muzzle.position.y).toBeCloseTo(.315);
+  expect(magazine.position.z).toBeGreaterThan(0); expect(muzzle.position.y).toBeCloseTo(.2725, 3);
   root.updateMatrixWorld(true);
-  expect(new THREE.Raycaster(new THREE.Vector3(0,.442,.8),new THREE.Vector3(0,0,-1),0,2).intersectObject(root,true)).toHaveLength(0);
+  const {height,lens}=root.userData.proxyOptic, hits=new THREE.Raycaster(new THREE.Vector3(0,height,.8),new THREE.Vector3(0,0,-1),0,2).intersectObject(root,true);
+  expect(hits.length).toBeGreaterThan(0); for(const hit of hits)expect(hit.point.z).toBeLessThan(lens);
 });
 it('hosts a real impact grenade, checks mode ownership and refuses hand-thrown launcher ammunition', () => {
   const e=equipped('ff-oicw');

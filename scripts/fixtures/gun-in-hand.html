@@ -18,13 +18,16 @@ import { createMovementMotion } from '/src/game/fps-movement.ts';
 import { FPS_WEAPONS } from '/src/game/fps-rules.ts';
 import { buildServiceWeapon } from '/src/game/service-weapon-models.ts';
 import { loadHandModel } from '/src/game/hand-model.ts';
+import { getWeaponSight } from '/src/game/weapon-optics.ts';
 await loadHandModel();
 const q=new URLSearchParams(location.search),view=q.get('view')??'side',held=['hip','aim','reload','run','wall','inspect','ready'].includes(view),old=q.get('old'),ids=q.has('family')?ARMORY_CATALOG.filter(i=>i.category==='weapon'&&i.family===Number(q.get('family'))).map(i=>i.id).slice(...(q.get('part')??'0,99').split(',').map(Number)):(q.get('items')??'sar-issued').split(',');
 const picks=ids.flatMap(id=>old?[[id,old],[id]]:[[id]]),cols=Number(q.get('cols')??2),W=Number(q.get('w')??900),H=Math.round(W*(held?.5625:.6)),rows=Math.ceil(picks.length/cols);
 const loader=new GLTFLoader(),V=(...p)=>new THREE.Vector3(...p);
 async function dressed(id,url){const family=itemById(id).family,spec=FPS_WEAPONS[family],gun=(url?null:buildServiceWeapon(spec.id))??(await loader.loadAsync(url??`/models/field-kit/${spec.id}.glb`)).scene,p=createProfile();
   if(url&&family===0)gun.userData.weaponHands={right:[.028,-.029,.01],support:[-.033,.085,-.16],magazine:[-.033,-.05,.245]};
-  if(!q.has('bare'))dressWeapon(gun,resolveLoadout(equip({...p,xp:1e7,owned:[...p.owned,id]},id,family)).weapons[family]);return gun;}
+  if(!q.has('bare'))dressWeapon(gun,resolveLoadout(wear(p,id,family)).weapons[family]);return gun;}
+// The Bilateral Accord's launcher comes with its rifle and cannot be put on by itself.
+function wear(p,id,family){const rifle=id==='cc-bilateral-launcher'?'cc-bilateral':id;return equip({...p,xp:1e7,owned:[...p.owned,rifle]},rifle,rifle===id?family:itemById(rifle).family);}
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(W*cols,H*rows);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.setScissorTest(true);renderer.setClearColor('#39444b');document.body.append(renderer.domElement);
 const env=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
 const EYE={side:[1.62,.26,-.45],left:[-1.62,.26,-.45],front:[.75,.22,-1.45],rear:[-.8,.4,1.4],top:[.001,1.7,0],flat:[1.7,0,0]};
@@ -33,7 +36,7 @@ for(const [i,[id,url]] of picks.entries()){const scene=new THREE.Scene();scene.e
   const c=new THREE.PerspectiveCamera(33,W/H,.01,20),mid=V(0,.155,.0);
   if(held){scene.background=new THREE.Color('#83969e');const family=itemById(id).family,h=createWeaponHandling(gun,family);const at=Number(q.get('at')??.4),empty=q.has('empty'),spec=FPS_WEAPONS[family],style=q.has('original')?'original':'improved',none={x:0,y:0,z:0,pitch:0,yaw:0,roll:0};
     h.update(view==='reload'?at:null,empty,undefined,view==='ready'?at:undefined);const rig=new THREE.Group();scene.remove(gun);rig.add(gun);scene.add(rig);c.fov=Number(q.get('fov')??(view==='aim'?54:65));
-    if(view==='aim')rig.position.set(0,-h.aimHeight,h.aimDepth);else if(url)rig.position.set(.2,-.32,-.78);else{
+    if(view==='aim')rig.position.set(-(getWeaponSight(gun)?.aimX??0),-h.aimHeight,h.aimDepth);else if(url)rig.position.set(.2,-.32,-.78);else{
       const own=gunHold(spec.id,{reload:view==='reload'?at:null,empty,ready:view==='ready'?at:null,inspect:view==='inspect'?at:null}),typed=q.get('hold')?.split(',').map(Number);
       const added=view==='reload'?[weaponReloadMotion(at,empty,spec,style),reloadEnergy(at,empty,spec,style)]:view==='ready'?[readyMotion(at,'top'),readyEnergy(at,spec)]:view==='inspect'?[inspectMotion(at)]:view==='run'?[runningWeaponMotion({...createMovementMotion(),gait:Number(q.get('at')??0),gaitWeight:1,sprint:1},spec)]
         :view==='wall'?[wallHold(spec.id)]:[];

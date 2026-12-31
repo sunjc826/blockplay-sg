@@ -173,7 +173,8 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   // The SAR 21 cocks like a FAMAS: a lever on the receiver top, under the optic
   // bridge between its legs, run back along a slot towards the rear leg.
   const side = handleSide(FPS_WEAPONS[index].id);
-  if (side === 'top') {
+  // The QBZ-95's hook, under its carrying handle, is modelled where it belongs.
+  if (side === 'top' && index === 0) {
     control.scale.set(.6, 1.55, .9); control.position.set(0, .2495, -.038);
     box(additions, .007, .002, .105, 0, .2411, .002, pad);
   }

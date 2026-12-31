@@ -1,5 +1,12 @@
 # Blockplay: portable agent handoff
 
+## The last five guns, rebuilt and held closer (2026-12-31)
+
+- SCAR 20S, XM29, QBZ-95-1, QBZ-191 and QTS-11, redrawn from photographs and approved by the owner from pictures. What sits where, and
+  what was estimated: `docs/ARMORY.md`, "The last five". Every main gun but the MP5 has now been redone; the MP5 was already close.
+- The old block-built faction guns are gone from the code. No gun's figures changed.
+- Not checked: frame time (the models have more triangles), the owner's PC.
+
 ## The M16, XM8, MG4 and both SCARs, rebuilt and held closer (2026-12-31)
 
 - The second batch, redrawn from photographs and held close like the SAR 21. The owner approved them from pictures. What sits where,

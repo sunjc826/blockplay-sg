@@ -19,18 +19,15 @@ it.each(BUILT)('%s has a live, unobstructed sight and detachable magazine', id =
   expect(root.userData.artStudy).toBe(false);
   expect(root.getObjectByName(`${platform}__magazine`)!.children.length).toBeGreaterThan(0);
   expect(root.getObjectByName(`${platform}__socket_muzzle`)).toBe(model.sockets.muzzle);
-  const {height,lens}=root.userData.proxyOptic;
+  const {height,lens,kind}=root.userData.proxyOptic;
   root.updateMatrixWorld(true);
   const ray=new THREE.Raycaster(new THREE.Vector3(0,height,.8),new THREE.Vector3(0,0,-1),0,2);
   const hits=ray.intersectObject(root,true);
-  if(platform==='ff-longwatch'||platform==='ff-intervention') {
-    // The objective seals the front of the telescope, behind its live image.
-    // Housing or mount geometry must never cover the rear aiming plane.
+  if(kind==='scope') {
+    // A telescope is solid beyond its live image, so no daylight shows down it.
+    // Nothing may stand between that image and the eye.
     expect(hits.length).toBeGreaterThan(0);
-    for(const hit of hits) {
-      expect(hit.point.z).toBeLessThan(lens);
-      expect(hit.object.name).toBe(`${platform}__Study opaque lens`);
-    }
+    for(const hit of hits) expect(hit.point.z).toBeLessThan(lens);
   } else expect(hits).toHaveLength(0);
   const remove=fitWeaponOptic(root,spec), sight=getWeaponSight(root)!;
   expect(sight.aimHeight).toBe(height);

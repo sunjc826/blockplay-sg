@@ -86,14 +86,15 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
     block(root, '#7b6d55', 0, .254, .232, .043, .011, .086);
     stencil(root, 'FF 01', '#9c8457', -.0240, .2150, -.055, .044);
   } else if (id.startsWith('cc-bilateral')) {
-    // The secondary window sits beside the shared optic body, clear of the live eye line.
+    // The launcher's own small telescope rides on an arm beside the shared one, clear of its eye line.
     const optic = root.userData.proxyOptic;
     if (optic) {
-      const x = .058, radius = optic.radius + .004;
-      for (const side of [-1, 1]) {
-        block(root, '#384e4a', x + side * radius, optic.height, optic.lens - .022, .005, radius * 2, .046);
-        block(root, '#384e4a', x, optic.height + side * radius, optic.lens - .022, radius * 2, .005, .046);
-      }
+      const x = .058, inner = optic.radius + .0004, outer = optic.radius + .0036;
+      const tube = add(root, new THREE.Mesh(new THREE.LatheGeometry([[inner, -.034], [outer, -.034], [outer + .0014, .034], [inner, .034], [inner, -.034]].map(([r, z]) => new THREE.Vector2(r, z)), 28), new THREE.MeshStandardMaterial({ color: '#384e4a', roughness: .6, metalness: .2 })), x, optic.height, optic.lens - .026);
+      tube.rotation.x = Math.PI / 2;
+      const front = add(root, new THREE.Mesh(new THREE.CircleGeometry(inner, 28), new THREE.MeshStandardMaterial({ color: '#1c414d', roughness: .14, metalness: .45, side: THREE.DoubleSide })), x, optic.height, optic.lens - .054);
+      front.rotation.y = Math.PI;
+      block(root, '#232a29', .029, optic.height, optic.lens - .040, .018, .012, .022);
     }
   }
   const primary = id === 'g36-quartermaster' ? mag?.getObjectByName('g36-inspired__config-magazine-30') : undefined;
