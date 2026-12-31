@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Impact materials</title><style>
 body{margin:0;background:#161e25;color:#d9e4e9;font:14px system-ui}canvas{display:block}header{position:absolute;top:14px;left:20px;text-shadow:0 1px 2px #000}header small{display:block;color:#c3d0d8;margin-top:4px}
-</style></head><body><header>Impact materials • fps-finish → fps-effects<small>window.show(seconds, focus, side, weapon) fires a burst at each surface and advances the effects; focus is a panel index or -1 for all. window.board(seconds, plain, weapon) draws every finish close up; plain draws them as the seven kinds alone</small></header><script type="module">
+</style></head><body><header>Impact materials • fps-finish → fps-effects<small>window.show(seconds, focus, side, weapon) fires a burst at each surface and advances the effects; focus is a panel index or -1 for all. window.board(seconds, plain, weapon) draws every finish close up; plain draws them as the seven kinds alone. window.wall(zoom, panels, seed) shoots every hard surface with a rifle, a GPMG and a .50</small></header><script type="module">
 import * as THREE from '/node_modules/three/build/three.module.js';
 import { createFpsEffects } from '/src/game/fps-effects.ts';
 import { hitSurface } from '/src/game/fps-surfaces.ts';
@@ -94,5 +94,19 @@ window.board=(seconds=.12,plain=false,weapon=0)=>{
   });
   return read;
 };
-window.show(.08);window.ready=true;
+// The hard surfaces, each struck by four rifle rounds, two GPMG rounds and two .50s: every shape of mark, small and broken out.
+const HARD=[0,1,3,4,5,12,13,8,6,9];
+window.wall=(zoom=1,only=HARD,seed=5)=>{
+  const columns=Math.min(2,only.length),w=1500/columns,h=only.length>2?300:700,rows=Math.ceil(only.length/columns),real=Math.random;document.querySelector('header').style.display='none';renderer.setSize(1500,rows*h);renderer.setScissorTest(true);document.querySelectorAll('.cell').forEach(e=>e.remove());
+  Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  only.forEach((pi,n)=>{const cell=cells[pi],at=cell.panel.position,view=new THREE.PerspectiveCamera(40,w/h,.02,50);boardEffects.reset();cell.panel.scale.set(2.4,1,1);cell.panel.updateMatrixWorld(true);let name='';
+    if(cell.flat){view.position.set(at.x,1.5/zoom,.5/zoom);}else view.position.set(at.x-.1,.05,1.6/zoom);view.lookAt(at.x,0,0);view.updateMatrixWorld(true);
+    [[0,-.98,.2],[0,-.74,-.12],[0,-.95,-.3],[0,-.62,.24],[3,-.35,.18],[3,-.22,-.22],[4,.2,.08],[4,.75,-.06]].forEach(([gun,dx,dy])=>{const spec=FPS_WEAPONS[gun],eye=cell.flat?new THREE.Vector3(at.x+dx,2,-dy):new THREE.Vector3(at.x+dx,dy,2),direction=cell.flat?new THREE.Vector3(0,-1,0):new THREE.Vector3(0,0,-1);
+      boardEffects.setStyles([resolveEffectStyle({caliberMm:spec.caliberMm,damage:spec.damage})]);ray.set(eye,direction);ray.far=9;const hit=ray.intersectObject(cell.panel)[0];impactSurfaceNormal(hit,direction,normal);const struck=hitFinish(hit,normal.y);name=struck.finish;boardEffects.impact(hit.point,normal,'surface',1,undefined,struck.finish,undefined,struck.colour);});
+    for(let t=0;t<2.8;t+=1/30)boardEffects.update(1/30,view,-3);
+    const x=n%columns*w,y=(rows-1-Math.floor(n/columns))*h;renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.render(boardWorld,view);cell.panel.scale.set(1,1,1);cell.panel.updateMatrixWorld(true);
+    const tag=document.createElement('div');tag.className='cell';tag.style.cssText=`position:absolute;left:${x+8}px;top:${Math.floor(n/columns)*h+6}px;font:600 14px system-ui;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000`;tag.textContent=name;document.body.append(tag);});
+  Math.random=real;return only.length;
+};
+const painting=performance.now();boardEffects.marksReady.then(()=>{window.painted=Math.round(performance.now()-painting);window.show(.08);window.ready=true;});
 </script></body></html>

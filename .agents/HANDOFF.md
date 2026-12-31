@@ -23606,6 +23606,13 @@ a crown shows through the gaps there as it does to the eye.
   of their bore in `fps-impact-profile.ts`, whatever the edition's damage. Every other calibre is as it was. Looks only: the damage is
   untouched, and a 9 mm strike is a shade quieter because the sound reads the same width.
 
+## 2026-12-31: One round, one mark, in many shapes
+
+- The owner disliked the extra chips round a heavy hit: each was the main hole again, smaller, so one .50 looked like five shots. They are
+  gone (`spallMarks` too). The nine hard surfaces now have three small shapes and three broken-out ones each, every one with its own hole.
+- The painters moved to `decal-painters.ts` and run in a worker, since there is seven times as much to paint. Rules: `docs/ARMORY.md`,
+  "What was struck". Timber, bark and soft ground still have one shape each, turned and mirrored.
+
 ## 2026-12-31: FN MAG, CIS 50MG and Foreign Intervention rebuilt from photographs
 
 - Third gun batch, approved by the owner from pictures. Real lengths, new shapes, every edition's add-ons and marks refitted, menu

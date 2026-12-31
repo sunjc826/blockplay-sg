@@ -1,4 +1,5 @@
 import { DEFAULT_IMPACT_PROFILE, sanitizeImpactProfile, type ImpactProfile } from './fps-impact-profile';
+import { DECAL_SHAPES } from './decal-painters';
 import { SURFACE_LOOKS, type DecalKind, type FinishKind } from './fps-surfaces';
 /**
  * What a round leaves where it stops: a flash ring on the surface, a spray of
@@ -33,7 +34,7 @@ export interface Impact { x: number; y: number; z: number; nx: number; ny: numbe
 /** What a falling particle remembers of the ground under it: the last floor sampled, and where it was sampled. */
 interface Grounded { floorY?: number; floorX?: number; floorZ?: number }
 export interface Spark extends Grounded { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; style?: string }
-export interface Scorch { x: number; y: number; z: number; nx: number; ny: number; nz: number; radius: number; depth: number; spin: number; age: number; life: number; style?: string; decal: DecalKind; /** The struck colour, and how much of it the mark takes. */ colour?: string; own?: number }
+export interface Scorch { x: number; y: number; z: number; nx: number; ny: number; nz: number; radius: number; depth: number; spin: number; age: number; life: number; style?: string; decal: DecalKind; /** Which of its shapes (`decal-painters.ts`): broken out by a wide round or not, which one, and turned about or not. */ heavy: boolean; shape: number; mirrored: boolean; /** The struck colour, and how much of it the mark takes. */ colour?: string; own?: number }
 /** A solid fragment: a chip, splinter, shard, leaf or droplet. It tumbles and shrinks away. */
 export interface Debris extends Grounded {
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
@@ -67,6 +68,8 @@ export const IMPACT_VISIBILITY = { smokeSize: 2.6, smokeOpacity: 1.35, smokeLife
  */
 export const visibility = (value: number, boost: number) => value * (1 + (boost - 1) / Math.sqrt(Math.max(1, value)));
 export const IMPACT_LIFE = DEFAULT_IMPACT_PROFILE.smokeLifetime, TARGET_IMPACT_LIFE = 0.24;
+/** How many times the issued rifle's hole a round's must be to break the face away about it: 7.62 mm and up. */
+const BROKEN_WIDTH = 1.3;
 export const RING_LIFE = 0.11, SCORCH_LIFE = 6;
 /** Sparks per impact, and how far a spark's streak trails behind it per unit of speed. */
 export const SPARKS_PER_IMPACT = 7, SPARK_TRAIL = 0.024;
@@ -163,26 +166,17 @@ export function recordImpact(field: ImpactField, point: ImpactVector, normal: Im
   }
   const decal = look ? look.decal : 'crater';
   if (kind === 'surface' && decal) {
-    // On a part narrower than the mark (a railing's bar, a signpost) the mark is cut down to it, with no chips beside it.
+    // On a part narrower than the mark (a railing's bar, a signpost) the mark is cut down to it and stays a small one.
     const full = authored.holeRadius * (look?.decalScale ?? 1) * (.85 + random() * .3) * (.8 + .2 * Math.sqrt(scale)), radius = Math.min(full, widest);
-    // Heavy rounds spall the face around the hole: smaller, shallower chips of
-    // the same kind, scattered just past its rim in the plane of the surface.
     const mark = { style, decal, ...(colour && look?.decalOwn ? { colour, own: look.decalOwn } : {}) };
     // A trunk's grain runs up it and a board's along or up the wall; anything else may lie any way round.
     const turn = () => look?.decalTurn === 'upright' ? (random() - .5) * .3 : look?.decalTurn === 'square' ? Math.floor(random() * 4) * Math.PI / 2 + (random() - .5) * .08 : random() * Math.PI * 2;
-    const spalls = radius < full ? 0 : Math.round(authored.spallMarks * Math.min(1, scale));
-    for (let i = 0; i < spalls; i++) {
-      const theta = random() * Math.PI * 2, reach = radius * (.9 + random() * .6);
-      const along = { x: u.x * Math.cos(theta) + v.x * Math.sin(theta), y: u.y * Math.cos(theta) + v.y * Math.sin(theta), z: u.z * Math.cos(theta) + v.z * Math.sin(theta) };
-      push(field.scorches, {
-        x: point.x + along.x * reach, y: point.y + along.y * reach, z: point.z + along.z * reach, nx: n.x, ny: n.y, nz: n.z,
-        radius: radius * (.28 + random() * .2), depth: resolved.holeDepth * .5, spin: turn(), age: 0, life: SCORCH_LIFE, ...mark,
-      }, MAX_SCORCHES);
-    }
-    // The main hole goes last, so it draws over the spall chips around it.
+    // One round, one mark. A wide one breaks the face away further, where there is room for it, and no two running are the same shape.
+    const heavy = radius >= full && authored.holeRadius / DEFAULT_IMPACT_PROFILE.holeRadius * Math.sqrt(scale) > BROKEN_WIDTH, last = field.scorches.at(-1);
+    const shape = last ? (last.shape + 1 + Math.floor(random() * (DECAL_SHAPES - 1))) % DECAL_SHAPES : Math.floor(random() * DECAL_SHAPES) % DECAL_SHAPES;
     push(field.scorches, {
       x: point.x, y: point.y, z: point.z, nx: n.x, ny: n.y, nz: n.z,
-      radius, depth: resolved.holeDepth, spin: turn(), age: 0, life: SCORCH_LIFE, ...mark,
+      radius, depth: resolved.holeDepth, spin: turn(), age: 0, life: SCORCH_LIFE, heavy, shape, mirrored: random() < .5, ...mark,
     }, MAX_SCORCHES);
   }
   return impact;
@@ -196,7 +190,7 @@ export function recordDecal(field: ImpactField, point: ImpactVector, normal: Imp
   const n = unit(normal);
   return push(field.scorches, {
     x: point.x, y: point.y, z: point.z, nx: n.x, ny: n.y, nz: n.z,
-    radius: Math.max(.01, Math.min(.6, Number.isFinite(radius) ? radius : .1)), depth: 0, spin: random() * Math.PI * 2, age: 0, life: SCORCH_LIFE, decal,
+    radius: Math.max(.01, Math.min(.6, Number.isFinite(radius) ? radius : .1)), depth: 0, spin: random() * Math.PI * 2, age: 0, life: SCORCH_LIFE, heavy: false, shape: 0, mirrored: false, decal,
   }, MAX_SCORCHES);
 }
 

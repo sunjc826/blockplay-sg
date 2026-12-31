@@ -20,7 +20,7 @@ export const SURFACE_KINDS: readonly SurfaceKind[] = ['concrete', 'metal', 'wood
  */
 export type FinishKind = SurfaceKind | 'plaster' | 'brick' | 'tile' | 'stone' | 'asphalt' | 'painted' | 'bark' | 'turf' | 'sand';
 export const FINISH_KINDS: readonly FinishKind[] = [...SURFACE_KINDS, 'plaster', 'brick', 'tile', 'stone', 'asphalt', 'painted', 'bark', 'turf', 'sand'];
-/** The decal atlas, in tile order. `blood` is only ever left on what stood behind a body. */
+/** The marks (`decal-painters.ts` draws them, several shapes to each hard one). `blood` is only ever left on what stood behind a body. */
 export type DecalKind = 'crater' | 'splinter' | 'dent' | 'crack' | 'soil' | 'blood' | 'flake' | 'crumble' | 'shatter' | 'spall' | 'gravel' | 'chipped' | 'gouge' | 'divot' | 'dimple';
 export const DECAL_KINDS: readonly DecalKind[] = ['crater', 'splinter', 'dent', 'crack', 'soil', 'blood', 'flake', 'crumble', 'shatter', 'spall', 'gravel', 'chipped', 'gouge', 'divot', 'dimple'];
 
@@ -58,13 +58,13 @@ export const SURFACE_LOOKS: Readonly<Record<FinishKind, SurfaceLook>> = {
   concrete: {
     sound: 'concrete', sparks: .5, flash: .8, dust: { colour: '#bfb8a8', scale: 1, opacity: 1, life: 1 },
     debris: [{ count: 6, colours: ['#9d978c', '#b9b3a6', '#7f7a72'], size: .011, shape: [1, .8, .9], speed: 3.2, gravity: 9.8, drag: 1.2, life: .7, spread: .9 }],
-    decal: 'crater', decalScale: 1,
+    decal: 'crater', decalScale: 1.25,
   },
   // Steel rings: a shower of sparks, almost no dust and a small bright dent.
   metal: {
     sound: 'metal', sparks: 1.7, flash: 1.45, dust: { colour: '#55575a', scale: .4, opacity: .55, life: .6 },
     debris: [{ count: 2, colours: ['#d4d8dc', '#8e9499'], size: .006, shape: [1, .25, .8], speed: 4.2, gravity: 9.8, drag: 1.5, life: .4, spread: .7 }],
-    decal: 'dent', decalScale: .62,
+    decal: 'dent', decalScale: 1.15,
   },
   // Timber tears rather than chips: no sparks, pale splinters and sawdust.
   wood: {
@@ -77,7 +77,7 @@ export const SURFACE_LOOKS: Readonly<Record<FinishKind, SurfaceLook>> = {
     sound: 'glass', sparks: 0, flash: .6, dust: { colour: '#e4eef0', scale: .3, opacity: .45, life: .45 },
     debris: [{ count: 6, colours: ['#eefaff', '#bfe3ea', '#ffffff'], size: .014, shape: [1, .06, .7], speed: 2.4, gravity: 9.8, drag: .8, life: .85, spread: 1 },
       { count: 5, colours: ['#ffffff', '#dff4f8'], size: .005, shape: [1, .3, .8], speed: 3.8, gravity: 9.8, drag: 1.4, life: .6, spread: .8 }],
-    decal: 'crack', decalScale: 2.8,
+    decal: 'crack', decalScale: 2.5,
   },
   // Leaves flutter down instead of falling; a crown holds no mark.
   foliage: {
@@ -102,14 +102,14 @@ export const SURFACE_LOOKS: Readonly<Record<FinishKind, SurfaceLook>> = {
     sound: 'concrete', sparks: 0, flash: .5, dust: { colour: '#e6e1d6', scale: 1.15, opacity: 1.1, life: 1.25, jet: .08, sag: .3, own: .2 },
     debris: [{ count: 6, colours: ['#e9e5da', '#c9c3b6'], own: .6, size: .015, shape: [1, .16, .8], speed: 2.3, gravity: 9.8, drag: 1.8, life: .85, spread: .9 },
       { count: 4, colours: ['#d8d2c5', '#b3ada0'], size: .006, shape: [1, .9, .9], speed: 1.5, gravity: 9.8, drag: 1, life: .9, spread: 1.1 }],
-    decal: 'flake', decalScale: 1.3,
+    decal: 'flake', decalScale: 1.4,
   },
   // Fired clay: blunt lumps and a heavy cloud of its own red dust.
   brick: {
     sound: 'concrete', sparks: .15, flash: .45, dust: { colour: '#b9795c', scale: 1.1, opacity: 1.1, life: 1.15, sag: .12, own: .5 },
     debris: [{ count: 6, colours: ['#a2563c', '#8a4632', '#c27a5c'], own: .5, size: .015, shape: [1, .8, .85], speed: 2.9, gravity: 9.8, drag: 1.1, life: .8, spread: .85 },
       { count: 5, colours: ['#c98a6d', '#9a4f38'], size: .006, shape: [1, 1, 1], speed: 3.8, gravity: 9.8, drag: 1.7, life: .6, spread: .6 }],
-    decal: 'crumble', decalScale: 1.3, decalOwn: .7,
+    decal: 'crumble', decalScale: 1.4, decalOwn: .7,
   },
   // Glaze on a biscuit body: sharp glossy slivers fly well clear, with little dust.
   tile: {
@@ -123,21 +123,21 @@ export const SURFACE_LOOKS: Readonly<Record<FinishKind, SurfaceLook>> = {
     sound: 'concrete', sparks: .9, flash: 1, dust: { colour: '#d3cfc6', scale: .75, opacity: .85, life: .8 },
     debris: [{ count: 4, colours: ['#b8b4aa', '#d6d2c8'], own: .4, size: .01, shape: [1, .45, .8], speed: 4, gravity: 9.8, drag: 1, life: .75, spread: .95 },
       { count: 5, colours: ['#cfcbc0', '#96928a'], size: .005, shape: [1, .8, .8], speed: 5, gravity: 9.8, drag: 1.8, life: .5, spread: .7 }],
-    decal: 'spall', decalScale: 1.2, decalOwn: .45,
+    decal: 'spall', decalScale: 1.1, decalOwn: .45,
   },
   // Tarmac: black crumbs and pale stones skip along the road under a low dark cloud.
   asphalt: {
     sound: 'concrete', sparks: .6, flash: .65, dust: { colour: '#7d7a75', scale: .85, opacity: .95, life: 1, jet: .1 },
     debris: [{ count: 6, colours: ['#26282a', '#35383a', '#1d1f20'], size: .01, shape: [1, .8, .9], speed: 3.5, gravity: 9.8, drag: 1.1, life: .8, spread: .75 },
       { count: 4, colours: ['#a19c92', '#85817a', '#bdb8ad'], size: .008, shape: [1, .8, .8], speed: 4, gravity: 9.8, drag: 1, life: .85, spread: .85 }],
-    decal: 'gravel', decalScale: 1.05,
+    decal: 'gravel', decalScale: 1.15,
   },
   // Painted steel: sparks as bare steel does, and flecks of the paint that flutter down after them.
   painted: {
     sound: 'metal', sparks: 1.4, flash: 1.3, dust: { colour: '#6a6864', scale: .45, opacity: .6, life: .65, own: .35 },
     debris: [{ count: 7, colours: ['#8a4a38', '#c4c8ca'], own: .8, size: .009, shape: [1, .06, .75], speed: 2.4, gravity: 4.2, drag: 3, life: 1.1, spread: 1.1 },
       { count: 2, colours: ['#d4d8dc', '#8e9499'], size: .006, shape: [1, .25, .8], speed: 4.2, gravity: 9.8, drag: 1.5, life: .4, spread: .7 }],
-    decal: 'chipped', decalScale: .85,
+    decal: 'chipped', decalScale: .95,
   },
   // A living trunk: dark plates of bark, pale wet strings from under it, hardly any dust.
   bark: {
