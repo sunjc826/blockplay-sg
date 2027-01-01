@@ -15,6 +15,11 @@ export const ADS_VIEW_FOV = 54;
 export const aimWorldFov = (aim: number) => HIP_FOV + (ADS_WORLD_FOV - HIP_FOV) * aim;
 export const magnifiedFov = (zoom: number) => 2 * Math.atan(Math.tan(HIP_FOV * Math.PI / 360) / zoom) * 180 / Math.PI;
 export const opticMagnification = (weapon: WeaponSpec) => Math.tan(HIP_FOV * Math.PI / 360) / Math.tan(weapon.aimFov * Math.PI / 360);
+/** Whether a gun aims through the SAR 21's own scope, whatever its power, and so still has the open sights on top of it. */
+export const ownScope = (weapon: WeaponSpec) => weapon.id === 'sar21-inspired' && weapon.optic !== 'reflex' && !weapon.accessories?.sight;
+/** The other sight the eye can go to on a gun that has two: a dot beside the scope, or open sights on top of it. */
+export const secondSight = (weapon: WeaponSpec | undefined) =>
+  !weapon ? null : weapon.accessories?.offsetDot ? 'dot' as const : ownScope(weapon) ? 'irons' as const : null;
 /**
  * Behavior an item grants, as opposed to the numbers it shifts. The shop folds
  * these alongside the scalar modifiers and the engine reads them at the point of

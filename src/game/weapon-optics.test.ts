@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { aimedSightViewFov, createScopeRenderer, fitWeaponOptic, getWeaponSight, magnifiedSightWeight, scopeFov, scopeScreenScale, setSightNightVision } from './weapon-optics';
-import { ADS_VIEW_FOV, ADS_WORLD_FOV, FPS_WEAPONS, HIP_FOV, aimWorldFov, magnifiedFov, opticMagnification } from './fps-rules';
+import { IRON_SIGHT, aimedSightViewFov, createScopeRenderer, fitWeaponOptic, getWeaponSight, magnifiedSightWeight, scopeFov, scopeScreenScale, setSightNightVision } from './weapon-optics';
+import { ADS_VIEW_FOV, ADS_WORLD_FOV, FPS_WEAPONS, HIP_FOV, aimWorldFov, magnifiedFov, opticMagnification, secondSight } from './fps-rules';
 import { createProfile, equip, purchase, resolveLoadout, restoreProfile } from './armory-state';
 import { itemById } from './armory-catalog';
 import { recoverProxyWeapon } from './proxy-equipment';
@@ -486,5 +486,32 @@ describe('open-frame red dots', () => {
     const key = (root: THREE.Object3D) => getWeaponSight(root)!.lens.material.customProgramCacheKey();
     expect(key(framed)).not.toBe(key(round));
     removeRound(); removeFramed();
+  });
+});
+
+describe('the open sights on top of the SAR 21\'s scope', () => {
+  const edition = (id: string) => resolveLoadout(equip({ ...createProfile(), xp: 1e7, owned: [...createProfile().owned, id] }, id, 0)).weapons[0];
+  it('are there on every edition that keeps the rifle\'s own scope, and only those', () => {
+    const fitted = (id: string) => { const root = new THREE.Group(), remove = fitWeaponOptic(root, edition(id)), sight = getWeaponSight(root)!; remove(); return [!!sight.irons, !!sight.offset]; };
+    for (const id of ['sar-issued', 'sar-ranger', 'sar-vanguard', 'sar-three', 'sar-marksman', 'sar-sharpshooter']) { expect(secondSight(edition(id)), id).toBe('irons'); expect(fitted(id), id).toEqual([true, false]); }
+    // Another sight takes the scope's place, and its open sights go with it.
+    expect(secondSight(edition('sar-nightowl'))).toBeNull(); expect(fitted('sar-nightowl')).toEqual([false, false]);
+    expect(secondSight(edition('sar-twoeyes'))).toBe('dot'); expect(fitted('sar-twoeyes')).toEqual([false, true]);
+    for (const weapon of FPS_WEAPONS.slice(1)) expect(secondSight(weapon), weapon.id).toBeNull();
+  });
+  it('line the eye up through the peep with the tip of the post', async () => {
+    const bytes = readFileSync('public/models/field-kit/sar21-inspired.glb');
+    const loader = new GLTFLoader().register(() => ({ name: 'geometry-only', loadMaterial: async () => new THREE.MeshBasicMaterial() }));
+    const model = (await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')).scene;
+    model.updateMatrixWorld(true); model.traverse(node => { if (node instanceof THREE.Mesh) (node.material as THREE.Material).side = THREE.DoubleSide; });
+    const from = new THREE.Vector3(0, IRON_SIGHT.aimHeight, -IRON_SIGHT.aimDepth);
+    // Looking from the eye at a point this far off the line where the post stands.
+    const seen = (x: number, y: number) => new THREE.Raycaster(from, new THREE.Vector3(x, IRON_SIGHT.aimHeight + y, -.0188).sub(from).normalize()).intersectObject(model, true)[0]?.point.z;
+    // Just over the tip there is nothing in the way at all; just under it, the post itself.
+    expect(seen(0, .0004)).toBeUndefined(); expect(seen(0, -.0006)).toBeCloseTo(-.0188, 2);
+    for (const side of [-1, 1]) expect(seen(side * .004, .0004)).toBeUndefined();
+    // The plate rings the post on every side but the scope's.
+    for (const [x, y] of [[-.0128, 0], [.0128, 0], [0, .0122]]) expect(seen(x, y)).toBeCloseTo(.13, 2);
+    expect(IRON_SIGHT.roll).toBe(0);
   });
 });

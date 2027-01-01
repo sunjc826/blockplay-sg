@@ -120,7 +120,7 @@ export default function TouchControls({ hud, engine, mode, onMenu, crossing = fa
     if(!hud.swimming) pad.push(act('jump', 'Jump', <ChevronsUp size={17} />, { onClick: () => engine?.jump() }));
     if (hud.knife !== null) pad.push(act('knife', hud.knife ? 'Jab' : 'Knife · hold to keep it out', <Sword size={17} />, { ...hold('v'), 'data-on': hud.knife || undefined }));
     // Only a weapon that carries them shows these, each in a slot of its own.
-    if (hud.offsetDot) pad.push(act('cant', hud.canted ? 'Back to scope' : 'Offset dot', <RotateCcw size={17} />, { onClick: () => engine?.toggleCant(), 'aria-pressed': hud.canted, 'data-on': hud.canted || undefined }));
+    if (hud.secondSight) pad.push(act('cant', hud.canted ? 'Back to scope' : hud.secondSight === 'irons' ? 'Iron sights' : 'Offset dot', <RotateCcw size={17} />, { onClick: () => engine?.toggleCant(), 'aria-pressed': hud.canted, 'data-on': hud.canted || undefined }));
     if (hud.rail) pad.push(act('rail', `${hud.rail.kind === 'light' ? 'Weapon light' : hud.rail.kind === 'laser' ? 'Laser' : 'Laser-light'} ${hud.rail.on ? 'on' : 'off'}`, <Flashlight size={17} />, { onClick: () => engine?.toggleRail(), 'aria-pressed': hud.rail.on, 'data-on': hud.rail.on || undefined }));
     // Weapons are drawn from the slider in the top-right corner, not the pad.
     if (mode === 'expedition') {

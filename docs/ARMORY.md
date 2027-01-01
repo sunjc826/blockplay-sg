@@ -323,6 +323,10 @@ The model was rebuilt from photographs on 2026-12-30, because the old one was fa
 - **Hold.** Guns not yet redrawn are carried at arm's length. The owner chose Modern Warfare's hold for this one: tucked in under the eye, so the
   butt runs off the bottom of the picture instead of showing its end. `weapon-hold.ts` has the place, how the gun comes up
   and across for a reload so the magazine can be seen, and its own pose at a wall. Running is in `fps-weapon-run.ts`.
+- **Open sights.** The peep and post on top of the scope work: X (or the button above aim on touch, right on a controller's pad) lifts the
+  eye over the scope to them, and back. Every edition that keeps the rifle's own scope has them (`secondSight` in `fps-rules.ts`). They
+  magnify nothing and change no figures. Photos show the front block, the stepped post, and a rear plate closed across the top; none shows
+  the hole, so its size is an estimate. The line is `IRONS` in the build script and `IRON_SIGHT` in `weapon-optics.ts`: move both together.
 - **Looking at it.** `scripts/fixtures/gun-in-hand.html` shows any version of any gun from any side, and aimed, run with, reloaded,
   racked, inspected or at a wall. `gun-scale.html` lays guns side by side at one true scale.
 
@@ -577,7 +581,7 @@ cover is shut. The rear aperture or notch folds away under it
 4× and the Bukit Timah's 6× use it.
 
 Review any variant at `/scripts/fixtures/weapon-accessories.html?variant=p30-silent`
-(`&view=side|hip|ads|cant`, `&night=1`, and `&yaw=`, `&zoom=`, `&cz=`, `&cy=`
+(`&view=side|hip|ads|cant|irons`, `&night=1`, and `&yaw=`, `&zoom=`, `&cz=`, `&cy=`
 for side close-ups). `scripts/fps-accessories-smoke.mjs` drives the cant and
 the laser-light through the real engine; `weapon-accessories.test.ts` covers
 the rules, the sounds, the models and the dossier without a browser.

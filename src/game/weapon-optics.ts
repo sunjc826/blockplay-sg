@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { WeaponSpec } from './fps-rules';
-import { ADS_VIEW_FOV, HIP_FOV, opticMagnification } from './fps-rules';
+import { ADS_VIEW_FOV, HIP_FOV, opticMagnification, ownScope, secondSight } from './fps-rules';
 import { buildReflexHousing } from './weapon-reflex';
 import { buildSightHousing, windowShape, type SightWindow } from './weapon-sight-housings';
 import { createOpticGlass, createScopeBacking, type OpticGlass } from './weapon-glass';
@@ -44,7 +44,16 @@ export interface WeaponSight {
   aimX: number; roll: number;
   /** A 1x dot at 45° beside a magnified sight, brought to the eye by canting the weapon over. */
   offset?: WeaponSight;
+  /** Open sights on top of the scope's own housing, looked over the scope by raising the eye to them. No lens of their own. */
+  irons?: EyePoint;
 }
+/** Where the eye goes for a sight: its height, its place off the bore line, the roll that stands it upright and how far back the eye sits. */
+export type EyePoint = Pick<WeaponSight, 'aimHeight' | 'aimX' | 'roll' | 'aimDepth'>;
+/**
+ * The SAR 21's open sights, a peep and a post on top of its scope. The height is the line `IRONS` in
+ * asset-pack/scripts/build_assets.py draws them on: move one and move the other.
+ */
+export const IRON_SIGHT: EyePoint = { aimHeight: .314, aimX: 0, roll: 0, aimDepth: -.235 };
 const sights = new WeakMap<THREE.Object3D, WeaponSight>();
 // EOTECH 0-reticle: 68 MOA ring and 1 MOA centre dot. The lens works in world
 // angles (see `viewScale`), so the pattern needs no conversion of its own.
@@ -257,7 +266,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
   // A variant's own sight (weapon-accessories) brings its housing with it.
   const fitted = built ? undefined : weapon.accessories?.sight;
   if (weapon.optic === 'iron' && !built && !fitted) return () => {};
-  const sar = weapon.id === 'sar21-inspired', integrated = built ? built.kind === 'scope' : !fitted && sar && weapon.optic !== 'reflex';
+  const sar = weapon.id === 'sar21-inspired', integrated = built ? built.kind === 'scope' : ownScope(weapon);
   const original = root.getObjectByName('sar21-inspired__optic');
   const wasVisible = original?.visible ?? true;
   if (original) original.visible = integrated;
@@ -342,6 +351,7 @@ export function fitWeaponOptic(root: THREE.Object3D, weapon: WeaponSpec) {
     group.add(dotGlass.reflection.surface);
     sight.offset = { aimHeight: at.y, aimX: at.x, roll: at.roll, aimDepth: at.aimDepth, radius: at.radius, magnification: 1, lens: dot.lens, visibility: dot.visibility, nightVision: dot.nightVision, viewScale: dot.viewScale, reflection: dotGlass.reflection };
   }
+  if (secondSight(weapon) === 'irons') sight.irons = IRON_SIGHT;
   sights.set(root, sight);
   return () => {
     if (original) original.visible = wasVisible;

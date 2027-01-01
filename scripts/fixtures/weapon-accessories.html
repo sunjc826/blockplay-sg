@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- A variant's accessories as the game fits them: ?variant=p30-silent (any catalog weapon id)
-     &view=side|hip|ads|cant  &night=1 for a dark scene with the torch and laser.
+     &view=side|hip|ads|cant|irons (the SAR 21's open sights; &relief= tries the eye further back)  &night=1 for a dark scene with the torch and laser.
      Side is a close-up of the model; the others are the viewmodel against a range, posed as fps-engine poses it. -->
 <html><body style="margin:0;background:#111"><script type="module">
 import * as THREE from '/node_modules/three/build/three.module.js';
@@ -39,16 +39,16 @@ if(view==='side'){
   renderer.render(stage,cam);window.ready=true;
 } else {
   viewScene.add(model);
-  const sight=getWeaponSight(model),cant=view==='cant'&&sight?.offset?1:0,aim=view==='hip'?0:1;
+  const sight=getWeaponSight(model),cant=view==='cant'&&sight?.offset||view==='irons'&&sight?.irons?1:0,aim=view==='hip'?0:1;
   const handling={aimHeight:sight?.aimHeight??weapon.sightHeight,aimDepth:sight?.aimDepth??-.52};
   // fps-engine's pose: the eye goes to the sight in use, rolled with the weapon.
-  const off=sight?.offset,roll=off?cant*off.roll:0;
+  const off=sight?.offset??(sight?.irons&&{...sight.irons,aimDepth:-Number(params.get('relief')??-sight.irons.aimDepth)}),roll=off?cant*off.roll:0;
   const eyeX=off?cant*(off.aimX*Math.cos(roll)-off.aimHeight*Math.sin(roll)):0;
   const eyeY=THREE.MathUtils.lerp(handling.aimHeight,off?off.aimX*Math.sin(roll)+off.aimHeight*Math.cos(roll):0,off?cant:0);
   const eyeDepth=THREE.MathUtils.lerp(handling.aimDepth,off?.aimDepth??0,off?cant:0);
   model.position.set(THREE.MathUtils.lerp(.2,-eyeX,aim),THREE.MathUtils.lerp(-.32,-eyeY,aim),THREE.MathUtils.lerp(-.78,eyeDepth,aim));model.rotation.set(0,0,roll*Math.max(aim,.35));
   viewCamera.fov=THREE.MathUtils.lerp(65,54,aim);viewCamera.updateProjectionMatrix();viewScene.updateMatrixWorld(true);
-  const active=off&&cant>.5?off:sight;if(off)(active===sight?off:sight).lens.visible=false;
+  const active=off&&cant>.5?off.lens?off:undefined:sight;if(off)(active===sight?off:sight).lens&&((active===sight?off:sight).lens.visible=false);
   // Laser and torch as updateRail draws them.
   const emitters=railEmitters(model,weapon),forward=railDeviceAim(emitters.laser??emitters.light??model,camera,new THREE.Vector3());
   if(emitters.lens)emitters.lens.material.emissiveIntensity=emitters.light?2.4:0;

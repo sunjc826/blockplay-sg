@@ -21,3 +21,8 @@ it('disables only the unavailable direction at each end and both while reloading
   expect(button(render(12), 'Decrease')).not.toContain('disabled');
   for (const name of ['Increase', 'Decrease']) expect(button(render(6, { reloading: .5 }), name)).toContain('disabled');
 });
+it('names the sight in use on a gun that has two', () => {
+  const sight = (extra: object) => render(null, extra).match(/data-accessories[^>]*>(.*?)<\/p>/)?.[1].replace(/<[^>]*>/g, '') ?? '';
+  expect(sight({ secondSight: 'irons', canted: false })).toBe('X SCOPE'); expect(sight({ secondSight: 'irons', canted: true })).toBe('X IRON SIGHTS');
+  expect(sight({ secondSight: 'dot', canted: true })).toBe('X OFFSET DOT'); expect(sight({ secondSight: null })).toBe('');
+});

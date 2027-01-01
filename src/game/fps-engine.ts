@@ -156,7 +156,7 @@ import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
 import { fireStrength } from './haptics';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { meterPlay } from '../lib/telemetry';
-import { HIP_FOV, aimWorldFov, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, movementInput, type WeaponSpec, type WeaponState } from './fps-rules';
+import { HIP_FOV, aimWorldFov, secondSight, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, movementInput, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
 import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, type AmmoPools } from './ammo-pools';
 import { firstVisibleHit, isVisibleHit, visibleHits } from './fps-raycast';
@@ -482,9 +482,9 @@ export interface FpsHud {
   /** Selected variable-scope power; fixed optics have no adjustment controls. */
   scopeZoom: ScopeZoom | null;
   /** The weapon in hand's laser (B) and light (L), and its offset dot (X cants onto it). */
-  rail: { kind: RailDevice; on: boolean; laserOn?: boolean; lightOn?: boolean } | null; offsetDot: boolean; canted: boolean;
+  rail: { kind: RailDevice; on: boolean; laserOn?: boolean; lightOn?: boolean } | null; /** The gun's other sight, if it has two, and whether the eye is on it. */ secondSight: ReturnType<typeof secondSight>; canted: boolean;
 }
-export const initialFpsHud: FpsHud = { commanderCard: null, canLookAt: false, view: null, stockSigns: [], ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, offsetDot: false, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
+export const initialFpsHud: FpsHud = { commanderCard: null, canLookAt: false, view: null, stockSigns: [], ratingChange: null, levolutionEvents: [], streakPlacement: null, streakNotice: '', scopeZoom: null, proxyMenu: false, proxyReach: false, rangeDrill: null, rangeSupplyPrompt: '', knife: null, grenadeHeld: null, grenadeChoice: null, grenadePicker: null, conditions: [], grenadeWarnings: [], inspecting: false, calloutWheel: null, scoreboardHeld: false, orderStatus: null, chatter: [], vision: null, rail: null, secondSight: null, canted: false, supplyUse: null, belt: [], beltSelected: 'bandage', foodEffects: [], recoveryChoice: null, recoveryItem: null, combatItem: null, recoveryPicker: null, mapExpanded: false, objectiveHints: false, objectiveMarkers: [], combatBanner: null, combatEventsAvailable: false, mapDangers: [], mapJammed: false, cloudCover: null, vehicleHeading: 0, vehicleClimb: 0, vehiclePitch: 0, vehicleView: 'third-person', vehiclePersonalWeapon: false, vehicleSeat: null, vehicleCanFire: false, vehicleSeats: [], vehicleAimX: 50, vehicleAimY: 50, vehicleAimVisible: true, vehicleHealth: 0, vehicleMaxHealth: 0, vehicleAmmo: 0, vehicleAmmoMax: 0, vehicleWeapon: '', vehicleDamage: 'intact', prone: false, braced: false, carriedWeapons: [0, 2], carriedKg: 0, movementScale: 1, quickItem: '', quickType: '', quickCount: 0, encikCallout: null, encikVoice: true, comms: [], pilotStrategy: 'local', pilotPlan: 'Local utility planner', pilotEnabled: false, pilotStatus: 'Player controls', pilotGoal: null, pilotContacts: 0, pilotAimSnaps: 0, crosshairSpread: 6, aimAssistLocked: false, hitKind: 'hit', aimProgress: 0, reloadEmpty: false, reloadSaved: 0, chambered: true, magazineOut: false, roundReady: true, emptyFires: 0, debug: { ...DEFAULT_FPS_DEBUG }, debugAvailable: true, maxHealth: 100, maxArmor: 0, phase: 'loading', weapon: 0, magazine: 30, reserve: 120, reloading: 0, hits: 0, shots: 0, landed: 0, health: 100, armor: 0, incoming: false, hurt: false, lastDamage: 0, earned: 0, earnedXp: 0, callout: '', chain: 0, elapsed: 0, aiming: false, hit: false, vehicle: 'on-foot', vehicleSpeed: 0, altitude: 0, interact: '', vehicleNotice: '', carDistance: 0, helicopterDistance: 0, locked: false, inputMode: 'mouse', message: '', muted: false, x: FPS_SPAWN.x, z: FPS_SPAWN.z, yaw: FPS_SPAWN.yaw, pitch: FPS_SPAWN.pitch, mapMarkers: [], mapContactRange: MINIMAP_CONTACT_RANGE, arena: null, arenaSelf: null, arenaConnected: true, arenaStarted: false, respawn: null, deathRecap: null, overviewZoom: 1, deployment: null, deploymentIntro: null, deploymentBriefing: null, expeditionZone: null, facility: null, facilityPrompt: '', lootPrompt: '', lootCard: null, npcPrompt: '', travelPrompt: '', lootNotice: '', fieldLoot: [], npcs: [], credits: 0, tokens: 0, sector: '', sectorHeat: null };
 
 function disposeAssets(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
@@ -881,7 +881,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let laserLive = false;
   /** What takes the carried pose out of the laser and torch; a shot's also takes out the lean away from a wall, which firing ends. */
   const carryZero = new THREE.Quaternion(), shotZero = new THREE.Quaternion();
-  /** B/L: independent laser/light switches, shared across weapons. X: canted onto the offset dot, and how far over the weapon is. */
+  /** B/L: independent laser/light switches, shared across weapons. X: onto the gun's second sight, and how far over to it the weapon is. */
   const weaponDevices = createWeaponDevices();
   const scopeZoom = createScopeZoom(), scopeWheel = createScopeZoomWheel(), weaponWheel = createScopeZoomWheel();
   let cantWanted = false, cant = 0;
@@ -2693,10 +2693,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     }
     railEffects.update({ camera, laser, light, nightVision, dark: atmosphere.light.lighting.shift });
   }
-  function railHud(): Pick<FpsHud, 'rail' | 'offsetDot' | 'canted' | 'scopeZoom'> {
+  function railHud(): Pick<FpsHud, 'rail' | 'secondSight' | 'canted' | 'scopeZoom'> {
     const accessories = specs[hud.weapon]?.accessories;
     const devices = fittedWeaponDevices(weaponDevices, accessories);
-    return { scopeZoom: scopeZoom.read(specs[hud.weapon]), rail: accessories?.rail ? { kind: accessories.rail, on: devices.laser || devices.light, laserOn: devices.laser, lightOn: devices.light } : null, offsetDot: !!accessories?.offsetDot, canted: cantWanted };
+    return { scopeZoom: scopeZoom.read(specs[hud.weapon]), rail: accessories?.rail ? { kind: accessories.rail, on: devices.laser || devices.light, laserOn: devices.laser, lightOn: devices.light } : null, secondSight: secondSight(specs[hud.weapon]), canted: cantWanted };
   }
   function visionHud(): FpsHud['vision'] {
     const worn = equipment.vision; if (!worn) return null;
@@ -2840,9 +2840,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     else if (!vehicles.hud(position).interact && carrierCanTransfer()) setInput('reserve-transfer', true);
     else interactVehicle();
   }
-  /** X: roll over onto the offset dot beside a magnified sight, and back. */
+  /** X: to the gun's second sight and back: rolled over onto a dot beside the scope, or up to the open sights on top of it. */
   function toggleCant() {
-    if (hud.phase !== 'playing' || vehicles.active && !vehicles.canUseFirearm || !specs[hud.weapon].accessories?.offsetDot) return;
+    if (hud.phase !== 'playing' || vehicles.active && !vehicles.canUseFirearm || !secondSight(specs[hud.weapon])) return;
     cantWanted = !cantWanted; handsSound('world-aim', .05, .7); publish();
   }
   function toggleAim() {
@@ -3720,8 +3720,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const reloadTravel = 1 - (handling[hud.weapon]?.bipodDeployment ?? 0);
     // Canting rolls the weapon over until the offset dot stands upright on the
     // eye line: the eye goes to that sight's point, turned by the same roll.
+    // Open sights on top of a scope only need the eye raised to them.
     const scopeSight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon]) : undefined;
-    const offsetSight = scopeSight?.offset;
+    const offsetSight = scopeSight?.offset ?? scopeSight?.irons;
     cant = THREE.MathUtils.damp(cant, cantWanted && offsetSight && remaining <= 0 ? 1 : 0, 14, dt);
     if (cant < .001) cant = 0;
     viewCamera.fov = THREE.MathUtils.lerp(HIP_FOV, aimedSightViewFov(scopeSight, viewCamera.aspect, offsetSight ? cant : 0), aim);
@@ -6023,7 +6024,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       // Canted past halfway, the offset dot is the sight in use and the prism's magnified image switches off.
       const mountedSight = weapons[hud.weapon] ? getWeaponSight(weapons[hud.weapon]) : undefined;
       setSightNightVision(mountedSight, nvgAiming);
-      const sight = mountedSight?.offset && cant > .5 ? mountedSight.offset : mountedSight;
+      // Over the top on the open sights there is no glass in use at all: the scope goes back to how it looks at the hip.
+      const onIrons = !!mountedSight?.irons && cant > .5;
+      const sight = onIrons ? undefined : mountedSight?.offset && cant > .5 ? mountedSight.offset : mountedSight;
+      if (onIrons) {
+        mountedSight.lens.visible = false;
+        if (mountedSight.reflection) mountedSight.reflection.uniforms.aiming.value = 0;
+      }
       if (mountedSight?.offset) {
         const unused = sight === mountedSight ? mountedSight.offset : mountedSight;
         unused.lens.visible = false;
@@ -6042,8 +6049,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (debugDatasets) { canvas.dataset.scopeShadow = JSON.stringify(sight?.scopeEye?.value.toArray() ?? null); canvas.dataset.scopeBox = JSON.stringify(sight?.scopeBox?.value.toArray() ?? null); }
       // Without live capture the glass keeps its tint, coating and clearcoat highlights but shows no scenery.
       const reflectionsOn = getGraphicsSettings().sightReflections;
-      const idlePrism = sight !== mountedSight ? mountedSight?.reflection : undefined;
-      const reflectionCaptured = opticReflections.render(world.scene, camera, viewCamera, sight?.reflection, opticActive && reflectionsOn, now / 1000, idlePrism);
+      const idlePrism = sight && sight !== mountedSight ? mountedSight?.reflection : undefined;
+      const reflectionCaptured = opticReflections.render(world.scene, camera, viewCamera, (sight ?? mountedSight)?.reflection, opticActive && reflectionsOn, now / 1000, idlePrism);
       canvas.dataset.scopeActive = String(scopeActive);
       canvas.dataset.reflexPowered = String(!!sight && sight.magnification <= 1.01 && sight.lens.visible);
       canvas.dataset.opticReflection = String(!!sight?.reflection?.uniforms.reflectionReady.value && opticActive);

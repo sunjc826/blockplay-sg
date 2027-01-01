@@ -81,7 +81,7 @@ export function hudReadout(h:FpsHud,c:Context):HudReadout {
   const weaponState = [h.aiming && 'ADS',h.chambered && 'chambered',h.magazineOut && 'magazine out',!h.roundReady && 'chamber empty',
     h.reloading > 0 && (h.reloadEmpty ? 'empty' : 'tactical')+' reload '+n((1-h.reloading)*100)+'%',h.reloadSaved > 0 && 'reload saved '+n(h.reloadSaved*100)+'%',
     h.inspecting && 'inspecting',h.braced && 'braced'].filter(Boolean).join(', ');
-  const accessories = [h.scopeZoom && h.scopeZoom.value+'×',h.offsetDot && (h.canted ? 'offset dot' : 'primary sight'),
+  const accessories = [h.scopeZoom && h.scopeZoom.value+'×',h.secondSight && (h.canted ? h.secondSight === 'irons' ? 'iron sights' : 'offset dot' : 'primary sight'),
     h.rail && h.rail.kind !== 'light' && 'laser '+((h.rail.laserOn ?? h.rail.on) ? 'on' : 'off'),
     h.rail && h.rail.kind !== 'laser' && 'light '+((h.rail.lightOn ?? h.rail.on) ? 'on' : 'off')].filter(Boolean).join(', ');
   const facility = h.phase === 'playing' && !h.lootCard ? h.facility : null;

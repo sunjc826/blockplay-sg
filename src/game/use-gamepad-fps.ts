@@ -122,7 +122,7 @@ export function useGamepadFps(engine: FpsEngine | null, hud: FpsHud, arena = fal
       else if (other === 'hold' && !mounted) key('KeyV', true); else if (other === 'release') key('KeyV', false);
       if (frame.pressed(PAD.r3)) tap('KeyN');
       if (frame.pressed(PAD.left)) { if (now.rail) engine.toggleRail(); else tap('KeyL'); }
-      if (frame.pressed(PAD.right)) tap(mounted ? 'KeyV' : now.offsetDot ? 'KeyX' : 'KeyU');
+      if (frame.pressed(PAD.right)) tap(mounted ? 'KeyV' : now.secondSight ? 'KeyX' : 'KeyU');
       return 'all';
     };
     const remove = onGamepadFrame(handler);

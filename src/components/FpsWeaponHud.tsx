@@ -21,7 +21,7 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
   // slider, so the belt docks along the bottom between the two thumbs instead.
   const docked = useMediaQuery(SHORT_SCREEN) && touch;
   const belt = <FpsUtilityBelt hud={hud} canUse={canFight && !hud.supplyUse} onUse={onUtility} onPickRecovery={onPickRecovery} onPickGrenade={onPickGrenade} docked={docked} />;
-  // Canted onto an offset dot, the sight in use is a 1x one whatever sits on top.
+  // On its second sight, the one in use is a 1x one whatever sits on top.
   // Elite and up wear their rarity beside the name, so a Mythic reads as one mid-fight too.
   const tier = itemById(weapon.equipment?.variant ?? '')?.tier, rare = tier && tierRank(tier) >= tierRank('Elite') ? tier : null;
   const magnified = (weapon.optic === 'integrated' || weapon.optic === 'precision') && !hud.canted;
@@ -92,11 +92,11 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
           <span>{rare && !knifeOnly && <em className="fps-tier" data-tier={rare.toLowerCase()}>{rare}</em>}{knifeOnly ? 'Knife' : grenade?.name ?? weapon.name} {!knifeOnly && <small>{hud.aiming ? 'ADS' : weapon.fireMode?.toUpperCase() ?? 'AUTO'}</small>}</span>
           {knifeOnly ? <strong><small>FIRE TO STAB</small></strong> : grenade ? <strong>{grenade.pinned ? Math.max(0, grenade.fuse - grenade.cooked).toFixed(1) : 'READY'}<small>{grenade.pinned ? ' s' : grenade.under ? ' LOB' : ' THROW'}</small></strong> : <strong ref={ammoDigits} key={`${hud.weapon}-${hud.shots}`}>{rounds.toString().padStart(2, '0')}{hud.chambered && <em className="fps-chamber" aria-label="one in the chamber">+1</em>}<small title={`${weapon.caliberMm} mm compatible spare magazines`}> · {hud.spareMagazines ?? 0} MAGS</small></strong>}
           {knifeOnly ? null : prompt ? <p>{prompt}</p> : <p className="fps-ammo-detail fps-hud-hint">R RELOAD · DISCARDS UNUSED ROUNDS · Q / RMB AIM{onInspect && hud.vehicle === 'on-foot' && !touch && ' · K INSPECT'}</p>}
-          {(hud.rail || hud.offsetDot) && <p className="fps-ammo-detail" data-accessories>
+          {(hud.rail || hud.secondSight) && <p className="fps-ammo-detail" data-accessories>
             {hud.rail && hud.rail.kind !== 'light' && <>{hint('B ')}LASER {(hud.rail.laserOn ?? hud.rail.on) ? 'ON' : 'OFF'}</>}
             {hud.rail?.kind === 'laser-light' && ' · '}
             {hud.rail && hud.rail.kind !== 'laser' && <>{hint('L ')}LIGHT {(hud.rail.lightOn ?? hud.rail.on) ? 'ON' : 'OFF'}</>}
-            {hud.rail && hud.offsetDot && ' · '}{hud.offsetDot && <>{hint('X ')}{hud.canted ? 'OFFSET DOT' : 'PRIMARY SIGHT'}</>}
+            {hud.rail && hud.secondSight && ' · '}{hud.secondSight && <>{hint('X ')}{hud.secondSight === 'irons' ? hud.canted ? 'IRON SIGHTS' : 'SCOPE' : hud.canted ? 'OFFSET DOT' : 'PRIMARY SIGHT'}</>}
           </p>}
           {hud.reserveCarrier && <p className="fps-carrier-status" data-carrier={hud.reserveCarrier.kind}>
             <b>{hud.reserveCarrier.name} · {hud.reserveCarrier.used}/{hud.reserveCarrier.capacity} SLOTS</b>
