@@ -65,11 +65,11 @@ const tacticalKeys: readonly Key[] = [...magazineChange,
 const CHARGE = { reach: .94, back: 1.04, release: 1.16, home: 1.19 } as const;
 /**
  * Where the charging handle is worked: from the right side (the machine guns,
- * Ultimax, P30), on top under the optic bridge, like a FAMAS (SAR 21), or from
- * the left, out along the fore-end (MP5).
+ * Ultimax, P30), on top under the optic bridge, like a FAMAS (SAR 21, QBZ-95), or from
+ * the left, out along the fore-end (MP5, the SCARs).
  */
 export type HandleSide = 'right' | 'top' | 'left';
-export const handleSide = (weaponId: string): HandleSide => weaponId === 'sar21-inspired' ? 'top' : weaponId === 'mp5-inspired' || weaponId === 'ultimax-inspired' || weaponId === 'ff-scar-l' || weaponId === 'ff-scar-h' ? 'left' : 'right';
+export const handleSide = (weaponId: string): HandleSide => weaponId === 'sar21-inspired' || weaponId === 'cc-gatekeeper' ? 'top' : weaponId === 'mp5-inspired' || weaponId === 'ultimax-inspired' || weaponId === 'ff-scar-l' || weaponId === 'ff-scar-h' || weaponId === 'ff-longwatch' ? 'left' : 'right';
 // A right-side handle: the gun rolls the other way from the magazine change,
 // towards the centre, to turn its right side up.
 const rightKeys: readonly Key[] = [...magazineChange,

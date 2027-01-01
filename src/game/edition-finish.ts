@@ -4,8 +4,8 @@ import type { EquippedWeapon } from './armory-state';
 // Marks on the removable box move with it through inspections and belt changes.
 const boxMarks: Record<string, [string, string, number]> = {
   'ult-parade': ['PARADE 07', '#888674', .105], 'ult-one-drum': ['03', '#474840', .11],
-  'mag-kopi': ['', '#876843', .07], 'mag-full-shift': ['200', '#4b5942', .07],
-  'cis50-weighbridge': ['25 KG', '#676a60', .095], 'cis50-port': ['PORT 75', '#685e46', .095],
+  'mag-kopi': ['', '#876843', .0495], 'mag-full-shift': ['200', '#4b5942', .0495],
+  'cis50-weighbridge': ['25 KG', '#676a60', .078], 'cis50-port': ['PORT 75', '#685e46', .078],
   'mg4-rear-guard': ['II', '#7e6b54', .0312], 'mg4-long-count': ['50 / 100 / 150', '#464744', .0372],
 };
 export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
@@ -39,9 +39,10 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
   const boxDepth = id === 'cis50-weighbridge' ? .68 : id === 'mag-full-shift' ? 1.42 : id === 'cis50-port' ? 1.18 : 1;
   if (mag && boxDepth !== 1) {
     // The top connects to the feed. Grow the box down from that fixed point.
+    const lid = weapon.id === 'mag-inspired' ? .061 : .078;
     for (const child of mag.children) {
       const y = child.position.y, scale = child.scale.y;
-      child.position.y = .081 + (y - .081) * boxDepth;
+      child.position.y = lid + (y - lid) * boxDepth;
       child.scale.y *= boxDepth;
       restore.push(() => { child.position.y = y; child.scale.y = scale; });
     }
@@ -54,7 +55,7 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
     restore.push(() => { node.material = original; });
   });
   if (mag && id === 'mag-full-shift') {
-    for (const end of [-1, 1]) block(mag, '#aaa99b', -.066, -.143, end * .084, .008, .018, .013);
+    for (const end of [-1, 1]) block(mag, '#aaa99b', -.0465, -.105, end * .046, .006, .014, .011);
   }
   if (mag && id === 'mg4-rear-guard') {
     for (const z of [-.05, .05]) block(mag, '#b09b79', -.0275, .042, z, .005, .034, .013);
@@ -67,7 +68,7 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
     for (let i = 0; i < 3; i++) block(root, '#dcd7c6', -.0222, .195, .085 + i * .009, .004, .015, .004);
   } else if (id === 'mag-shift') {
     const prism = root.getObjectByName('sight-prism');
-    if (prism) block(prism, '#c7c3a4', .025, .36, -.044, .003, .023, .012);
+    if (prism) block(prism, '#c7c3a4', .025, .321, -.064, .003, .023, .012);
   } else if (id === 'cis50-ferry') {
     for (const side of ['left', 'right']) {
       const leg = root.getObjectByName(weapon.id + '__bipod-' + side + '-splay');
@@ -76,23 +77,24 @@ export function fitEditionFinish(root: THREE.Object3D, weapon: EquippedWeapon) {
   } else if (id === 'cis50-port') {
     const prism = root.getObjectByName('sight-prism');
     if (prism) {
-      const ring = add(prism, new THREE.Mesh(new THREE.TorusGeometry(.023, .004, 8, 32), new THREE.MeshStandardMaterial({ color: '#807460' })), 0, .398, .068);
+      const ring = add(prism, new THREE.Mesh(new THREE.TorusGeometry(.023, .004, 8, 32), new THREE.MeshStandardMaterial({ color: '#807460' })), 0, .398, .098);
       stencil(ring, '2 / 6', '#574e42', -.0235, 0, 0, .021);
     }
   } else if (id === 'xm8-standard-bearer') {
     stencil(root, 'BK', '#d6d5c9', -.0232, .206, .052, .040);
   } else if (id === 'ff-final-authority') {
-    block(root, '#baab8e', 0, .18, .32, .073, .033, .17);
-    stencil(root, 'FF 01', '#9c8457', -.047, .226, .035, .055);
+    block(root, '#7b6d55', 0, .254, .232, .043, .011, .086);
+    stencil(root, 'FF 01', '#9c8457', -.0240, .2150, -.055, .044);
   } else if (id.startsWith('cc-bilateral')) {
-    // The secondary window sits beside the shared optic body, clear of the live eye line.
+    // The launcher's own small telescope rides on an arm beside the shared one, clear of its eye line.
     const optic = root.userData.proxyOptic;
     if (optic) {
-      const x = .058, radius = optic.radius + .004;
-      for (const side of [-1, 1]) {
-        block(root, '#384e4a', x + side * radius, optic.height, optic.lens - .022, .005, radius * 2, .046);
-        block(root, '#384e4a', x, optic.height + side * radius, optic.lens - .022, radius * 2, .005, .046);
-      }
+      const x = .058, inner = optic.radius + .0004, outer = optic.radius + .0036;
+      const tube = add(root, new THREE.Mesh(new THREE.LatheGeometry([[inner, -.034], [outer, -.034], [outer + .0014, .034], [inner, .034], [inner, -.034]].map(([r, z]) => new THREE.Vector2(r, z)), 28), new THREE.MeshStandardMaterial({ color: '#384e4a', roughness: .6, metalness: .2 })), x, optic.height, optic.lens - .026);
+      tube.rotation.x = Math.PI / 2;
+      const front = add(root, new THREE.Mesh(new THREE.CircleGeometry(inner, 28), new THREE.MeshStandardMaterial({ color: '#1c414d', roughness: .14, metalness: .45, side: THREE.DoubleSide })), x, optic.height, optic.lens - .054);
+      front.rotation.y = Math.PI;
+      block(root, '#232a29', .029, optic.height, optic.lens - .040, .018, .012, .022);
     }
   }
   const primary = id === 'g36-quartermaster' ? mag?.getObjectByName('g36-inspired__config-magazine-30') : undefined;

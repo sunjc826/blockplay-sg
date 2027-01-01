@@ -34,7 +34,9 @@ export const lightGun = (root: THREE.Object3D, detail: GunDetail, print?: THREE.
 /** Triangles read, or drawn, before the rest waits for the next step: a couple of milliseconds' worth. */
 const STEP = 4000;
 function* lightGunSteps(root: THREE.Object3D, detail: GunDetail, print: THREE.Texture | null | undefined, tile: number): Steps<THREE.BufferGeometry> {
-  const [across, along] = GUN_DETAIL[detail]; root.updateMatrixWorld(true);
+  root.updateMatrixWorld(true);
+  // A gun as long as the fifty is drawn that much coarser, so it costs no more than the rest.
+  const long = Math.max(1, new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).z / 1.3) ** 1.5, [across, along] = GUN_DETAIL[detail].map(cell => cell * long);
   const toRoot = root.matrixWorld.clone().invert(), matrix = new THREE.Matrix4(), cells = new Map<number, number>(), sums: number[][] = [];
   const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], u = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
   const faces: { a: number; b: number; c: number; colour: THREE.Color; print: number }[] = [], seen = new Set<string>();

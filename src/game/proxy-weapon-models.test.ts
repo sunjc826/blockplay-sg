@@ -25,10 +25,9 @@ describe('proxy weapon exterior studies', () => {
   it('has eight different geometric silhouettes with bounded render cost and finite exterior surfaces', () => {
     const shapes = PROXY_WEAPONS.map(study => {
       const model = buildProxyWeapon(study.id), parts = meshes(model.root), bounds = new THREE.Box3().setFromObject(model.root), size = bounds.getSize(new THREE.Vector3());
-      // The SCARs are traced from photographs, in more materials than the block studies.
-      const traced = study.id.startsWith('ff-scar');
-      expect(parts.length).toBeLessThanOrEqual(traced ? 12 : 6);
-      expect(parts.reduce((total, part) => total + part.geometry.getAttribute('position').count / 3, 0)).toBeLessThan(traced ? 24000 : 6500);
+      // All are traced from photographs, each material of the body and of the magazine one draw.
+      expect(parts.length).toBeLessThanOrEqual(15);
+      expect(parts.reduce((total, part) => total + part.geometry.getAttribute('position').count / 3, 0)).toBeLessThan(24000);
       expect(size.z).toBeGreaterThan(.65); expect(size.z).toBeLessThan(study.id === 'ff-intervention' ? 1.55 : 1.25); expect(size.x).toBeLessThan(study.id === 'ff-intervention' ? .27 : .16);
       expect(size.y).toBeGreaterThan(.2); expect(size.y).toBeLessThan(.55);
       for (const part of parts) expect(Array.from(part.geometry.getAttribute('position').array).every(Number.isFinite)).toBe(true);
@@ -44,14 +43,15 @@ describe('proxy weapon exterior studies', () => {
     expect(() => buildProxyWeapon('ff-strider' as Parameters<typeof buildProxyWeapon>[0])).toThrow(/Unknown/);
     const model = buildProxyWeapon('ff-oicw'), { muzzle, magazine, grip, launcherMuzzle, launcherMagazine } = model.sockets;
     expect(launcherMuzzle).toBeDefined(); expect(launcherMagazine).toBeDefined();
-    expect(launcherMuzzle!.position.y).toBeGreaterThan(muzzle.position.y + .08);
-    expect(muzzle.position.z).toBeLessThan(launcherMuzzle!.position.z);
+    // The real two bores are 50 mm apart, one over the other, with their muzzles level.
+    expect(launcherMuzzle!.position.y).toBeCloseTo(muzzle.position.y + .0495, 4);
+    expect(Math.abs(muzzle.position.z - launcherMuzzle!.position.z)).toBeLessThan(.006);
     expect(magazine.position.z).toBeLessThan(grip.position.z);
     expect(launcherMagazine!.position.z).toBeGreaterThan(grip.position.z);
     // Front sightlines meet each barrel's actual exterior rim, not a painted mark.
     model.root.updateMatrixWorld(true);
     for (const socket of [muzzle, launcherMuzzle!]) {
-      const ray = new THREE.Raycaster(new THREE.Vector3(socket === muzzle ? .014 : .034, socket.position.y, -1), new THREE.Vector3(0, 0, 1), 0, 2);
+      const ray = new THREE.Raycaster(new THREE.Vector3(socket === muzzle ? .0075 : .0125, socket.position.y, -1), new THREE.Vector3(0, 0, 1), 0, 2);
       const hits = ray.intersectObject(model.root, true);
       expect(hits.length).toBeGreaterThan(0);
       expect(Math.abs(hits[0].point.z - socket.position.z)).toBeLessThan(.006);
@@ -59,35 +59,34 @@ describe('proxy weapon exterior studies', () => {
     model.dispose();
   });
 
-  it('gives the QTS-11 its own launcher muzzle, open stock and asymmetric sensor silhouette', () => {
+  it('gives the QTS-11 a launcher muzzle set back over the rifle\'s, and a bolt handle out to the right', () => {
     const model = buildProxyWeapon('cc-qts11'), western = buildProxyWeapon('ff-oicw');
     const { muzzle, launcherMuzzle, launcherMagazine, grip } = model.sockets;
     expect(launcherMuzzle).toBeDefined(); expect(launcherMagazine!.position.z).toBeGreaterThan(grip.position.z);
-    expect(launcherMuzzle!.position.y).toBeGreaterThan(muzzle.position.y + .1);
-    expect(muzzle.position.z).toBeLessThan(launcherMuzzle!.position.z);
+    expect(launcherMuzzle!.position.y).toBeCloseTo(muzzle.position.y + .046, 4);
+    expect(muzzle.position.z).toBeLessThan(launcherMuzzle!.position.z - .1);
     model.root.updateMatrixWorld(true);
-    const ray = new THREE.Raycaster(new THREE.Vector3(.027, launcherMuzzle!.position.y, -1), new THREE.Vector3(0, 0, 1), 0, 2);
+    const ray = new THREE.Raycaster(new THREE.Vector3(.015, launcherMuzzle!.position.y, -1), new THREE.Vector3(0, 0, 1), 0, 2);
     expect(Math.abs(ray.intersectObject(model.root, true)[0].point.z - launcherMuzzle!.position.z)).toBeLessThan(.006);
-    // The offset pod extends farther on one side; the XM29 remains symmetric.
     const bounds = new THREE.Box3().setFromObject(model.root), other = new THREE.Box3().setFromObject(western.root);
-    expect(Math.abs(bounds.min.x) - bounds.max.x).toBeGreaterThan(.02);
-    expect(Math.abs(other.min.x + other.max.x)).toBeLessThan(.015);
+    expect(bounds.max.x + bounds.min.x).toBeGreaterThan(.015);
     expect(bounds.getSize(new THREE.Vector3()).y).toBeLessThan(other.getSize(new THREE.Vector3()).y);
     model.dispose(); western.dispose();
   });
 
   it('gives the Intervention a longer exposed profile, open carry handle and daylight through its stock', () => {
+    // As traced from photographs: 1,346 mm with the stock out, and slim but for the bolt handle.
     const model = buildProxyWeapon('ff-intervention'), longwatch = buildProxyWeapon('ff-longwatch');
     const bounds = new THREE.Box3().setFromObject(model.root), other = new THREE.Box3().setFromObject(longwatch.root);
-    expect(bounds.getSize(new THREE.Vector3()).z).toBeGreaterThan(other.getSize(new THREE.Vector3()).z + .22);
+    expect(bounds.getSize(new THREE.Vector3()).z).toBeGreaterThan(other.getSize(new THREE.Vector3()).z + .16);
     model.root.updateMatrixWorld(true);
-    for (const [y, z] of [[-.04, -.28], [.08, .34]]) {
+    for (const [y, z] of [[.007, -.40], [.055, .14], [-.02, .19]]) {
       const ray = new THREE.Raycaster(new THREE.Vector3(.5, y, z), new THREE.Vector3(-1, 0, 0), 0, 1);
       expect(ray.intersectObject(model.root, true)).toHaveLength(0);
     }
-    const front = new THREE.Raycaster(new THREE.Vector3(.025, .083, -1.1), new THREE.Vector3(0, 0, 1), 0, 2);
+    const front = new THREE.Raycaster(new THREE.Vector3(.009, .083, -1.1), new THREE.Vector3(0, 0, 1), 0, 2);
     expect(Math.abs(front.intersectObject(model.root, true)[0].point.z - model.sockets.muzzle.position.z)).toBeLessThan(.006);
-    expect(bounds.min.x).toBeLessThan(-.12); expect(bounds.max.x).toBeGreaterThan(.12);
+    expect(bounds.min.x).toBeGreaterThan(-.05); expect(bounds.max.x).toBeGreaterThan(.08);
     model.dispose(); longwatch.dispose();
   });
 
@@ -129,8 +128,8 @@ describe('proxy weapon exterior studies', () => {
     }
   });
 
-  it('authors real negative space through the carbine stock, the SCAR trigger guards and the bullpup carry bridge', () => {
-    for (const [id, y, z] of [['cc-qts11', .073, .24], ['ff-scar-l', .008, -.055], ['ff-scar-h', .008, -.058], ['cc-gatekeeper', .197, .02]] as const) {
+  it('authors real negative space through the QBZ-191 stock, the SCAR trigger guards and the bullpup carry bridge', () => {
+    for (const [id, y, z] of [['cc-network', .024, .268], ['ff-scar-l', .008, -.055], ['ff-scar-h', .008, -.058], ['cc-gatekeeper', .130, .005]] as const) {
       const model = buildProxyWeapon(id); model.root.updateMatrixWorld(true);
       const ray = new THREE.Raycaster(new THREE.Vector3(.5, y, z), new THREE.Vector3(-1, 0, 0), 0, 1);
       expect(ray.intersectObject(model.root, true)).toHaveLength(0);

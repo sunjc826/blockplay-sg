@@ -57,14 +57,14 @@ const ANCHORS: Record<string, Anchors> = {
     magazine: { name: 'p30-inspired__magazine', drum: false, bottom: .003, width: .0265, depth: .037, face: 0, band: 0, perRound: .0055 },
   },
   'mag-inspired': {
-    axisY: .22, barrel: { from: -.35, to: -.65, radius: .016 }, muzzle: -.71, gas: -.36,
-    rear: { y: .2, z: .434, width: .075, height: .13 },
-    magazine: { name: 'mag-inspired__magazine', drum: false, bottom: -.08, width: .13, depth: .18, face: 0, band: 0 },
+    axisY: .22, bulk: .3, barrel: { from: -.265, to: -.492, radius: .0146 }, muzzle: -.815, gas: -.528,
+    rear: { y: .172, z: .428, width: .046, height: .112 },
+    magazine: { name: 'mag-inspired__magazine', drum: false, bottom: -.0625, width: .094, depth: .100, face: 0, band: 0, tone: '#454b34' }, hiddenGas: true,
   },
   'cis50-inspired': {
-    axisY: .25, barrel: { from: -.28, to: -.89, radius: .026 }, muzzle: -.95, gas: -.3,
-    rear: { y: .25, z: .251, width: .16, height: .10 },
-    magazine: { name: 'cis50-inspired__magazine', drum: false, bottom: -.08, width: .18, depth: .18, face: 0, band: 0 },
+    axisY: .25, bulk: .5, barrel: { from: -.80, to: -1.262, radius: .0205 }, muzzle: -1.365, gas: -.675,
+    rear: { y: .222, z: .244, width: .080, height: .058 },
+    magazine: { name: 'cis50-inspired__magazine', drum: false, bottom: -.092, width: .150, depth: .150, face: 0, band: 0, tone: '#454b34' }, hiddenGas: true,
   },
 };
 
@@ -180,7 +180,7 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
         mesh(use(new THREE.BoxGeometry(spec.width + .003, .006, spec.depth + .003)), accent, 0, -height, 0, end); return;
       }
       // Named for the witness holes magazine-ammo.ts cuts in its back.
-      mesh(use(new RoundedBoxGeometry(spec.width, height, spec.depth, 2, .004)), steel, 0, spec.bottom - height / 2, spec.face, node).name = 'magazine-extension';
+      mesh(use(new RoundedBoxGeometry(spec.width, height, spec.depth, 2, .004)), spec.tone ? material(spec.tone, .84, .1) : steel, 0, spec.bottom - height / 2, spec.face, node).name = 'magazine-extension';
       mesh(use(new THREE.BoxGeometry(spec.width + .003, .006, spec.depth + .003)), accent, 0, spec.bottom - height, spec.face, node);
     }
   }

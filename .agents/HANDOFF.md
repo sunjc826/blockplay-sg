@@ -1,5 +1,12 @@
 # Blockplay: portable agent handoff
 
+## The last five guns, rebuilt and held closer (2026-12-31)
+
+- SCAR 20S, XM29, QBZ-95-1, QBZ-191 and QTS-11, redrawn from photographs and approved by the owner from pictures. What sits where, and
+  what was estimated: `docs/ARMORY.md`, "The last five". Every main gun but the MP5 has now been redone; the MP5 was already close.
+- The old block-built faction guns are gone from the code. No gun's figures changed.
+- Not checked: frame time (the models have more triangles), the owner's PC.
+
 ## The M16, XM8, MG4 and both SCARs, rebuilt and held closer (2026-12-31)
 
 - The second batch, redrawn from photographs and held close like the SAR 21. The owner approved them from pictures. What sits where,
@@ -23612,6 +23619,15 @@ a crown shows through the gaps there as it does to the eye.
   gone (`spallMarks` too). The nine hard surfaces now have three small shapes and three broken-out ones each, every one with its own hole.
 - The painters moved to `decal-painters.ts` and run in a worker, since there is seven times as much to paint. Rules: `docs/ARMORY.md`,
   "What was struck". Timber, bark and soft ground still have one shape each, turned and mirrored.
+
+## 2026-12-31: FN MAG, CIS 50MG and Foreign Intervention rebuilt from photographs
+
+- Third gun batch, approved by the owner from pictures. Real lengths, new shapes, every edition's add-ons and marks refitted, menu
+  pictures redrawn. The FN MAG and Intervention are held close; the fifty stays at arm's length. Looks only: no gun's figures changed.
+- What is published and what is estimated is in `docs/ARMORY.md`, "The FN MAG's, CIS 50MG's and Intervention's shapes".
+- Two tests described the old Intervention and were changed to the traced one: its length over the SCAR 20S, where daylight shows
+  through, its width, and how many parts it is made of.
+- Still in their old shapes: the SCAR 20S, OICW and the other faction guns. The MP5 is already close.
 
 ## 2027-01-01: The laser meets the crosshair again
 

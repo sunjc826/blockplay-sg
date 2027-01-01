@@ -365,6 +365,48 @@ widths, the SCARs' folded sights and the MG4's rear sight are estimates.
 - **Changing one.** As above, everything fitted to a gun is placed by number. Look at all six M16s, seven XM8s, six MG4s and both
   SCARs, and redraw the M16's menu pictures and all five outlines.
 
+## The FN MAG's, CIS 50MG's and Intervention's shapes
+
+The third batch, redrawn the same way on 2026-12-31. The owner approved them from pictures. Lengths are published ones: FN MAG 1,263 mm,
+CIS 50MG 1,670 mm with a 1,143 mm barrel, and the CheyTac M200 behind the Foreign Intervention 1,346 mm with its stock out. Sources
+disagree on the fifty (1,670 or 1,778 mm); the shorter is the bare gun. No true side photo of the fifty was found, so everything on it
+but those two lengths is an estimate, as are most widths and both ammunition boxes.
+
+- **Where.** `machine-gun-models.ts` (`buildMag`, `buildCis50`) and `intervention-model.ts`, all on `traceKit`.
+- **FN MAG.** Solid stock, bright gas collar, piston tube under the barrel, carrying handle folded to the right. Held close like the rifles.
+- **CIS 50MG.** Spade grips, slotted belt guides on both sides, a tall flip-up rear sight. It stays at arm's length, as a mounted gun
+  would. The left guide lifts with the feed cover.
+- **Intervention.** Kept tan, as the owner had it. The faction study is the same shape without the working parts.
+- **Boxes.** An edition with more rounds has a deeper box in the same olive. Boxes that are scaled whole grow down from the lid
+  (`edition-finish.ts`).
+- **Seen on others.** A gun longer than 1.3 m is drawn a little coarser in other people's hands (`figure-guns.ts`), so the fifty keeps to
+  the same limit as the rest.
+- **Changing one.** Look at all eight FN MAGs, seven CIS 50MGs and both Interventions, with sights fitted and bipods down, and redraw
+  the menu pictures, the skins shown on families 3 and 4, and the three outlines.
+
+## The last five: SCAR 20S, XM29, QBZ-95-1, QBZ-191 and QTS-11
+
+The fourth batch, redrawn the same way on 2026-12-31 and approved from pictures. All five are held close.
+
+| Gun | Length used | How sure |
+|---|---|---|
+| SCAR 20S (Smart Power) | 1,048 mm, FN's shorter figure | Its rail teeth, 10 mm apart in FN's own side photo, give the same |
+| XM29 (Peace Offering) | 890 mm | Published; good side photos of the earlier version, not the later Block 3 |
+| QBZ-95-1 (Strong Objection) | 743 mm | A museum's card and a clean side photo |
+| QBZ-191 (Consensus Builder) | 950 mm, stock out | Sources disagree; the Australian Army says 900 |
+| QTS-11 (Win-Win Cooperation) | 950 mm | Published, but only angled photos were found, so its shape is the least exact |
+
+Every width is an estimate.
+
+- **Where.** `longwatch-model.ts`, `oicw-model.ts` and `collective-models.ts`, on `traceKit` and `traced-proxy.ts`. The faction studies are the
+  same shapes. `proxy-weapon-models.ts` now holds only their descriptions and picks the builder.
+- **Magazines.** The SCAR 20S's and XM29's are longer than in the photos, for the 20 and 40 rounds they hold here.
+- **Launchers.** The XM29 changes a box in its stock. The QTS-11 takes a single grenade by hand, as the real one does, behind a bright bolt.
+- **Sights.** Each scope looks as large when aimed as it did before; `relief` in the model sets that. The Bilateral Accord's second sight is
+  a small round one beside the first, and its launcher aims through it.
+- **Cocking.** The SCAR 20S is cocked on its left side and the QBZ-95-1 from above, under its carrying handle.
+- **Changing one.** Look at all five, both launchers and both halves of the Bilateral Accord, and redraw the outlines.
+
 ## The MP5
 
 The submachine gun (family 19, since 2026-12-27) is free to everybody in its plain

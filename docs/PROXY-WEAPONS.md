@@ -14,19 +14,19 @@ is not expanded into matching assault/heavy/sniper classes.
 
 | Faction / specialist | Recommended reference | Original game study | Why start here |
 |---|---|---|---|
-| Freedom Force / Lancer experimental option | XM29 OICW · Block 3 | **Peace Offering · Escalation Clause** (`ff-oicw`) | Stacked rifle/launcher muzzles, bulky upper receiver, large sight housing and separate front/rear feed silhouettes |
+| Freedom Force / Lancer experimental option | XM29 OICW | **Peace Offering · Escalation Clause** (`ff-oicw`) | Stacked rifle/launcher muzzles, bulky upper receiver, large sight housing and separate front/rear feed silhouettes |
 | Freedom Force / Lancer option | FN SCAR-L | **Soft Power · Foreign Aid** (`ff-scar-l`) | Compact family upper, narrow curved magazine, shared folding-style stock and a low reflex hood |
 | Freedom Force / Wayfinder option | FN SCAR-H | **Hard Power · Strings Attached** (`ff-scar-h`) | Broader receiver and magazine well, wider straight magazine, prism optic; distinct from the Smart Power precision configuration |
 | Freedom Force / Wayfinder | FN Mk 20 / SCAR 20S | **Smart Power · Targeted Assistance** (`ff-longwatch`) | Extended upper, precision stock, short box magazine, large scope and folded bipod give the observer a distinct long silhouette |
 | Freedom Force / Wayfinder precision option | CheyTac M200 Intervention | **Foreign Intervention** (`ff-intervention`) | Exposed long barrel, round fore-end, under-barrel carry handle, twin stock rods, bipod and rear monopod |
-| Collective Corps / Bastion | QBZ-95 family | **Strong Objection No. 496 · Final Warning No. 497** (`cc-gatekeeper`) | Bullpup magazine behind the hand, raised open carry bridge, integrated rear stock and pointed fore-end give the protected-entry specialist a different equipment language |
+| Collective Corps / Bastion | QBZ-95 family | **Strong Objection No. 496 · Final Warning No. 497** (`cc-gatekeeper`) | Bullpup magazine behind the hand, raised open carrying handle, integrated rear stock and short ribbed fore-end give the protected-entry specialist a different equipment language |
 | Collective Corps / Conductor | QBZ-191 family | **Consensus Builder · Unanimous Vote** (`cc-network`) | Conventional forward magazine, continuous rail and stepped adjustable-stock shape suit a modern sensor-coordination concept |
-| Collective Corps / Conductor experimental option | QTS-11 integrated combat system | **Win-Win Cooperation · Mutual Benefit** (`cc-qts11`) | Dual projecting barrels, a slimmer upper launcher shell, open stock and offset sight/sensor housing contrast with the XM29 |
+| Collective Corps / Conductor experimental option | QTS-11 integrated combat system | **Win-Win Cooperation · Mutual Benefit** (`cc-qts11`) | A short launcher barrel over a long rifle barrel, one deep shell and a bolt handle at the stock contrast with the XM29 |
 
 The shortlist is an art-direction recommendation. It is not a claim that any
 real unit equips these weapons together, or that their real performance defines
-the game's statistics. Exterior proportions are interpreted for the existing
-low-poly style, not authored as dimensional replicas.
+the game's statistics. Since 2026-12-31 every one is traced from photographs at
+its published length; [ARMORY.md](ARMORY.md) says how sure each size is.
 
 **Alternative:** QBU-191-inspired precision/observation equipment could replace
 the older bullpup direction if a coherent modern 191-family identity becomes
@@ -156,13 +156,9 @@ asserted here as confirmed aliases.
 
 ## Model interpretation
 
-**Peace Offering · Escalation Clause (XM29 OICW):** replaces the retired compact-carbine study. The visual
-reference is the boxy Block 3 exterior: a broad upper launcher body over a
-smaller projecting rifle, two bore heights, a rear launcher-feed box, a forward
-rifle magazine and a large chamfered sight housing. Freedom Force's sand/bone
-shell, dark hardware, steel-blue side covers and amber marks adapt the reference
-to the faction. Both muzzle openings and the supported sight case have real
-geometry. The family/signature naming follows the agreed Freedom Force pattern.
+**Peace Offering · Escalation Clause (XM29 OICW):** traced from side photographs of the earlier XM29, not the later Block 3: a 20 mm
+barrel over a short carbine, their muzzles level, a magazine for each and a tall solid sight housing. Freedom Force's sand shell, dark
+hardware, steel-blue panels and amber marks adapt it to the faction.
 
 The gallery shows the dual muzzle/feed arrangement as exterior art. The lower rifle muzzle
 and upper launcher muzzle have separate optional art sockets, as do the two
@@ -185,37 +181,21 @@ Mythic cargo version now has a manual bolt cycle, a live 6× sight, .408
 magazines, a deployable bipod and weapon-specific recorded action audio. The
 gallery retains its static review pose; the rear monopod remains static.
 
-**Win-Win Cooperation · Mutual Benefit (QTS-11):** a narrower slate/graphite upper launcher shell sits above a
-conventional rifle with a forward curved magazine. Two projecting muzzle
-openings, a skeletal stock with real negative space, a supported long sight and
-an offset jade sensor pod create an asymmetric silhouette. Cinnabar marks keep
-it within Collective Corps' palette. These exterior choices contrast with the
-XM29's broad rear body and launcher-feed box in color and grayscale. The model
-has a launcher muzzle and a short launcher box behind the grip, added when it
-became playable, with the open stock still clear. Stock proportions, pod shape and faction panels are stylized
-art choices, not a dimensional reproduction of a particular production variant.
-Its cargo version has a working 20 mm impact launcher mode; no sight electronics
+**Win-Win Cooperation · Mutual Benefit (QTS-11):** traced from angled photographs of both its sides: one deep stepped shell, a short
+launcher barrel over a long rifle barrel, a bright launcher bolt with its handle turned down on the right, and a rangefinder box under a
+tall scope. Graphite with small jade and cinnabar marks. Its cargo version has a working 20 mm impact launcher mode; no sight electronics
 or targeting behavior is implemented.
 
-**Smart Power · Targeted Assistance:** bone/sand furniture, long upper rail, broad precision cheek rest,
-shorter straight magazine, large tube optic and folded bipod. Its precision stock, long scope and folded bipod distinguish it from the
-SCAR-L and SCAR-H studies. The tall optic and
-stock profile must remain readable in grayscale. The fore-end uses actual
-openings; the sight lenses are opaque material studies, not functional scopes.
+**Smart Power · Targeted Assistance:** traced from FN's side photo of the SCAR 20S: a long slotted fore-end, precision stock with a black
+cheek rest, straight magazine, tube scope and a bipod folded under the fore-end. Sand with dark hardware. In the gallery the scope's lenses
+are opaque.
 
-**Strong Objection No. 496 · Final Warning No. 497:** graphite body, jade fore-end inserts, a small cinnabar marker,
-curved rear magazine and open carry bridge. The existing SAR 21 is already a
-bullpup, so magazine position alone does not create enough distinction. Keep the
-QBZ-inspired bridge and compact pointed fore-end prominent; avoid copying the
-SAR's long integrated cylindrical optic housing. The bridge and trigger guard
-have real negative space rather than a dark painted rectangle.
+**Strong Objection No. 496 · Final Warning No. 497:** traced from a museum's QBZ-95-1: a short ribbed fore-end, a curved magazine behind the
+hand and an open carrying handle with the cocking hook under it. Graphite with a small jade panel and cinnabar marker. The SAR 21 is a
+bullpup too, so keep the open handle prominent; it and the trigger guard are real openings.
 
-**Consensus Builder · Unanimous Vote:** slate receiver, graphite stock/fore-end and jade observation-optic
-casing. Preserve the forward magazine, low straight upper, stepped telescoping
-stock and compact angular optic. It is visually distinct from the QBZ-95 study's
-bullpup architecture, while its panels and restrained cinnabar identification
-mark keep the two in one faction. The observation optic does not detect or mark
-anyone in gameplay.
+**Consensus Builder · Unanimous Vote:** traced from a photograph of the QBZ-191: a long low upper with a full rail, curved forward
+magazine, sliding stock and a small scope in a jade casing. The scope does not detect or mark anyone in gameplay.
 
 No real manufacturer logos, national flags, specifications for fabrication,
 weapon purchases or ballistics are added. Faction weapon names are fictional;
@@ -224,11 +204,11 @@ Cooperation.
 
 ## Existing systems and integration boundary
 
-- `src/game/proxy-weapon-models.ts` owns the eight studies, reference links,
-  geometry builder, grip/foregrip/magazine/muzzle art sockets and disposal. The
+- `src/game/proxy-weapon-models.ts` owns the eight studies, reference links and
+  the choice of builder; `traced-proxy.ts` places the grip/foregrip/magazine/muzzle art sockets and disposal. The
   experimental systems also have optional launcher muzzle art sockets; only
-  the XM29 has a rear-feed art socket.
-  Outside surfaces merge by material, using at most six weapon mesh draws.
+  both have a rear-feed art socket too.
+  Outside surfaces merge by material, using at most fifteen weapon mesh draws.
 - `src/components/ProxyWeaponStudies.tsx` provides the review page inside the
   existing faction-design route. The operator gallery still uses the original
   generic rifle/marksman placeholders. All eight designs now also have playable cargo variants,
