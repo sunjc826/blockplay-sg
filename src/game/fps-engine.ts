@@ -232,7 +232,7 @@ import { DEFLECT_LINE } from './armor-inserts';
 import { muzzleSocket, railEmitters } from './weapon-accessory-models';
 import { poseMP5Pair } from './mp5-model';
 import { accessorySpreadScale, hasLaser, hasLight, type MuzzleDevice, type RailDevice } from './weapon-accessories';
-import { createRailEffects, laserShotLine, railDeviceAim } from './weapon-rail-effects';
+import { createRailEffects, laserShotLine, railDeviceAim, railZero } from './weapon-rail-effects';
 import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { separateInstancedMaterials } from './instanced-materials';
 import { createOpticReflectionRenderer } from './weapon-reflections';
@@ -879,6 +879,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const laserRay = new THREE.Raycaster(), railFrom = new THREE.Vector3(), railTo = new THREE.Vector3(), railLight = new THREE.Vector3(), railForward = new THREE.Vector3(), railLightForward = new THREE.Vector3(), shotLaser = new THREE.Vector3();
   /** Whether the laser on the weapon in hand was lit and drawn last frame: only then do hip shots follow it. */
   let laserLive = false;
+  /** What takes the carried pose out of the laser and torch; a shot's also takes out the lean away from a wall, which firing ends. */
+  const carryZero = new THREE.Quaternion(), shotZero = new THREE.Quaternion();
   /** B/L: independent laser/light switches, shared across weapons. X: canted onto the offset dot, and how far over the weapon is. */
   const weaponDevices = createWeaponDevices();
   const scopeZoom = createScopeZoom(), scopeWheel = createScopeZoomWheel(), weaponWheel = createScopeZoomWheel();
@@ -2659,9 +2661,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
    * The laser's beam and dot and the torch, from the emitters on the weapon in
    * hand. The viewmodel is drawn in camera space, so an emitter's place there
    * goes through the camera to reach the world, and so does the way it points.
-   * Each is sighted from the eye along the gun's own direction: a gun held at
-   * rest puts the dot where the crosshair is, which is where the round goes,
-   * and one turned aside by a reload, an inspection or a sprint takes it along.
+   * Each is sighted from the eye along the gun's own direction, less the angle
+   * it is carried at (`carryZero`): a gun held at rest puts the dot where the
+   * crosshair is, which is where the round goes, and one turned aside by a
+   * reload, an inspection or a sprint takes it along.
    */
   function updateRail(active: boolean, nightVision = false) {
     const model = weapons[hud.weapon], spec = specs[hud.weapon];
@@ -2678,7 +2681,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (emitters.laser && laserOn) {
       emitters.laser.updateWorldMatrix(true, false);
       camera.localToWorld(emitters.laser.getWorldPosition(railFrom));
-      laserRay.set(camera.position, railDeviceAim(emitters.laser, camera, railForward)); laserRay.near = .05; laserRay.far = 150;
+      laserRay.set(camera.position, railDeviceAim(emitters.laser, camera, railForward, carryZero)); laserRay.near = .05; laserRay.far = 150;
       const hit = stopAtWater(visibleHits(laserRay, gameplayCandidates(), 1))[0];
       railTo.copy(hit?.point ?? laserRay.ray.at(150, railTo));
       laser = { from: railFrom, to: railTo, hit: !!hit }; laserLive = true;
@@ -2686,7 +2689,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     let light: Parameters<typeof railEffects.update>[0]['light'];
     if (emitters.light && lightOn) {
       emitters.light.updateWorldMatrix(true, false);
-      light = { from: camera.localToWorld(emitters.light.getWorldPosition(railLight)), direction: railDeviceAim(emitters.light, camera, railLightForward) };
+      light = { from: camera.localToWorld(emitters.light.getWorldPosition(railLight)), direction: railDeviceAim(emitters.light, camera, railLightForward, carryZero) };
     }
     railEffects.update({ camera, laser, light, nightVision, dark: atmosphere.light.lighting.shift });
   }
@@ -3750,6 +3753,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const wall = wallHold(specs[primaryWeaponFamily(hud.weapon)].id);
     rig.position.x += pressed * wall.x; rig.position.y += pressed * wall.y; rig.position.z += pressed * wall.z;
     rig.rotation.x += pressed * wall.pitch; rig.rotation.y += pressed * wall.yaw; rig.rotation.z += pressed * wall.roll;
+    // The laser and torch are set for the gun as it is carried, so at rest they meet the crosshair.
+    const atRest = gunHold(specs[primaryWeaponFamily(hud.weapon)].id);
+    railZero(atRest.pitch * (1 - aim), atRest.yaw * (1 - aim), carryZero);
+    railZero(atRest.pitch * (1 - aim) + pressed * wall.pitch, atRest.yaw * (1 - aim) + pressed * wall.yaw, shotZero);
     const inspection = inspectMotion(inspectElapsed === null ? 0 : inspectElapsed / INSPECT_DURATION);
     // Keep the hands on the weapon; reduced motion uses a smaller turn and lift.
     const inspectScale = motionPreference?.matches ? .25 : 1;
@@ -4548,7 +4555,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // A lit laser marks where the muzzle points, which sway, recoil and a turn can carry off the crosshair.
     // From the hip the round goes to the dot; the spread below is still thrown around it.
     const beam = laserLive && !vehicles.active ? railEmitters(weapons[hud.weapon], weapon).laser : undefined;
-    if (beam) laserShotLine(ray.ray.direction, railDeviceAim(beam, camera, shotLaser), smoothStep(aimProgress));
+    if (beam) laserShotLine(ray.ray.direction, railDeviceAim(beam, camera, shotLaser, shotZero), smoothStep(aimProgress));
     const rangeLimit = weaponRange(specs[hud.weapon]);
     ray.near = 0; ray.far = rangeLimit;
     if (vehicles.mounted && vehicles.canUseFirearm) {

@@ -11,7 +11,9 @@ import { buildSightHousing } from './weapon-sight-housings';
 import { fitWeaponOptic, getWeaponSight } from './weapon-optics';
 import { buildServiceWeapon } from './service-weapon-models';
 import { hardwareByPart } from './weapon-hardware';
-import { railDeviceAim } from './weapon-rail-effects';
+import { railDeviceAim, railZero } from './weapon-rail-effects';
+import { gunHold, wallHold } from './weapon-hold';
+import { FPS_WEAPONS } from './fps-rules';
 
 const resolved = (id: string) => {
   const item = itemById(id)!, base = createProfile();
@@ -114,6 +116,27 @@ describe('the models', () => {
       railDeviceAim(emitter, camera, aim);
       expect(aim.y).toBeCloseTo(-Math.sin(20 * Math.PI / 180));
       expect(Math.atan2(-aim.z, aim.x)).toBeCloseTo(30 * Math.PI / 180);
+    }
+  });
+  it('meets the crosshair with the gun as it is carried, and leaves it only as the gun swings', () => {
+    const emitter = new THREE.Object3D(), rig = new THREE.Group(); rig.add(emitter);
+    const camera = new THREE.PerspectiveCamera(); camera.rotation.set(.3, 1.1, 0, 'YXZ'); camera.updateMatrixWorld(true);
+    const crosshair = camera.getWorldDirection(new THREE.Vector3()), aim = new THREE.Vector3(), zero = new THREE.Quaternion();
+    const pose = (pitch: number, yaw: number, roll: number) => { rig.rotation.set(pitch, yaw, roll); rig.updateMatrixWorld(true); };
+    for (const { id } of FPS_WEAPONS) {
+      const hold = gunHold(id), wall = wallHold(id);
+      // Halfway up to the eye, and rolled over onto an offset dot, as well as at rest.
+      for (const out of [1, .5]) for (const cant of [0, -.27]) {
+        pose(hold.pitch * out, hold.yaw * out, hold.roll * out + cant);
+        expect(railDeviceAim(emitter, camera, aim, railZero(hold.pitch * out, hold.yaw * out, zero)).angleTo(crosshair), id).toBeLessThan(1e-5);
+      }
+      // Leaning away from a wall the beam goes with the gun, but a shot brings the gun back first.
+      pose(hold.pitch + wall.pitch, hold.yaw + wall.yaw, hold.roll + wall.roll);
+      expect(railDeviceAim(emitter, camera, aim, railZero(hold.pitch, hold.yaw, zero)).angleTo(crosshair), id).toBeGreaterThan(.3);
+      expect(railDeviceAim(emitter, camera, aim, railZero(hold.pitch + wall.pitch, hold.yaw + wall.yaw, zero)).angleTo(crosshair), id).toBeLessThan(1e-5);
+      // Recoil still lifts it, by what the recoil is.
+      pose(hold.pitch + .05, hold.yaw, hold.roll);
+      expect(railDeviceAim(emitter, camera, aim, railZero(hold.pitch, hold.yaw, zero)).angleTo(crosshair), id).toBeCloseTo(.05, 3);
     }
   });
   it('seats the canted dot on its own rail mount and keeps the window clear of the prism', () => {

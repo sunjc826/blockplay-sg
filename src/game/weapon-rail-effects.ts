@@ -27,13 +27,26 @@ export interface RailEffectsFrame {
 /**
  * Where a rail device on the weapon in hand points, in world space. The
  * emitter looks down the bore (−Z) and the viewmodel is posed in camera space,
- * so its direction there goes through the camera. A gun at rest lies along the
- * eye line and gives the camera's own forward; a gun turned by a reload, an
- * inspection, a sprint or recoil turns the beam with it.
+ * so its direction there goes through the camera. `zero` (see `railZero`) takes
+ * out the angle the gun is carried at, so a gun at rest gives the camera's own
+ * forward; a gun turned by a reload, an inspection, a sprint or recoil turns
+ * the beam with it.
  */
-export function railDeviceAim(emitter: THREE.Object3D, camera: THREE.Object3D, into: THREE.Vector3) {
-  return into.set(0, 0, -1).transformDirection(emitter.matrixWorld).transformDirection(camera.matrixWorld);
+export function railDeviceAim(emitter: THREE.Object3D, camera: THREE.Object3D, into: THREE.Vector3, zero?: THREE.Quaternion) {
+  into.set(0, 0, -1).transformDirection(emitter.matrixWorld);
+  if (zero) into.applyQuaternion(zero);
+  return into.transformDirection(camera.matrixWorld);
 }
+
+const zeroAngles = new THREE.Euler();
+/**
+ * The laser's and torch's zero. Many guns are carried with the muzzle tipped a
+ * degree or three up and in (`weapon-hold`), which is only how they look best:
+ * the device is set so that it meets the crosshair from that pose. Takes the
+ * pose's pitch and yaw as the rig has them. Its roll turns the gun about its
+ * own bore and moves nothing.
+ */
+export const railZero = (pitch: number, yaw: number, into: THREE.Quaternion) => into.setFromEuler(zeroAngles.set(pitch, yaw, 0)).invert();
 
 /**
  * Candela of red light a laser's spot throws back onto what is around it. A

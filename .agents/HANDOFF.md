@@ -23612,3 +23612,11 @@ a crown shows through the gaps there as it does to the eye.
   gone (`spallMarks` too). The nine hard surfaces now have three small shapes and three broken-out ones each, every one with its own hole.
 - The painters moved to `decal-painters.ts` and run in a worker, since there is seven times as much to paint. Rules: `docs/ARMORY.md`,
   "What was struck". Timber, bark and soft ground still have one shape each, turned and mirrored.
+
+## 2027-01-01: The laser meets the crosshair again
+
+- The owner saw the laser dot off the crosshair, with hip shots going to the dot. The closer holds of 30 and 31 December carry the gun
+  tipped about 2.5° up and 1.3° in, and the laser and torch took that as where the gun points. They are now zeroed to the carry
+  (`railZero`), so a new hold in `weapon-hold.ts` needs nothing done for them. Recoil, turns and reloads still swing them.
+- Hip shots still go to the dot, as the owner asked in November. A shot fired nose to a wall goes to the crosshair: the lean away from
+  the wall is only a picture.
