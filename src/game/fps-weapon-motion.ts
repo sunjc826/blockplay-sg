@@ -122,14 +122,13 @@ const openKeys: readonly Key[] = [...magazineChange,
   [1.30, -.025, .045, -.015, -.01, -.02, .05, 0],
   [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
 ];
-// A rifle with its catch on the left: the gun comes back up level, so the left hand is seen to reach the catch, and rolls
-// over as it lands, to bring the port up to the eye while the bolt runs home and for a moment after.
+// A rifle with its catch on the left: the gun comes back up level, so the left hand is seen to reach the catch, and stays
+// level while the bolt runs home, which only nudges it forward.
 const catchKeys: readonly Key[] = [...magazineChange,
   [.96, -.07, .12, -.02, .03, .10, -.10, 0],
-  [1.09, -.075, .12, -.01, .04, .08, -.04, 0],
-  [CHARGE.release, -.10, .13, 0, .02, -.02, .50, 0],
-  [1.21, -.13, .15, -.02, -.10, -.06, 1.02, 0],
-  [1.30, -.12, .14, -.01, -.10, -.05, .98, 0],
+  [CHARGE.release, -.072, .115, -.01, .04, .08, -.05, 0],
+  [1.21, -.060, .095, -.04, -.02, .06, -.04, 0],
+  [1.30, -.035, .055, -.015, -.01, .03, -.02, 0],
   [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
 ];
 /** The left hand at a rifle's bolt catch: how far it has come there (0..1), and how far off the gun it still is, in metres. */

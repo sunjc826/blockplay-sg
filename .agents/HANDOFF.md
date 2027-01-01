@@ -23676,6 +23676,13 @@ a crown shows through the gaps there as it does to the eye.
   empty and in the rack at the start of a life, the P30 and the SCARs in that rack. It now goes back to the elbow, below the picture.
 - `arm-ends.test.ts` checks every gun for it. `gun-in-hand.html` now poses the hands again once the gun is in place, as the game does.
 
+## 2027-01-01: The four rifles no longer roll over in a reload from empty
+
+- The owner disliked the sharp roll that showed the port on the M16, SCAR-L, SCAR-H and SCAR 20S. The gun now stays level while the hand works
+  the catch (`catchKeys`). The bolt still stays back and runs home; no timing changed.
+- Show a gun's state through inspecting it, not by turning it in a reload. The owner suggested several levels of inspection, as Gray Zone
+  Warfare has on V, Shift+V and Alt+V. Nothing is built yet: inspection is K, looks only, and never works the action.
+
 ## 2027-01-01: The screen no longer blinks black in rapid fire
 
 - The owner saw the screen blink black at random while firing. The vapour behind a bullet (`bullet-streaks.ts`, since 29 December) now and

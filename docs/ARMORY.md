@@ -355,7 +355,8 @@ them from pictures. Widths that no photo showed head-on are estimates. Every bor
   | SCAR-L, SCAR-H, SCAR 20S | pressing the pad above the magazine catch on the left (`press`) | bolt and handle together |
   | G36, XM8 | a short tug on the handle (`tug`) | bolt and handle together; the handle swings out to the hand |
 
-  Held normally, the port cannot be seen from the player's eye, so the M16 and SCARs roll over as the catch is worked (`catchKeys`).
+  Held normally, the port cannot be seen from the player's eye. The M16 and SCARs used to roll over to show it as the catch was worked; the
+  owner found that forced, so they stay level (`catchKeys`).
   Sources: FN's manuals for the SCAR 16S, 17S and 20S; HK's SL8 manual for the G36's action; US service training material for the M16. HK's
   XM8 leaflet does not say how its bolt is let go, so the tug is taken from the G36. How far each bolt stands back is an estimate. The liberty
   taken with the P30 applies here too: the bolt also stays back if the last round is fired with the magazine out. Other players' guns
