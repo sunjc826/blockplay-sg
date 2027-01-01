@@ -101,6 +101,19 @@ const originalTopKeys: readonly Key[] = [...magazineChange,
   [1.30, -.03, .05, -.02, -.03, .05, -.14, 0],
   [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
 ];
+/** Guns modelled to stop open on the last round. Their empty reload finds the action already back and only lets it go. */
+export const LOCKS_OPEN: ReadonlySet<string> = new Set(['p30-inspired']);
+// An open pistol: the gun comes back up level with its open port turned a little to the eye, the firing
+// thumb drops the catch, and the slide running home carries the gun forward.
+const openKeys: readonly Key[] = [...magazineChange,
+  [CHARGE.reach, -.055, .115, -.02, .02, -.09, .20, 0],
+  [CHARGE.release, -.055, .110, -.01, .035, -.10, .23, 0],
+  [1.20, -.048, .090, -.045, -.03, -.07, .16, 0],
+  [1.30, -.025, .045, -.015, -.01, -.02, .05, 0],
+  [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
+];
+/** The thumb on the catch of an open action, 0..1: laid on it, pressed at the release, then back round the grip. */
+export const catchPress = (time: number) => smoothStep((time - 1.0) / (CHARGE.release - 1.0)) * (1 - smoothStep((time - 1.20) / .12));
 /** How far the charging handle is drawn back, 0..1: racked, held, then let fly. */
 function handleTravel(t: number, style: ReloadStyle) {
   if (t <= CHARGE.reach || t >= CHARGE.home) return 0;
@@ -116,18 +129,19 @@ function samplePose(keys: readonly Key[], t: number) {
   const a = keys[index], b = keys[index + 1], s = smoothStep((t - a[0]) / (b[0] - a[0]));
   return a.slice(1).map((value, i) => value + (b[i + 1] - value) * s);
 }
-export function reloadMotion(progress: number, empty = false, side: HandleSide = 'right', style: ReloadStyle = 'improved') {
-  const p = Math.max(0, Math.min(1, progress)), t = p * reloadLength(empty), keys = !empty ? tacticalKeys : side === 'right' ? rightKeys : side === 'left' || style === 'original' ? originalTopKeys : topKeys;
+/** `side` is where the handle is worked, or `open` for an action that stopped back on the last round and needs no working. */
+export function reloadMotion(progress: number, empty = false, side: HandleSide | 'open' = 'right', style: ReloadStyle = 'improved') {
+  const p = Math.max(0, Math.min(1, progress)), t = p * reloadLength(empty), keys = !empty ? tacticalKeys : side === 'open' ? openKeys : side === 'right' ? rightKeys : side === 'left' || style === 'original' ? originalTopKeys : topKeys;
   const v = samplePose(keys, t);
   return { x: v[0], y: v[1], z: v[2], pitch: v[3], yaw: v[4], roll: v[5], magazineDrop: t >= .16 && t <= .34
       ? (t < .205 ? .015 * smoothStep((t - .16) / .045) : t < .275 ? .015 + .315 * smoothStep((t - .205) / .07) : .33 - .03 * smoothStep((t - .275) / .065)) : v[6],
     magazineVisible: t < .38 || t > MAG_IN_START,
     handToMagazine: smoothStep(t / .16) * (1 - smoothStep((t - .74) / (empty ? .12 : .20))),
-    handToHandle: empty ? smoothStep((t - .80) / .14) * (1 - smoothStep((t - CHARGE.home) / .12)) : 0,
+    handToHandle: empty && side !== 'open' ? smoothStep((t - .80) / .14) * (1 - smoothStep((t - CHARGE.home) / .12)) : 0,
     // A belt lies in the feed tray (1) or hangs free from its box (0): peeled
     // out as the box comes off, laid back in before the cover closes.
     beltSeated: t < MAG_IN_START ? 1 - smoothStep((t - .16) / .12) : smoothStep((t - .58) / .12),
-    action: empty ? handleTravel(t, style) : 0,
+    action: !empty ? 0 : side === 'open' && t < CHARGE.release ? 1 : handleTravel(t, style),
   };
 }
 /** A small, steady cant exposes the feed tray while the other hand works.
@@ -147,7 +161,7 @@ export function beltWeaponMotion(progress: number, empty = false, style: ReloadS
  * the additive contact impulses remain independent of this presentation pose. */
 export function weaponReloadMotion(progress: number, empty: boolean, weapon: Pick<WeaponSpec, 'id' | 'feed'>, style: ReloadStyle = 'improved') {
   if (weapon.feed === 'belt') return beltWeaponMotion(progress, empty, style);
-  const motion = reloadMotion(progress, empty, handleSide(weapon.id), style);
+  const motion = reloadMotion(progress, empty, LOCKS_OPEN.has(weapon.id) ? 'open' : handleSide(weapon.id), style);
   const time = Math.max(0, Math.min(1, progress)) * reloadLength(empty);
   if (weapon.id === 'p30-inspired' && style === 'improved' && time < PISTOL_FLICK_POSE[PISTOL_FLICK_POSE.length - 1][0]) {
     const [x, y, z, pitch, yaw, roll] = samplePose(PISTOL_FLICK_POSE, time);
@@ -278,14 +292,15 @@ const PISTOL_FLICK_POSE: readonly Key[] = [
 export const MAG_IN_START = .47;
 // A body-sourced magazine first travels from the pouch to the lip of the well.
 export const POUCH_INSERT_START = .67;
-export function reloadStage(remaining: number, empty = false, insertStart = MAG_IN_START) {
+/** `open` is an action already back: nothing draws it, so there is no BOLT BACK. */
+export function reloadStage(remaining: number, empty = false, insertStart = MAG_IN_START, open = false) {
   if (remaining <= 0) return '';
   const t = (1 - remaining) * reloadLength(empty);
   if (t < .16) return 'RELOADING';
   if (t < insertStart) return 'MAG OUT';
   if (t < .74) return 'MAG IN';
   if (!empty) return t < .94 ? 'SEAT MAG' : 'READY';
-  return t < CHARGE.reach ? 'SEAT MAG' : t < CHARGE.release ? 'BOLT BACK' : t < 1.28 ? 'CHAMBER' : 'READY';
+  return t < (open ? CHARGE.release : CHARGE.reach) ? 'SEAT MAG' : t < CHARGE.release ? 'BOLT BACK' : t < 1.28 ? 'CHAMBER' : 'READY';
 }
 
 /** Guns whose reload recordings were made for each movement, so they start on it rather than on the stage's name. */
@@ -293,6 +308,6 @@ export const OWN_RELOAD_SOUNDS: ReadonlySet<string> = new Set(['m16-inspired', '
 /** Only emit a cue when the animation crosses into a new action. */
 export function reloadSoundContact(previous: number, remaining: number, empty: boolean, weaponId: string, fromPouch: boolean) {
   const insertStart = OWN_RELOAD_SOUNDS.has(weaponId) && fromPouch ? POUCH_INSERT_START : MAG_IN_START;
-  const stage = reloadStage(remaining, empty, insertStart);
-  return stage === reloadStage(previous, empty, insertStart) ? '' : stage;
+  const open = LOCKS_OPEN.has(weaponId), stage = reloadStage(remaining, empty, insertStart, open);
+  return stage === reloadStage(previous, empty, insertStart, open) ? '' : stage;
 }

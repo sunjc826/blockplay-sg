@@ -3,10 +3,10 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { Rotate3d } from 'lucide-react';
 import { tapProps } from './touch-tap';
 import type { FpsHud } from '../game/fps-engine';
-import { RELOAD_POINTS, reloadShare, type WeaponSpec } from '../game/fps-rules';
+import { FPS_WEAPONS, RELOAD_POINTS, reloadShare, type WeaponSpec } from '../game/fps-rules';
 import { itemById, tierRank } from '../game/armory-catalog';
 import { useGunRecords } from '../game/gun-records';
-import { MAG_IN_START, reloadStage } from '../game/fps-weapon-motion';
+import { LOCKS_OPEN, MAG_IN_START, reloadStage } from '../game/fps-weapon-motion';
 import { fillFraction, magazineDisplay } from '../game/hud-motion';
 import { useReducedMotion } from '../game/use-reduced-motion';
 import { SHORT_SCREEN, useMediaQuery } from '../game/use-media-query';
@@ -26,7 +26,7 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
   const tier = itemById(weapon.equipment?.variant ?? '')?.tier, rare = tier && tierRank(tier) >= tierRank('Elite') ? tier : null;
   const magnified = (weapon.optic === 'integrated' || weapon.optic === 'precision') && !hud.canted;
   const record = useGunRecords()[weapon.equipment?.variant ?? ''];
-  const reloading = hud.reloading > 0, stage = reloadStage(hud.reloading, hud.reloadEmpty);
+  const reloading = hud.reloading > 0, stage = reloadStage(hud.reloading, hud.reloadEmpty, MAG_IN_START, LOCKS_OPEN.has(FPS_WEAPONS[hud.weapon].id));
   // Truthful digits, except through a reload — see `hud-motion.ts`.
   // The digits are the magazine; a chambered round shows beside them as +1.
   const capacity = hud.magazineCapacity ?? weapon.capacity, reloadCapacity = hud.reloadCapacity ?? capacity;

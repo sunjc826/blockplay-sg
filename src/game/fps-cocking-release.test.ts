@@ -3,11 +3,12 @@ import { expect, it } from 'vitest';
 import { FPS_WEAPONS, reloadLength } from './fps-rules';
 import { readyEnergy } from './fps-reload-energy';
 import { createWeaponHandling } from './fps-viewmodel';
-import { handleSide, READY_BEATS, READY_SECONDS, readyMotion } from './fps-weapon-motion';
+import { handleSide, LOCKS_OPEN, READY_BEATS, READY_SECONDS, readyMotion } from './fps-weapon-motion';
 import { buildServiceWeapon } from './service-weapon-models';
 import { disposeModel } from './armory-visuals';
 
-for (const [index, spec] of FPS_WEAPONS.entries()) {
+// An action left open by the last round is let go by its catch: fps-pistol-reload.test.ts.
+for (const [index, spec] of FPS_WEAPONS.entries()) if (!LOCKS_OPEN.has(spec.id)) {
   const machineGun = spec.feed === 'belt' || spec.feed === 'drum';
   it(`${spec.name}: ${machineGun ? 'retains MG handling' : 'releases rearward, flicks clear and returns independently'}`, () => {
     const model = buildServiceWeapon(spec.id) ?? new THREE.Group();

@@ -60,7 +60,8 @@ interface Mount {
 /** The machine guns' rear sight stands in the line of a sight on the feed cover, so it folds. */
 const REAR_SIGHT = ['rear-sight', 'rear-sight-pedestal', 'rear-index-mark'];
 const MOUNTS: Record<string, Mount> = {
-  'p30-inspired': { base: .2122, z: .034 },
+  // Behind the ejection port, on the slide, which carries it back with every shot.
+  'p30-inspired': { base: .2122, z: .052, carrier: 'slide' },
   'sar21-inspired': { base: .2585, z: .07, rail: { y: .2485, length: .165, z: .034, teeth: 7 } },
   'ultimax-inspired': { base: .2435, z: .108, rail: { y: .2335, length: .126, z: .108, teeth: 6 } },
   'mg4-inspired': { base: .2618, z: -.04, carrier: 'feed-cover', folds: REAR_SIGHT },
@@ -334,7 +335,7 @@ export function buildSightHousing(group: THREE.Group, platform: string, sight: S
   } else {
     // A long eye-relief scope in two rings on a slide-ride mount.
     const unit = new THREE.Group(); unit.name = 'sight-pistol-scope'; group.add(unit);
-    const axis = mount.base + .036, z = mount.z - .035;
+    const axis = mount.base + .036, z = mount.z - .053;
     box(unit, .03, .006, .1, 0, mount.base + .003, z);
     for (const ringZ of [z - .035, z + .035]) {
       box(unit, .016, .02, .012, 0, mount.base + .014, ringZ);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FPS_WEAPONS, reloadLength } from './fps-rules';
-import { beltWeaponMotion, handleSide, MAGAZINE_THROW, magazineThrow, reloadMotion, weaponReloadMotion } from './fps-weapon-motion';
+import { LOCKS_OPEN, beltWeaponMotion, handleSide, MAGAZINE_THROW, magazineThrow, reloadMotion, weaponReloadMotion } from './fps-weapon-motion';
 import { createWeaponHandling } from './fps-viewmodel';
 import { buildServiceWeapon } from './service-weapon-models';
 import { reloadEnergy } from './fps-reload-energy';
@@ -53,7 +53,7 @@ it('retains pistol and machine-gun poses', () => {
       // The P30's own wrist pose ends where the common magazine pose picks up, at .48.
       if (weapon.id === 'p30-inspired' && progress * reloadLength(empty) < .48) continue;
       expect(weaponReloadMotion(progress, empty, weapon)).toEqual(weapon.feed === 'belt'
-        ? beltWeaponMotion(progress, empty) : reloadMotion(progress, empty, handleSide(weapon.id)));
+        ? beltWeaponMotion(progress, empty) : reloadMotion(progress, empty, LOCKS_OPEN.has(weapon.id) ? 'open' : handleSide(weapon.id)));
     }
   }
 });

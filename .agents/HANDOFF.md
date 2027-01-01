@@ -23645,3 +23645,15 @@ a crown shows through the gaps there as it does to the eye.
 - The HUD's `offsetDot` is now `secondSight` (`dot`, `irons` or null). Bots do not use them.
 - The SAR 21's menu, outline and kill feed pictures were redrawn. How it fits together: `docs/ARMORY.md`, "The SAR 21's shape and hold".
 - `scripts/fps-accessories-smoke.mjs` still expects hint text the HUD stopped using some time ago, and was not run.
+
+## 2027-01-01: The empty pistol stays open
+
+- The owner asked how the gun animations could be more accurate, naming the empty pistol, and chose the five pistol changes: the slide
+  locks back, the thumb lets it go in the reload from empty, the port opens onto an empty chamber, the hammer and trigger move, and
+  fitted sights ride the slide. Looks only: the reload takes as long as it did. What does what: `docs/ARMORY.md`, "The P30's moving parts".
+- `gun-in-hand.html` can now show a gun empty (`&open`), not yet cocked, with the trigger held, and from any side while held (`&from=`).
+- Suggested and not agreed yet: bolts that lock open on the M16, SCARs, G36 and XM8, the MP5's own drill, the FN MAG's handle pushed home
+  by hand, bolts that show in the port, and a trigger finger on the other guns. Check each against a manual first. Most ports are only
+  a dark panel, as the P30's was.
+- The machine guns' feed-cover test had failed since 31 December: it measured the latch's origin, which the redrawn guns have on the
+  hinge. The cover was always lifting. The test now measures the latch itself.

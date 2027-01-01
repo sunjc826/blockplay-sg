@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildServiceWeapon } from './service-weapon-models';
 import { createWeaponHandling } from './fps-viewmodel';
-import { disposeModel } from './armory-visuals';
+import { disposeModel, dressWeapon } from './armory-visuals';
+import { createProfile, resolveLoadout } from './armory-state';
 import { FPS_WEAPONS, reloadLength } from './fps-rules';
-import { PISTOL_FLICK, reloadMotion, weaponReloadMotion } from './fps-weapon-motion';
+import { catchPress, PISTOL_FLICK, READY_SECONDS, readyClock, reloadMotion, reloadSoundContact, reloadStage, weaponReloadMotion } from './fps-weapon-motion';
 import { reloadEnergy } from './fps-reload-energy';
 import { pouchWeaponOffset } from './fps-pouch-reload';
 
@@ -14,7 +15,11 @@ function fixture() {
   const slide = model.getObjectByName('p30-inspired__slide')!, anchor = model.getObjectByName('p30-inspired__charging-handle')!;
   handling.update(null, false);
   return { model, handling, hand, right, slide, anchor,
-    at(time: number) { handling.update(time / reloadLength(true), true); model.updateWorldMatrix(true, true); },
+    /** The spawn rack, the one time a hand works the slide, at a moment on the empty reload's clock. */
+    at(time: number) {
+      let low = 0, high = 1; for (let i = 0; i < 40; i++) { const mid = (low + high) / 2; if (readyClock(mid) < time) low = mid; else high = mid; }
+      handling.update(null, false, undefined, high); model.updateWorldMatrix(true, true);
+    },
     done() { handling.dispose(); disposeModel(model); } };
 }
 
@@ -66,7 +71,7 @@ it('pulls the real slide and its sights together, then lets them snap home below
 
 it('approaches over the slide without cutting the palm through it and skips the clasp on tactical reloads', () => {
   const f = fixture();
-  for (let step = 840; step < 940; step++) {
+  for (let step = 841; step < 940; step++) {
     f.at(step / 1000);
     const palm = new THREE.Box3().setFromObject(f.hand.children[0]);
     const slide = new THREE.Box3().setFromObject(f.slide).expandByScalar(-.0001);
@@ -78,6 +83,67 @@ it('approaches over the slide without cutting the palm through it and skips the 
     expect(f.slide.position.z).toBe(home);
   }
   f.done();
+});
+
+describe('the slide on an empty magazine', () => {
+  const part = (f: ReturnType<typeof fixture>, name: string) => f.model.getObjectByName(`p30-inspired__${name}`)!;
+  const gun = (shot: number, open: boolean, dt = 1 / 240, trigger = false) => ({ rounds: open ? 0 : 5, capacity: 15, shot, open, dt, trigger });
+  const play = (f: ReturnType<typeof fixture>, ammunition: ReturnType<typeof gun>, frames = 1) => { for (let i = 0; i < frames; i++) f.handling.update(null, false, undefined, undefined, undefined, ammunition); };
+
+  it('stays back from the last shot, without first running home, through a stow and a stopped reload', () => {
+    const f = fixture(), home = f.slide.position.z; play(f, gun(0, false), 5);
+    play(f, gun(1, false), 60); expect(f.slide.position.z).toBe(home);
+    play(f, gun(2, true)); let back = 0;
+    for (let i = 0; i < 60; i++) { play(f, gun(2, true)); expect(f.slide.position.z - home).toBeGreaterThanOrEqual(back - 1e-9); back = f.slide.position.z - home; }
+    expect(back).toBeCloseTo(.028);
+    f.handling.update(null, true, undefined, undefined, undefined, { rounds: 0, capacity: 15, open: true }); expect(f.slide.position.z - home).toBeCloseTo(.028);
+    f.handling.update(null, true, undefined, undefined, { magazineOut: true, pending: false, capacity: 15, saved: .3 }, gun(2, true)); expect(f.slide.position.z - home).toBeCloseTo(.028);
+    f.done(); expect(f.slide.position.z).toBe(home);
+  });
+
+  it('opens the port on an empty chamber: the barrel stays, and its breech drops', () => {
+    const f = fixture(), barrel = part(f, 'barrel'), hood = part(f, 'barrel-hood');
+    const over = () => { f.model.updateMatrixWorld(true); return new THREE.Box3().setFromObject(hood); };
+    const shut = over(); play(f, gun(0, true)); const open = over();
+    expect(open.max.z).toBeCloseTo(shut.max.z, 2); expect(open.max.y).toBeLessThan(shut.max.y); expect(barrel.position.z).toBe(f.model.getObjectByName('p30-inspired__socket_muzzle')!.position.z);
+    f.done();
+  });
+
+  it('is let go by the thumb: back until the release, home after it, with no hand on the slide and no sound of drawing it', () => {
+    const f = fixture(), home = f.slide.position.z, at = (time: number, style: 'improved' | 'original') => f.handling.update(time / reloadLength(true), true, undefined, undefined, undefined, gun(0, time < 1.18), style);
+    for (const style of ['improved', 'original'] as const) {
+      for (let time = 0; time < 1.16; time += .02) { at(time, style); expect(f.slide.position.z - home, `${style} ${time}`).toBeCloseTo(.028); }
+      at(1.19, style); expect(f.slide.position.z).toBeCloseTo(home);
+      for (let time = .9; time < 1.5; time += .02) { at(time, style); expect(f.hand.position.y).toBeLessThan(.16); }
+    }
+    expect(catchPress(1.16)).toBe(1); expect(catchPress(.95)).toBe(0); expect(catchPress(1.35)).toBe(0);
+    const heard: string[] = []; for (let t = 0; t < 1.5; t += .01) { const cue = reloadSoundContact(1 - t / 1.5, 1 - (t + .01) / 1.5, true, 'p30-inspired', false); if (cue) heard.push(cue); }
+    expect(heard.filter(cue => cue !== 'READY')).toEqual(['MAG OUT', 'MAG IN', 'SEAT MAG', 'CHAMBER']);
+    expect(reloadStage(1 - 1 / 1.5, true)).toBe('BOLT BACK');
+    f.done();
+  });
+
+  it('cocks the hammer, which is down on a gun just drawn, and moves the trigger with the finger', () => {
+    const f = fixture(), hammer = part(f, 'hammer'), trigger = part(f, 'trigger');
+    play(f, gun(0, false), 3); expect(hammer.rotation.x).toBe(0); expect(trigger.rotation.x).toBeCloseTo(0);
+    play(f, gun(1, false, 1 / 240, true)); expect(hammer.rotation.x).toBe(0); expect(trigger.rotation.x).toBeLessThan(-.25);
+    play(f, gun(1, false), 60); const cocked = hammer.rotation.x; expect(cocked).toBeGreaterThan(.5);
+    const rest = trigger.rotation.x; expect(rest).toBeLessThan(-.05); expect(rest).toBeGreaterThan(-.2);
+    play(f, gun(2, false)); expect(hammer.rotation.x).toBe(0); play(f, gun(2, false), 60); expect(hammer.rotation.x).toBe(cocked);
+    f.handling.update(null, false, undefined, undefined, undefined, { rounds: 5, capacity: 15 }); expect(hammer.rotation.x).toBe(0);
+    for (let i = 0; i <= 84; i++) f.handling.update(null, false, undefined, i / 60 / READY_SECONDS, undefined, gun(2, false));
+    play(f, gun(2, false)); expect(hammer.rotation.x).toBe(cocked);
+    f.done();
+  });
+
+  it('carries a sight fitted to it', () => {
+    const weapons = resolveLoadout(createProfile()).weapons, model = buildServiceWeapon('p30-inspired')!;
+    const undress = dressWeapon(model, { ...weapons[2], accessories: { ...weapons[2].accessories, sight: 'mini-reflex' } }), handling = createWeaponHandling(model, 2);
+    const optic = model.getObjectByName('fps-mini-reflex-optic')!, z = () => { model.updateMatrixWorld(true); return optic.getWorldPosition(new THREE.Vector3()); };
+    handling.update(null, false); const home = z(); expect(home.length()).toBeCloseTo(0);
+    handling.update(null, false, undefined, undefined, undefined, gun(0, true)); expect(z().z - home.z).toBeCloseTo(.028);
+    handling.dispose(); undress(); disposeModel(model);
+  });
 });
 
 describe('flicking the spent magazine out one-handed', () => {

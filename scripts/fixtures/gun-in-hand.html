@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Guns in the hands</title><style>body{margin:0;background:#20272c;font:600 22px system-ui;color:#fff}canvas{display:block}.l{position:absolute;padding:4px 12px}</style></head><body>
-<!-- Any gun's model on its own and in the hands. ?view=side (default) | left | front | rear | top, or hip | aim | run | wall | inspect&at= | ready&at= | reload&at=0..1 (&empty, &original, &fov=30&close to look nearer, &hold=x,y,z,pitch,yaw,roll to try another place)
-     ?items=sar-issued,sar-marksman (armoury ids)   ?family=2 every version of one gun (&part=0,9 some of them)   &bare takes everything off it   ?cols=2   ?w=900 (pixels a picture)   &old=/some.glb puts another model of it before each, held where the first rifle was. -->
+<!-- Any gun's model on its own and in the hands. ?view=side (default) | left | front | rear | top, or hip | aim | run | wall | inspect&at= | ready&at= | reload&at=0..1 (&empty, &original, &fov=30&close to look nearer, &hold=x,y,z,pitch,yaw,roll to try another place, &from=x,y,z to look at the held gun from there)
+     ?items=sar-issued,sar-marksman (armoury ids)   (&open the last round gone, &cold not yet cocked, &trigger held, &fired=seconds since a shot)     ?family=2 every version of one gun (&part=0,9 some of them)   &bare takes everything off it   ?cols=2   ?w=900 (pixels a picture)   &old=/some.glb puts another model of it before each, held where the first rifle was. -->
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -35,13 +35,13 @@ for(const [i,[id,url]] of picks.entries()){const scene=new THREE.Scene();scene.e
   const key=new THREE.DirectionalLight('#fff1d9',3.4);key.position.set(view==='left'?-2:2,3,1.5);scene.add(key);const rim=new THREE.DirectionalLight('#88c4e0',1.6);rim.position.set(-2,1,-2);scene.add(rim);
   const c=new THREE.PerspectiveCamera(33,W/H,.01,20),mid=V(0,.155,.0);
   if(held){scene.background=new THREE.Color('#83969e');const family=itemById(id).family,h=createWeaponHandling(gun,family);const at=Number(q.get('at')??.4),empty=q.has('empty'),spec=FPS_WEAPONS[family],style=q.has('original')?'original':'improved',none={x:0,y:0,z:0,pitch:0,yaw:0,roll:0};
-    h.update(view==='reload'?at:null,empty,undefined,view==='ready'?at:undefined);const rig=new THREE.Group();scene.remove(gun);rig.add(gun);scene.add(rig);c.fov=Number(q.get('fov')??(view==='aim'?54:65));
+    const rounds=q.has('open')?0:15,held0={rounds,capacity:15,open:q.has('open'),dt:.016,shot:0,trigger:q.has('trigger')};if(!q.has('cold')&&!q.has('open'))h.update(null,false,undefined,.54,undefined,held0);for(let k=0;k<6;k++)h.update(view==='reload'?at:null,empty,undefined,view==='ready'?at:undefined,undefined,held0);if(q.has('fired'))h.update(null,false,undefined,undefined,undefined,{...held0,dt:0,shot:1}),h.update(null,false,undefined,undefined,undefined,{...held0,dt:Number(q.get('fired')),shot:1});const rig=new THREE.Group();scene.remove(gun);rig.add(gun);scene.add(rig);c.fov=Number(q.get('fov')??(view==='aim'?54:65));
     if(view==='aim')rig.position.set(-(getWeaponSight(gun)?.aimX??0),-h.aimHeight,h.aimDepth);else if(url)rig.position.set(.2,-.32,-.78);else{
       const own=gunHold(spec.id,{reload:view==='reload'?at:null,empty,ready:view==='ready'?at:null,inspect:view==='inspect'?at:null}),typed=q.get('hold')?.split(',').map(Number);
       const added=view==='reload'?[weaponReloadMotion(at,empty,spec,style),reloadEnergy(at,empty,spec,style)]:view==='ready'?[readyMotion(at,'top'),readyEnergy(at,spec)]:view==='inspect'?[inspectMotion(at)]:view==='run'?[runningWeaponMotion({...createMovementMotion(),gait:Number(q.get('at')??0),gaitWeight:1,sprint:1},spec)]
         :view==='wall'?[wallHold(spec.id)]:[];
       const [x,y,z,pitch,yaw,roll]=['x','y','z','pitch','yaw','roll'].map((axis,k)=>(typed?.[k]??own[axis])+(typed?0:added.reduce((sum,m)=>sum+m[axis],0)));rig.position.set(x,y,z);rig.rotation.set(pitch,yaw,roll);}
-    if(q.has('close'))c.lookAt(.17,-.2,-.85);}
+    if(q.has('close'))c.lookAt(.17,-.2,-.85);if(q.has('from')){const look=rig.position.clone().add(V(0,.19,.03).applyEuler(rig.rotation));c.position.copy(look).add(V(...q.get('from').split(',').map(Number)));c.lookAt(look);}}
   else{c.position.copy(mid).add(V(...(q.get('eye')?.split(',').map(Number)??EYE[view])));if(view==='top')c.up.set(1,0,0);c.lookAt(mid);if(q.has('fov'))c.fov=Number(q.get('fov'));}
   if(!q.has('nograin'))applyWeaponSurface(gun);c.updateProjectionMatrix();const x=i%cols*W,y=(rows-1-Math.floor(i/cols))*H;renderer.setViewport(x,y,W,H);renderer.setScissor(x,y,W,H);renderer.render(scene,c);
   const l=document.createElement('div');l.className='l';l.textContent=`${itemById(id).name}${old?url?' · now':' · new':''}`;l.style.left=i%cols*W+14+'px';l.style.top=Math.floor(i/cols)*H+12+'px';document.body.append(l);}

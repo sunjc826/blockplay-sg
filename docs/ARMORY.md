@@ -338,6 +338,12 @@ them from pictures. Widths that no photo showed head-on are estimates. Every bor
 - **P30** (`p30-model.ts`). Drawn in the photo's own millimetres; `at()` turns them into the game's. The magazine is a whole one
   hidden up the grip, on the grip's rake, with rounded corners so none of it shows through. A longer magazine sticks out by a
   length for each round it adds (`perRound` in `weapon-fittings.ts`).
+- **The P30's moving parts.** The slide stays back when the last round goes and until one is chambered, whatever is done in between
+  (`LOCKS_OPEN` in `fps-weapon-motion.ts`). The reload from empty takes as long as before, but the firing thumb drops the catch instead
+  of a hand racking the slide; only the spawn rack does that. The port is a real opening: the barrel stays with the frame, filling the
+  port while the slide is shut, and its breech drops as the slide leaves it. The slide cocks the hammer, which is down on a gun just
+  drawn. The trigger moves with the finger. A red dot or scope rides the slide, and the dot sits behind the port. One liberty: the
+  slide also stays back if the last round is fired with the magazine out, where a real one would close.
 - **G36** (`buildG36` in `enemy-weapon-models.ts`). The gap under the carry handle is open, and the magazine is smoked rather than
   black, with the rounds showing. Where the rounds sit is `userData.rounds` on the magazine's body.
 - **Ultimax** (`asset-pack/scripts/build_assets.py`, run with `-- --ultimax-only`, then copy the model to `public/models/field-kit`).

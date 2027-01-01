@@ -3,7 +3,7 @@ import { namedObject } from './named-object';
 import * as THREE from 'three';
 import { weaponHands } from './weapon-hands';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boltCycleMotion, cockingHandRelease, handleSide, magazineThrow, pistolMagazineFlick, readyClock, reloadMotion, readyMotion, smoothStep, type ReloadStyle } from './fps-weapon-motion';
+import { boltCycleMotion, catchPress as openCatchPress, cockingHandRelease, handleSide, LOCKS_OPEN, magazineThrow, pistolMagazineFlick, readyClock, reloadMotion, readyMotion, smoothStep, type ReloadStyle } from './fps-weapon-motion';
 import { createPouchReload, localBounds, type PouchReloadSource } from './fps-pouch-reload';
 import { getWeaponSight } from './weapon-optics';
 import { createBipodMotion, type BipodMotionInput } from './weapon-bipod';
@@ -19,6 +19,8 @@ import { boltStroke, createLooseParts, RECIPROCATING } from './loose-parts';
 const FOREARM = .62;
 /** The hands are built small and scaled to life size: a glove about 78 mm across the palm. */
 const HAND = 1.25;
+/** How far the pistol's hammer stands back when cocked, and its trigger travels, in radians. */
+const HAMMER_COCKED = .85, TRIGGER_PULL = .30;
 /** Lightweight rigid hand poses; no extra render target or skinning. */
 export function createWeaponHandling(model: THREE.Group, index: number) {
   const additions = new THREE.Group(); additions.name = 'fps-handling'; model.add(additions);
@@ -83,6 +85,11 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   const pistolThumbHome = left.getObjectByName('grip-thumb')!.position.clone();
   const pistolSlide = pistol ? model.children.filter(part => ['slide', 'slide-serration', 'front-sight', 'rear-sight', 'sight-dot'].some(name => part.name === `${id}__${name}`))
     .map(part => ({ part, z: part.position.z })) : [];
+  // The pistol's barrel drops at the breech as the slide leaves it; its hammer is cocked by the slide and its trigger goes with the finger.
+  const pistolBarrel = pistol ? model.getObjectByName(`${id}__barrel`) : undefined, hammer = pistol ? model.getObjectByName(`${id}__hammer`) : undefined, triggerPart = pistol ? model.getObjectByName(`${id}__trigger`) : undefined;
+  const locksOpen = LOCKS_OPEN.has(id);
+  /** `press` is the finger on the trigger; `cocked` lasts until the gun is put away, when it is decocked. */
+  let cocked = false, press = 0;
   const manualBolt = FPS_WEAPONS[index].action === 'bolt';
   const rightCharges = FPS_WEAPONS[index].feed === 'belt' || manualBolt;
   const releaseFlick = FPS_WEAPONS[index].feed !== 'belt' && FPS_WEAPONS[index].feed !== 'drum';
@@ -168,7 +175,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   if (!authoredControl) control.name = `${id}__charging-handle`;
   if (pistol) {
     // A hidden slide-top anchor replaces the decorative rifle-style side lever.
-    control.position.set(0, .2123, .030); control.visible = false;
+    control.position.set(0, .2120, .030); control.visible = false;
   }
   // The SAR 21 cocks like a FAMAS: a lever on the receiver top, under the optic
   // bridge between its legs, run back along a slot towards the rear leg.
@@ -210,13 +217,13 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     setSupportHand(on: boolean) { left.visible = on; },
     get aimHeight() { return getWeaponSight(model)?.aimHeight ?? FPS_WEAPONS[index].sightHeight; },
     get aimDepth() { return getWeaponSight(model)?.aimDepth ?? enemy?.aimDepth ?? (index === 2 ? -.52 : index === 3 ? MACHINE_GUN_LAYOUT['mag-inspired'].aimDepth : index === 4 ? MACHINE_GUN_LAYOUT['cis50-inspired'].aimDepth : -.36); },
-    update(progress: number | null, empty: boolean, bipodInput?: BipodMotionInput, ready?: number, reload?: { source?: PouchReloadSource; magazineOut: boolean; pending: boolean; capacity: number; baseCapacity?: number; saved: number }, ammunition?: { rounds: number; capacity: number; cycle?: number; dt?: number; shot?: number }, reloadStyle: ReloadStyle = 'improved') {
+    update(progress: number | null, empty: boolean, bipodInput?: BipodMotionInput, ready?: number, reload?: { source?: PouchReloadSource; magazineOut: boolean; pending: boolean; capacity: number; baseCapacity?: number; saved: number }, ammunition?: { rounds: number; capacity: number; cycle?: number; dt?: number; shot?: number; /** Nothing in the chamber: an action that locks open stands back. */ open?: boolean; /** The trigger is held. */ trigger?: boolean }, reloadStyle: ReloadStyle = 'improved') {
       if (ammunition) updateMagazineAmmo(model, ammunition.rounds, ammunition.capacity);
       bipod.update(bipodInput); looseParts.update(ammunition?.dt, ammunition?.shot, bipod.progress);
       const motionProgress = progress ?? (reload?.magazineOut ? reload.saved : 0);
       // The spawn rack reuses the reload's poses, but has only the one form.
       const style = ready === undefined ? reloadStyle : 'improved', improved = style === 'improved';
-      const motion = ready === undefined ? reloadMotion(motionProgress, empty, side, style) : readyMotion(ready, side);
+      const motion = ready === undefined ? reloadMotion(motionProgress, empty, locksOpen ? 'open' : side, style) : readyMotion(ready, side);
       // Belt boxes lift off rather than being thrown, and only a running reload throws.
       const running = improved && magazine && !beltReload && ready === undefined && progress !== null;
       const thrown = running && !pistol ? magazineThrow(motionProgress * reloadLength(empty)) : undefined;
@@ -248,14 +255,18 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       if (thrown?.active) { left.rotation.x -= thrown.open * .5; left.rotation.z += thrown.open * .5; }
       const cycle = manualBolt && progress === null && ready === undefined && ammunition?.cycle !== undefined ? boltCycleMotion(ammunition.cycle) : undefined;
       const strokeLength = index === 2 ? .035 : .075;
-      const stroke = (cycle?.travel ?? motion.action) * strokeLength;
+      // Left open, the slide stands where a shot throws it, a little short of where a hand can draw it.
+      const held = locksOpen && ready === undefined, standing = progress !== null ? (empty ? motion.action : 0) : ammunition?.open ? 1 : 0;
+      const stroke = (cycle?.travel ?? (held ? standing * .8 : motion.action)) * strokeLength;
       if (ammunition?.shot !== undefined && lastShot !== undefined && ammunition.shot > lastShot) shotAge = 0; else shotAge += ammunition?.dt ?? Infinity;
       lastShot = ammunition?.shot;
-      const boltBack = reciprocates && progress === null && ready === undefined ? boltStroke(shotAge, cycleSeconds) * strokeLength * .8 : 0;
-      const cockTime = ready === undefined ? (empty && progress !== null ? motionProgress * reloadLength(empty) : 0)
+      const thrownBack = reciprocates && progress === null && ready === undefined ? boltStroke(shotAge, cycleSeconds) * strokeLength * .8 : 0;
+      // The last round throws it back from home, and it stays there.
+      const lastRound = held && standing > 0 && shotAge < cycleSeconds * .3, boltBack = held && standing > 0 ? (lastRound ? thrownBack - stroke : 0) : thrownBack;
+      const cockTime = ready === undefined ? (empty && progress !== null && !locksOpen ? motionProgress * reloadLength(empty) : 0)
         : readyClock(ready);
       const flick = cockingHandRelease(releaseFlick ? cockTime : 0, style), topFlick = improved && side === 'top', flung = improved ? flick.open : 0;
-      const releaseGrip = ready === undefined && empty && progress !== null ? smoothStep((motionProgress * reloadLength(empty) - 1.15) / .03) : 0;
+      const releaseGrip = ready === undefined && empty && progress !== null && !locksOpen ? smoothStep((motionProgress * reloadLength(empty) - 1.15) / .03) : 0;
       // Let the action fly forward independently of the hand that released it.
       const handStroke = releaseGrip > 0 && !cycle ? Math.max(stroke, strokeLength * releaseGrip) : stroke;
       if (progress !== null || ready !== undefined) {
@@ -319,9 +330,10 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       // The pistol is held up on one arm for this reload, with nothing in front of the stub's cut end.
       if (pistol) stretchArm(right, improved && ready === undefined && progress !== null ? smoothStep(motion.y / .08) : 0);
       for (let finger = 0; finger < 4; finger++) namedObject(right, `grip-finger-${finger}`)!.rotation.x = rightToHandle * (1 - Math.max(releaseGrip, rightCharges ? flick.open : 0)) * 1.07 - (rightCharges ? flung * .45 : 0);
-      const rightThumb = namedObject(right, 'grip-thumb')!, catchPress = flicked?.press ?? 0;
-      rightThumb.rotation.z = .55 + rightToHandle * .35 - (rightCharges ? flick.open * .35 : 0) - catchPress * .45;
-      rightThumb.position.x = rightThumbHome.x + catchPress * .012;
+      const rightThumb = namedObject(right, 'grip-thumb')!, catchPress = flicked?.press ?? 0, slideCatch = locksOpen && empty && progress !== null && ready === undefined ? openCatchPress(motionProgress * reloadLength(true)) : 0;
+      rightThumb.rotation.z = .55 + rightToHandle * .35 - (rightCharges ? flick.open * .35 : 0) - catchPress * .45 - slideCatch * .10;
+      // Forward from behind the slide onto the catch ahead of it.
+      rightThumb.position.set(rightThumbHome.x + catchPress * .012, rightThumbHome.y + slideCatch * .015, rightThumbHome.z - slideCatch * .010);
       if (magazine) {
         magazine.userData.loadedCapacity = reload?.capacity ?? FPS_WEAPONS[index].capacity;
         if (reload && magazineScale) magazine.scale.y = magazineScale.y * Math.max(.75, Math.min(1.4, reload.capacity / (reload.baseCapacity ?? FPS_WEAPONS[index].capacity)));
@@ -356,17 +368,28 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
         }
         thumb.position.copy(pistolThumbHome).lerp(new THREE.Vector3(.02, -.064, -.025), clasp);
         thumb.rotation.z *= 1 - clasp;
-        pistolSlide.forEach(({ part, z }) => { part.position.z = z + stroke + boltBack; });
+        const back = stroke + boltBack, drawn = Math.min(1, back / (strokeLength * .8));
+        pistolSlide.forEach(({ part, z }) => { part.position.z = z + back; });
+        if (pistolBarrel) pistolBarrel.rotation.x = .026 * smoothStep(drawn / .35);
+        // A gun just drawn is fired double action, from a hammer that is down. The slide cocks it, pressing it a little past where it stays.
+        const fired = shotAge === 0;
+        if (ammunition?.shot === undefined) { cocked = false; press = 0; }
+        if (drawn > .5) cocked = true;
+        const pulled = ammunition?.trigger === true && progress === null && ready === undefined;
+        press = fired ? 1 : THREE.MathUtils.clamp(press + (pulled ? 1 : -1) * Math.min(ammunition?.dt ?? 1, .05) / (pulled ? .03 : .07), 0, 1);
+        if (hammer) hammer.rotation.x = HAMMER_COCKED * Math.max(fired ? 0 : cocked ? 1 : 0, drawn * 1.1);
+        // Cocked, the trigger already stands part of the way back.
+        if (triggerPart) triggerPart.rotation.x = -TRIGGER_PULL * Math.max(press, cocked ? .4 : 0);
       }
       // The CIS 50's spade grips are thin, and fired with the thumbs: every finger closes right round them.
       const rightHeld = holdGrip(right), leftHeld = holdGrip(left), spade = index === 4;
       if (connected && stub) pouchReload.aimWrist(stub);
-      curlFingers(right, 0, spade ? 0 : rightHeld, spade ? rightHeld : 0); curlFingers(left, clasp, 0, spade ? leftHeld : 0);
+      curlFingers(right, 0, spade ? 0 : rightHeld * (1 - press * .95), spade ? rightHeld : 0); curlFingers(left, clasp, 0, spade ? leftHeld : 0);
       control.position.z = controlZ + stroke + boltBack;
       control.rotation.z = controlRoll - (cycle?.lift ?? (manualBolt ? motion.action : 0)) * .9;
     },
     dispose() {
-      pistolSlide.forEach(({ part, z }) => { part.position.z = z; });
+      pistolSlide.forEach(({ part, z }) => { part.position.z = z; }); for (const part of [pistolBarrel, hammer, triggerPart]) if (part) part.rotation.x = 0;
       pouchReload.dispose(); beltReload?.dispose(); looseParts.dispose(); bipod.reset(); control.position.z = controlZ; control.rotation.z = controlRoll;
       models.forEach(m => m.dispose()); additions.removeFromParent(); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); },
   };

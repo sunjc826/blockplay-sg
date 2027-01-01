@@ -156,7 +156,7 @@ import { haptic, isGamepadActive, stopHaptics } from '../lib/gamepad-input';
 import { fireStrength } from './haptics';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { meterPlay } from '../lib/telemetry';
-import { HIP_FOV, aimWorldFov, secondSight, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, movementInput, type WeaponSpec, type WeaponState } from './fps-rules';
+import { HIP_FOV, isChambered, aimWorldFov, secondSight, advanceWeapon, beginReload, chamberRound, magazineRounds, findTrait, fireWeapon, interruptReload, reloadAnimationProgress, reloadDuration, roundReady, validWeaponIndex, FPS_SPAWN, FPS_WEAPONS, movementInput, type WeaponSpec, type WeaponState } from './fps-rules';
 import { availableMagazineSlots, addReserveMagazines, magazineCapacity, reserveRoom, spareMagazines, type MagazineInventory } from './magazine-inventory';
 import { addReserveRounds, createPooledLoadout, packCentralCrateMagazines, replacePooledWeapon, type AmmoPools } from './ammo-pools';
 import { firstVisibleHit, isVisibleHit, visibleHits } from './fps-raycast';
@@ -236,7 +236,7 @@ import { createRailEffects, laserShotLine, railDeviceAim, railZero } from './wea
 import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { separateInstancedMaterials } from './instanced-materials';
 import { createOpticReflectionRenderer } from './weapon-reflections';
-import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, READY_BEATS, READY_SECONDS, readyMotion, reloadSoundContact, reloadStage, smoothStep, OWN_RELOAD_SOUNDS } from './fps-weapon-motion';
+import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, LOCKS_OPEN, READY_BEATS, READY_SECONDS, readyMotion, reloadSoundContact, reloadStage, smoothStep, OWN_RELOAD_SOUNDS } from './fps-weapon-motion';
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
 import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp } from './fps-sprint';
@@ -3815,7 +3815,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       i === hud.weapon ? { source: source && worldToView ? { ...source, worldToView } : undefined, magazineOut: state.magazineOut === true, pending: !!state.pendingMagazine, capacity: state.pendingMagazine ? specs[i].capacity : magazineCapacity(state, specs[i]), baseCapacity: specs[i].capacity, saved: savedPose } : undefined,
       { rounds: magazineRounds(loadout[i], specs[i]), capacity: magazineCapacity(loadout[i], specs[i]),
         ...(i === hud.weapon && (specs[i].action === 'bolt' || specs[i].feed === 'belt') && loadout[i].cooldown > 0 && !loadout[i].reloadRemaining && !loadout[i].magazineOut
-          ? { cycle: 1 - loadout[i].cooldown / specs[i].interval } : {}), ...(i === hud.weapon ? { dt, shot: hud.shots } : {}) }, reloadStyle));
+          ? { cycle: 1 - loadout[i].cooldown / specs[i].interval } : {}), open: !isChambered(loadout[i]), ...(i === hud.weapon ? { dt, shot: hud.shots, trigger: trigger && hud.phase === 'playing' } : {}) }, reloadStyle));
     if (switching?.phase === 'stow' && loadout[heldFamily].magazineOut) {
       const magazine = weapons[heldFamily].getObjectByName(`${FPS_WEAPONS[heldFamily].id}__magazine`);
       if (magazine) magazine.visible = false;
@@ -3823,6 +3823,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (debugDatasets) canvas.dataset.magazineAmmo = JSON.stringify(weapons[hud.weapon] ? magazineAmmoState(weapons[hud.weapon]) : []);
     if (debugDatasets) canvas.dataset.beltAmmo = JSON.stringify(handling[hud.weapon]?.beltAmmo ?? null);
     if (debugDatasets) { canvas.dataset.beltFeed = String(handling[hud.weapon]?.beltFeed ?? ''); canvas.dataset.beltSway = String(handling[hud.weapon]?.beltSway ?? ''); canvas.dataset.looseParts = JSON.stringify(handling[hud.weapon]?.looseParts ?? null); }
+    if (debugDatasets) canvas.dataset.actionTravel = (handling[hud.weapon]?.actionTravel ?? 0).toFixed(4);
     if (debugDatasets) canvas.dataset.boltCycle = JSON.stringify(handling[hud.weapon]?.boltCycle ?? null);
     if (debugDatasets) canvas.dataset.beltReload = JSON.stringify(handling[hud.weapon]?.beltReload ?? null);
     if (debugDatasets) canvas.dataset.reloadReach = JSON.stringify(handling[hud.weapon]?.reloadReach ?? null);
@@ -3900,7 +3901,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     rig.position.y -= visionDown * .48; rig.rotation.x -= visionDown * .24;
     canvas.dataset.supplyUse = supplyUse ? `${supplyUse.profile.style}:${supplyProgress(supplyUse).toFixed(2)}` : '';
     canvas.dataset.bipodDeployment = (handling[hud.weapon]?.bipodDeployment ?? 0).toFixed(3);
-    const stage = reloadStage(remaining, emptyReload[hud.weapon]);
+    const stage = reloadStage(remaining, emptyReload[hud.weapon], undefined, LOCKS_OPEN.has(specs[hud.weapon].id));
     const contact = reloadSoundContact(previousReloadRemaining, remaining, emptyReload[hud.weapon], specs[hud.weapon].id, !!source);
     if (contact && hud.phase === 'playing') handlingSound(contact);
     if (contact === 'BOLT BACK' && specs[hud.weapon].action === 'bolt' && hud.shots > 0 && lastBoltCase !== hud.shots) { effects.eject({ eject: weapons[hud.weapon].getObjectByName(`${FPS_WEAPONS[hud.weapon].id}__socket_eject`), camera, carry }); lastBoltCase = hud.shots; }
