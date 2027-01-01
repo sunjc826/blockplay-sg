@@ -23669,3 +23669,9 @@ a crown shows through the gaps there as it does to the eye.
 - The cocking handles of the G36 and XM8 now move with every shot, and swing out to the hand, which used to close on air.
 - Still suggested and not agreed: the MP5's own drill, the FN MAG's handle pushed home by hand, bolts that show on the other guns, a trigger
   finger on them, and moving bolts on other players' guns.
+
+## 2027-01-01: No sleeve ends in mid-air
+
+- When the left hand flew off a handle on the left, the forearm pointed out to the side and its cut end showed: the MP5 in the reload from
+  empty and in the rack at the start of a life, the P30 and the SCARs in that rack. It now goes back to the elbow, below the picture.
+- `arm-ends.test.ts` checks every gun for it. `gun-in-hand.html` now poses the hands again once the gun is in place, as the game does.

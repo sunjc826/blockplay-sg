@@ -22,6 +22,8 @@ const FOREARM = .62;
 const HAND = 1.25;
 /** How far the pistol's hammer stands back when cocked, and its trigger travels, in radians. */
 const HAMMER_COCKED = .85, TRIGGER_PULL = .30;
+/** Where the left elbow is when its hand hangs clear of the gun, from the eye: below the picture. */
+const ELBOW = new THREE.Vector3(-.30, -.62, -.25);
 /** Lightweight rigid hand poses; no extra render target or skinning. */
 export function createWeaponHandling(model: THREE.Group, index: number) {
   const additions = new THREE.Group(); additions.name = 'fps-handling'; model.add(additions);
@@ -197,6 +199,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   if (index >= 3 && !authoredControl) control.position.set(index === 4 ? .095 : .063, FPS_WEAPONS[index].sightHeight - .07, .04);
   const cover = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-cover`) : undefined;
   const belt = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-belt`) : undefined;
+  const hangs = !rightCharges && releaseFlick && (pistol || side === 'left'), armDown = new THREE.Vector3(0, -1, 0), armTo = new THREE.Vector3(), armTurn = new THREE.Quaternion();
   const controlZ = control.position.z, controlRoll = control.rotation.z;
   // A handle fixed to the bolt, or a pistol's slide, is thrown back by every shot.
   const reciprocates = RECIPROCATING.has(FPS_WEAPONS[index].id) || !!bolt, cycleSeconds = Math.min(.075, FPS_WEAPONS[index].interval * .8);
@@ -397,6 +400,12 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       // The CIS 50's spade grips are thin, and fired with the thumbs: every finger closes right round them.
       const rightHeld = holdGrip(right), leftHeld = holdGrip(left), spade = index === 4;
       if (connected && stub) pouchReload.aimWrist(stub);
+      else if (stub && hangs && flung > 0) {
+        // Thrown off a handle on the left, the forearm would point out to the side and show where it ends. It goes back to the elbow instead.
+        stub.parent!.updateWorldMatrix(true, false); parentInverse.copy(stub.parent!.matrixWorld).invert();
+        armTo.copy(ELBOW).applyMatrix4(parentInverse).sub(stub.position).normalize();
+        stub.quaternion.slerp(armTurn.setFromUnitVectors(armDown, armTo), flung);
+      }
       curlFingers(right, 0, spade ? 0 : rightHeld * (1 - press * .95), spade ? rightHeld : 0); curlFingers(left, clasp, 0, spade ? leftHeld : 0);
       // The bolt goes with the handle that is fixed to it, and back without one that only hooks it.
       const handleStays = action?.handle === false && ready === undefined;
