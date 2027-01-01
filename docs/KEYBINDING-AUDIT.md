@@ -55,7 +55,7 @@ Current behavior comes from `fps-engine.ts`, `utility-belt.ts` and
 | Pick up / enter / exit | E; loot takes precedence on foot | E contextual use | Retain loot-before-vehicle priority when the player is aiming at loot. |
 | Talk / checkpoint travel | N / T | E contextual NPC use; retain T travel | Implemented NPC remap. Travel remains a distinct deliberate action. |
 | Alternate armor pickup | I | Retain I initially; later offer an alternate-use binding | Keep the comparison card and explicit swap choice. Avoid making a normal pickup silently replace worn inserts. |
-| Inspect | K | Keep K | User decision: reserve N for night vision and keep prime movement keys available. |
+| Inspect | K | Keep K | User decision: reserve N for night vision and keep prime movement keys available. Since 2027-01-02 Shift + K checks the magazine and Alt + K the chamber. |
 | Callouts / orders | Hold Y; wheel numbers select, Tab/scroll change pages | Keep Y | MMB was proposed as a second callout button and went to the quick throw instead. |
 | Look at the alert | None | Hold T on foot | Implemented 2026-12-25, after Crysis 2. T still travels where there is a checkpoint to travel from. On a pad, hold X with nothing to use; on a touchscreen, a button that comes up with the alert. |
 | Map | M | Keep | Familiar. |

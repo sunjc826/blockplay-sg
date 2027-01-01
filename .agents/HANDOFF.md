@@ -23700,3 +23700,10 @@ a crown shows through the gaps there as it does to the eye.
   every shot, a hand hooked over the cocking handle, and a slap on that handle at the start of each life. The reload from empty stays
   magazine first, then pull and let go; the owner chose that over the slap. No figures or times changed. `docs/ARMORY.md`, "The MP5".
 - The five versions beyond the plain one were fitted to the new shape without pictures first: the approval covered all six.
+
+## 2027-01-02: Two closer looks at a gun, on Shift + K and Alt + K
+
+- The owner disliked guns rolling over in a reload to show their state, and asked for levels of inspecting instead. Shift + K takes the
+  magazine out to show how full it is; Alt + K draws the bolt or slide back to show the chamber. Approved from pictures, for the P30, M16,
+  three SCARs, G36, XM8 and MP5. `docs/ARMORY.md`, "Looking a gun over".
+- Not built, and not agreed: the same for the other guns, and a way to ask for them on a touchscreen or pad.

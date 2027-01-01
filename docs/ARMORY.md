@@ -471,6 +471,29 @@ police theme and approved the looks from a mockup; none carries a real police cr
   manual, 1989 draft): the slap for the first loading, the pull for reloading once firing has begun. The owner chose the pull over the more
   famous slap for the reload. No timing changed.
 
+## Looking a gun over
+
+Three looks, all only for show: none touches the ammunition, and a shot, a reload, aiming or running cuts any of them short. The owner asked
+for them in place of turning the gun to show its state during a reload, after the levels of inspecting in Gray Zone Warfare.
+
+- **K** turns the gun to show both sides. Every gun has it. It takes 3.6 seconds.
+- **Shift + K** takes the magazine out and holds it up: the rounds at its lips, and how far the brass reaches down the sight holes in its back,
+  the lowest going dark first. Shift is the run as well, so asked for on the run it slows to a walk until Shift is pressed again.
+- **Alt + K** turns the opening to the eye, and the hand draws the bolt or slide back a little to show brass or an empty chamber. A gun the
+  last round left open is only turned. The MP5's bolt does not lock open, so its empty chamber is drawn open by hand.
+
+Shift + K and Alt + K are for the P30, M16, the three SCARs, G36, XM8 and MP5. On the other guns they do nothing yet, and a touchscreen's
+Inspect button gives only the plain look.
+
+- `weapon-inspect.ts` has each gun's poses and the timing. A gun gets both looks by being added to `LOOKS`; it needs a port cut with
+  `openPort`, or a slide. `gunHold` turns the gun and `createWeaponHandling` moves the hand, the magazine and the bolt.
+- `magazine-look.ts` draws the rounds at the lips and the holes on the solid magazines. The holes are found by looking at the back of the
+  magazine, so they follow its curve. **Where they are is our choice**, not measured from the real magazines. The G36's and XM8's
+  magazines are clear and show their own rounds.
+- Cut short, the gun comes back over `INSPECT_CUT` rather than in one frame.
+- `scripts/fixtures/gun-in-hand.html?view=inspect&look=magazine&at=.45&rounds=18&capacity=30` shows one moment; `look=chamber&at=.5`, with
+  `&open` for a gun that ran dry. `scripts/fps-inspect-smoke.mjs` presses the keys in the running game.
+
 ## How a weapon is built
 
 There is a hardware build behind every weapon; only the finished weapon is

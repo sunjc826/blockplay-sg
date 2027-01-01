@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { RoundsStyle } from './fps-effect-styles';
+import { fillMagazineLook } from './magazine-look';
 
 interface Stack {
   group: THREE.Group;
@@ -20,6 +21,7 @@ const MAX_ROUNDS = 200;
 /** Two instanced draws for all cartridges, plus one follower. No per-round physics. */
 /** `look` is a skin's own colours for the rounds (fps-effect-styles). */
 export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: number, look?: RoundsStyle) {
+  root.userData.roundsStyle = look;
   if (id === 'p30-inspired') return fitWitnessHoles(root, id, capacity);
   if (!['sar21-inspired', 'xm8-inspired', 'g36-inspired'].includes(id)) return () => {};
   const magazine = root.getObjectByName(`${id}__magazine`);
@@ -81,7 +83,7 @@ export function fitMagazineAmmo(root: THREE.Object3D, id: string, capacity?: num
       }
       // A magazine drawn to its own curve says where its rounds lie; the others share one.
       const own = body.userData.rounds as { z: number; curve: number; travel: number; capacity: number } | undefined;
-      add(parent, -.007, own?.travel ?? depth - .023, own?.z ?? -.007, own?.curve ?? -depth * .14, .0045, own?.capacity ?? (depth < .15 ? 20 : 30));
+      add(parent, body.geometry.boundingBox!.max.y - .004, own?.travel ?? depth - .023, own?.z ?? -.007, own?.curve ?? -depth * .14, .0045, own?.capacity ?? (depth < .15 ? 20 : 30));
     }
   }
   stacks.set(root, owned);
@@ -181,7 +183,7 @@ export function copyLoadedMagazine(root: THREE.Object3D, magazine: THREE.Object3
   const loaded = stacks.get(root) ?? [], before = loaded.map(stack => stack.rounds), witness = witnesses.get(root), lit = witness?.brass.count;
   for (const stack of loaded) updateStack(stack, stack.capacity, stack.capacity);
   if (witness) witness.brass.count = witness.holes.length;
-  const copy = magazine.clone(true); copy.visible = true;
+  const copy = magazine.clone(true); copy.visible = true; fillMagazineLook(copy);
   loaded.forEach((stack, i) => updateStack(stack, before[i], stack.capacity));
   if (witness) witness.brass.count = lit!;
   return { copy, dispose() { copy.removeFromParent(); copy.traverse(node => { if (node instanceof THREE.InstancedMesh) node.dispose(); }); } };

@@ -99,7 +99,8 @@ import { facilityPrompt, facilityStatus, facilityActionFor, type FacilityState }
 import { buildTutorialWorld } from './tutorial-world';
 import { TUTORIAL_DISTRICT, tutorialCheckpoint, COURSE_STEPS } from './tutorial-course';
 import { takeConfirmedImpacts } from './confirmed-impacts';
-import { createKeyboardCrouch, fpsControlKey, fpsInteractionTarget, fpsKeyAction } from './fps-keybindings';
+import { createKeyboardCrouch, fpsControlKey, fpsInspectLook, fpsInteractionTarget, fpsKeyAction } from './fps-keybindings';
+import { canInspect, CHAMBER_LOOK, INSPECT_CUT, inspectLength, MAGAZINE_LOOK, type InspectLook } from './weapon-inspect';
 import { cycleWeaponFamily, isLauncherMode, launcherOf, physicalWeaponFamilies, primaryWeaponFamily } from './weapon-modes';
 import { createWeaponDevices, fittedWeaponDevices, toggleWeaponDevice, toggleWeaponRail } from './weapon-device-state';
 import { grenadePayloads, grenadeSet, grenadeSmokeBetween, type LiveGrenade, type GrenadeEvent } from './grenade-system';
@@ -236,7 +237,7 @@ import { createRailEffects, laserShotLine, railDeviceAim, railZero } from './wea
 import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { separateInstancedMaterials } from './instanced-materials';
 import { createOpticReflectionRenderer } from './weapon-reflections';
-import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, onlyLetGo, READY_SECONDS, readyBeats, readyMotion, reloadSoundContact, reloadStage, smoothStep, OWN_RELOAD_SOUNDS } from './fps-weapon-motion';
+import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, LOCKS_OPEN, onlyLetGo, READY_SECONDS, readyBeats, readyMotion, reloadSoundContact, reloadStage, smoothStep, OWN_RELOAD_SOUNDS } from './fps-weapon-motion';
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
 import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp } from './fps-sprint';
@@ -847,6 +848,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   let aimProgress = 0, previousReloadRemaining = 1;
   let lastBoltShot = -1, lastBoltCase = -1, boltSoundStage = 0;
   let inspectElapsed: number | null = null;
+  /** Which look it is, the one asked for next, and how far it had got and had moved the gun when it was cut short, which it eases out of. */
+  let inspecting: InspectLook = 'over', inspectNext: InspectLook | null = null, inspectTail = 0, inspectAt = 0, inspectSounds = 0;
+  const inspectAdded = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 };
   let weaponSwitch: WeaponSwitch | null = null;
   const switchStart = new THREE.Object3D();
   const switchReady = new THREE.Object3D();
@@ -1887,12 +1891,18 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
         .catch(captureFailed).finally(() => { capturePromisePending = false; });
     } catch { captureFailed(); }
   }
-  function stopInspect() { inspectElapsed = null; hud.inspecting = false; }
-  /** K: a cosmetic look over both sides, available whenever the infantry weapon is idle. */
-  function inspectWeapon() {
+  function stopInspect() {
+    if (inspectElapsed !== null) inspectTail = INSPECT_CUT;
+    inspectElapsed = inspectNext = null; hud.inspecting = false;
+  }
+  /** K: a cosmetic look over the gun, at its magazine or in its chamber, available whenever the infantry weapon is idle. It never touches the ammunition. */
+  function inspectWeapon(look: InspectLook = 'over') {
+    if (!canInspect(specs[hud.weapon].id, look) || look === 'magazine' && loadout[hud.weapon].magazineOut) return;
+    // Shift is the run as well: asked for with K, it is not one until it is pressed again.
+    if (look === 'magazine' && !slide.active) { keys.delete('shift'); sprintStands = false; wasSprinting = false; }
     if (weaponSwitch || pilotEnabled || hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || supplyUse || grenadeHeld || loadout[hud.weapon].reloadRemaining > 0 || ads || touchAim || trigger || pullBuffer > 0 || wasSprinting || slide.active) return;
-    if (hud.inspecting) stopInspect();
-    else { inspectElapsed = 0; hud.inspecting = true; cantWanted = false; handsSound('world-inspect', .08); }
+    if (hud.inspecting) { stopInspect(); if (look !== inspecting) inspectNext = look; }
+    else { inspectElapsed = inspectTail = inspectSounds = 0; inspecting = look; inspectNext = null; hud.inspecting = true; cantWanted = false; handsSound('world-inspect', .08); }
     canvas.focus({ preventScroll: true }); publish();
   }
   function reload() {
@@ -2859,6 +2869,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const mapMovementKeys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'c', 'z', 'control', ' ']);
   const keyboardKeys = ['[', ']', 'y', 'tab', 'w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'c', 'z', ' ', 'r', 'k', 'q', 'f', 'g', '1', '2', '3', '4', '5', '6', '7', '8', 'e', 'i', 'v', 'l', 'n', 't', 'm', 'h', 'j', 'u', 'b', 'x', 'control', 'escape'];
   const keydown = (event: KeyboardEvent) => {
+    // Let go of by itself, Alt would hand the keyboard to the browser's menu.
+    if (event.key === 'Alt' && hud.phase === 'playing' && document.pointerLockElement === canvas) event.preventDefault();
     const key = fpsControlKey(event);
     if (hud.mapExpanded && (!key || !mapMovementKeys.has(key))) return;
     if (hud.proxyMenu) return;
@@ -2910,7 +2922,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           case 'vehicle-camera': toggleVehicleView(); break;
           case 'crouch-toggle': toggleKeyboardCrouch(); break;
           case 'prone': setInput('z', true); break;
-          case 'inspect': inspectWeapon(); break;
+          case 'inspect': inspectWeapon(fpsInspectLook(event)); break;
           case 'weapon-mode': toggleWeaponMode(); break;
         }
       }
@@ -3539,11 +3551,17 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (inspectElapsed !== null) {
       if (hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || supplyUse || grenadeHeld || loadout[hud.weapon].reloadRemaining > 0 || ads || touchAim || trigger || sprinting) stopInspect();
       else {
-        inspectElapsed += dt;
-        if (inspectElapsed >= INSPECT_DURATION) stopInspect();
+        inspectElapsed += dt; inspectAt = Math.min(1, inspectElapsed / inspectLength(inspecting, INSPECT_DURATION));
+        const drawn = inspecting === 'chamber' && (isChambered(loadout[hud.weapon]) || !LOCKS_OPEN.has(specs[hud.weapon].id));
+        const beats = inspecting === 'magazine' ? [[MAGAZINE_LOOK.out, 'MAG OUT'], [MAGAZINE_LOOK.in, 'MAG IN']] as const : drawn ? [[CHAMBER_LOOK.back, 'BOLT BACK'], [CHAMBER_LOOK.release, 'CHAMBER']] as const : [];
+        if (inspectSounds < beats.length && inspectElapsed >= beats[inspectSounds][0]) handlingSound(beats[inspectSounds++][1]);
+        if (inspectAt >= 1) stopInspect();
       }
+    } else if (inspectTail > 0) {
+      const next = inspectNext; inspectTail = weaponSwitch ? 0 : Math.max(0, inspectTail - dt);
+      if (!inspectTail && next) { inspectNext = null; inspectWeapon(next); }
     }
-    canvas.dataset.inspectProgress = inspectElapsed === null ? '' : (inspectElapsed / INSPECT_DURATION).toFixed(3);
+    canvas.dataset.inspectProgress = inspectElapsed === null ? '' : inspectAt.toFixed(3); canvas.dataset.inspectLook = inspectElapsed === null ? '' : inspecting;
     playerBody.root.visible = false;
     camera.near = WORLD_CAMERA_NEAR; camera.far = 800;
     const highlightedBeam = overviewActive() ? overviewHovered ?? overviewSurface.querySelector<HTMLElement>('[data-deployment-id]:focus-visible')?.dataset.deploymentId ?? null : null;
@@ -3736,7 +3754,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Integral modes keep the parent gun's carry and fitted weight.
     const run = runningWeaponMotion(bodyMotion, specs[primaryWeaponFamily(hud.weapon)], aim, !!motionPreference?.matches);
     // A gun mode built into another gun is carried as that gun is.
-    const hold = gunHold(specs[primaryWeaponFamily(hud.weapon)].id, { reload: progress, free: reloadTravel, empty: emptyReload[hud.weapon], ready: readyProgress, inspect: inspectElapsed === null ? null : inspectElapsed / INSPECT_DURATION });
+    const heldId = specs[primaryWeaponFamily(hud.weapon)].id, atWork = { reload: progress, free: reloadTravel, empty: emptyReload[hud.weapon], ready: readyProgress };
+    const hold = gunHold(heldId, { ...atWork, inspect: inspectElapsed === null ? null : inspectAt, look: inspecting });
     // Sliding, the gun rolls in across the chest, still pointed where the shots go.
     const slideCant = slideWeight * motionScale * (1 - aim);
     rig.position.set(THREE.MathUtils.lerp(hold.x, -eyeX, aim) + sway + run.x - slideCant * .05 + motion.x * reloadTravel + lookLagX,
@@ -3759,11 +3778,19 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const atRest = gunHold(specs[primaryWeaponFamily(hud.weapon)].id);
     railZero(atRest.pitch * (1 - aim), atRest.yaw * (1 - aim), carryZero);
     railZero(atRest.pitch * (1 - aim) + pressed * wall.pitch, atRest.yaw * (1 - aim) + pressed * wall.yaw, shotZero);
-    const inspection = inspectMotion(inspectElapsed === null ? 0 : inspectElapsed / INSPECT_DURATION);
+    const inspection = inspectMotion(inspectElapsed === null || inspecting !== 'over' ? 0 : inspectAt), inspectShare = inspectElapsed === null ? smoothStep(inspectTail / INSPECT_CUT) : 1;
     // Keep the hands on the weapon; reduced motion uses a smaller turn and lift.
     const inspectScale = motionPreference?.matches ? .25 : 1;
     rig.position.x += inspection.x * inspectScale; rig.position.y += inspection.y * inspectScale; rig.position.z += inspection.z * inspectScale;
     rig.rotation.x += inspection.pitch * inspectScale; rig.rotation.y += inspection.yaw * inspectScale; rig.rotation.z += inspection.roll * inspectScale;
+    if (inspectElapsed !== null) {
+      const carried = gunHold(heldId, atWork);
+      for (const axis of ['x', 'y', 'z', 'pitch', 'yaw', 'roll'] as const) inspectAdded[axis] = hold[axis] - carried[axis] + inspection[axis] * inspectScale;
+    } else if (inspectTail > 0) {
+      // Cut short, the gun comes back in a few frames rather than in one.
+      rig.position.x += inspectAdded.x * inspectShare; rig.position.y += inspectAdded.y * inspectShare; rig.position.z += inspectAdded.z * inspectShare;
+      rig.rotation.x += inspectAdded.pitch * inspectShare; rig.rotation.y += inspectAdded.yaw * inspectShare; rig.rotation.z += inspectAdded.roll * inspectShare;
+    }
     rig.position.y -= landingRoll.weaponDrop + mantleStow * .6 + diveLook.gunDrop + lookAt.closeness * .16; rig.position.z -= diveLook.gunPush;
     rig.rotation.x -= mantleStow * .55; rig.rotation.z += (mantleWeight - mantleStow) * motionScale * .3;
     rig.rotation.x -= landingRoll.tuck * .35 + diveLook.tuck;
@@ -3816,7 +3843,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       i === hud.weapon ? { source: source && worldToView ? { ...source, worldToView } : undefined, magazineOut: state.magazineOut === true, pending: !!state.pendingMagazine, capacity: state.pendingMagazine ? specs[i].capacity : magazineCapacity(state, specs[i]), baseCapacity: specs[i].capacity, saved: savedPose } : undefined,
       { rounds: magazineRounds(loadout[i], specs[i]), capacity: magazineCapacity(loadout[i], specs[i]),
         ...(i === hud.weapon && (specs[i].action === 'bolt' || specs[i].feed === 'belt') && loadout[i].cooldown > 0 && !loadout[i].reloadRemaining && !loadout[i].magazineOut
-          ? { cycle: 1 - loadout[i].cooldown / specs[i].interval } : {}), open: !isChambered(loadout[i]), ...(i === hud.weapon ? { dt, shot: hud.shots, trigger: trigger && hud.phase === 'playing' } : {}) }, reloadStyle));
+          ? { cycle: 1 - loadout[i].cooldown / specs[i].interval } : {}), open: !isChambered(loadout[i]), ...(i === hud.weapon ? { dt, shot: hud.shots, trigger: trigger && hud.phase === 'playing' } : {}) }, reloadStyle,
+      i === hud.weapon && inspectShare > 0 && inspecting !== 'over' ? { look: inspecting, progress: inspectAt, share: inspectShare } : undefined));
     if (switching?.phase === 'stow' && loadout[heldFamily].magazineOut) {
       const magazine = weapons[heldFamily].getObjectByName(`${FPS_WEAPONS[heldFamily].id}__magazine`);
       if (magazine) magazine.visible = false;

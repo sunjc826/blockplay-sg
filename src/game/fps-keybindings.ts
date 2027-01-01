@@ -1,7 +1,8 @@
 /** Physical positions keep movement and number slots usable with Shift and non-US layouts. */
 export function fpsControlKey(event: Pick<KeyboardEvent, 'code' | 'key' | 'altKey' | 'metaKey'>, release = false): string | null {
-  if (!release && (event.altKey || event.metaKey)) return null;
   const code = event.code;
+  // Alt belongs to the browser, but for the one look it gives K.
+  if (!release && (event.metaKey || event.altKey && code !== 'KeyK')) return null;
   if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
   if (/^Numpad[0-9]$/.test(code) && event.key === code.slice(6)) return event.key;
@@ -24,6 +25,9 @@ export function fpsKeyAction(key: string, mounted: boolean): FpsKeyAction | unde
   if (key === 'c') return mounted ? 'vehicle-camera' : 'crouch-toggle';
   return ACTIONS[key as keyof typeof ACTIONS];
 }
+
+/** Which look over the gun K asks for: both sides, with Shift its magazine, with Alt its chamber. */
+export const fpsInspectLook = (event: Pick<KeyboardEvent, 'shiftKey' | 'altKey'>) => event.altKey ? 'chamber' : event.shiftKey ? 'magazine' : 'over';
 
 /** One contextual E target; a blocked loot pickup must not fall through to a vendor. */
 export function fpsInteractionTarget(mounted: boolean, loot: boolean, npc: boolean) {

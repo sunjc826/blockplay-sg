@@ -5,22 +5,27 @@ import fs from 'node:fs/promises';
 const origin = process.env.FPS_APP_ORIGIN || 'http://127.0.0.1:5175';
 const chrome = process.env.FPS_CHROME_ORIGIN || 'http://127.0.0.1:9228';
 const output = new URL('../.cache/fps-inspect/', import.meta.url);
+// A rifle that can be looked at closely, for example FPS_INSPECT_RIFLE=ff-scar-l. Without one only the pistol is.
+const rifle = process.env.FPS_INSPECT_RIFLE || '';
 await fs.mkdir(output, { recursive: true });
 const fixture = new URL('fixture.html', output);
 await fs.writeFile(fixture, `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;background:#17231e;color:white;font:16px sans-serif}.fps-game{position:relative;margin:0;padding:0;max-width:none;width:100vw;height:calc(100dvh - 45px)}#world{height:100%;width:100%}button{padding:12px}</style>
 <button id="enter">Enter range</button><div class="fps-game"><div id="world"></div><div id="hud"></div></div><script type="module">
-import React from '/node_modules/.vite/deps/react.js';
-import ReactDOM from '/node_modules/.vite/deps/react-dom_client.js';
+import React from '/@id/react';
+import ReactDOM from '/@id/react-dom/client';
 const {createRoot}=ReactDOM;
 import RefreshRuntime from '/@react-refresh';
 RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;
 const {default:FpsWeaponHud}=await import('/src/components/FpsWeaponHud.tsx');
 import '/src/styles.css';
 import {createFpsEngine} from '/src/game/fps-engine.ts';
-import {createProfile,resolveLoadout,selectCarryWeapon} from '/src/game/armory-state.ts';
+import {createProfile,equip,resolveLoadout,selectCarryWeapon} from '/src/game/armory-state.ts';
 import {EXTRA_SLOT_ID} from '/src/game/armory-slots.ts';
 const base=createProfile();base.owned.push(EXTRA_SLOT_ID);base.consumables={'kit-ammo':1};
-const profile=selectCarryWeapon(base,'extra',1),equipment=resolveLoadout(profile),root=createRoot(document.querySelector('#hud'));
+import {itemById} from '/src/game/armory-catalog.ts';const rifle='${rifle}';if(rifle){base.xp=1e7;base.owned.push(rifle);}
+const carried=selectCarryWeapon(base,'extra',1),profile=rifle?selectCarryWeapon(equip(carried,rifle,itemById(rifle).family),'main',itemById(rifle).family):carried,equipment=resolveLoadout(profile),root=createRoot(document.querySelector('#hud'));
+// In daylight, so that the pictures show the gun.
+import {setEnvironmentSettings} from '/src/game/environment-settings.ts';setEnvironmentSettings({timeOfDay:'afternoon',weather:'sunny',celebration:'none'});
 window.consumed=[];
 window.engine=createFpsEngine(document.querySelector('#world'),hud=>{window.hud=hud;root.render(React.createElement(FpsWeaponHud,{hud,weapon:equipment.weapons[hud.weapon],canFight:hud.phase==='playing',onInspect:()=>engine.inspectWeapon(),touch:window.touchMode}));},{loadout:equipment,onConsume:id=>window.consumed.push(id)});
 window.engine.configureDebug({regeneration:false,combatEvents:false});
@@ -62,7 +67,8 @@ async function screenshot(name) {
   const shot = await send('Page.captureScreenshot', {format:'png'});
   await fs.writeFile(new URL(name+'.png', output), Buffer.from(shot.data,'base64'));
 }
-async function inspect() { await evaluate('engine.inspectWeapon()'); await wait('hud.inspecting'); }
+// A gun still being brought up cannot be looked at yet, so it is asked for until it is.
+async function inspect() { await wait('(engine.inspectWeapon(),hud.inspecting)'); }
 async function stopped() { await wait(`!hud.inspecting && document.querySelector('canvas').dataset.inspectProgress===''`); }
 try {
   await send('Runtime.enable'); await send('Page.enable');
@@ -104,6 +110,20 @@ try {
   await inspect(); await wait(`${progress}>.25 && ${progress}<.42`); await screenshot('support-inspect');
   await evaluate('engine.switchWeapon(2)'); await stopped();
   await inspect(); await wait(`${progress}>.25 && ${progress}<.42`); await screenshot('pistol-inspect');
+  await evaluate('engine.inspectWeapon()'); await stopped();
+  // Shift and K take the magazine out, Alt and K look in the chamber. Neither touches a round.
+  const look = `document.querySelector('canvas').dataset.inspectLook`, rounds = '({magazine:hud.magazine,reserve:hud.reserve,chambered:hud.chambered,out:hud.magazineOut})', loaded = await evaluate(rounds);
+  const K = async modifiers => { for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key:modifiers===8?'K':'k',code:'KeyK',modifiers}); };
+  const shift = type => send('Input.dispatchKeyEvent',{type,key:'Shift',code:'ShiftLeft',modifiers:type==='keyDown'?8:0});
+  const closer = async name => {
+    await shift('keyDown'); await K(8); await shift('keyUp'); await wait(`${look}==='magazine'`); await wait(`${progress}>.38 && ${progress}<.60`); await screenshot(name+'-magazine');
+    await K(1); await wait(`${look}==='chamber'`); await wait(`${progress}>.36 && ${progress}<.60`); await screenshot(name+'-chamber'); await stopped();
+  };
+  await closer('pistol'); assert.deepEqual(await evaluate(rounds),loaded);
+  await evaluate('engine.switchWeapon(hud.carriedWeapons[0])'); await delay(1200);
+  if (rifle) await closer('rifle');
+  // Asked for on the run, it slows to a walk; a shot puts the magazine back at once.
+  if (rifle) { await evaluate(`engine.setInput('w',true)`); await shift('keyDown'); await delay(500); await K(8); await wait(`${look}==='magazine' && ${progress}>.3`); await shift('keyUp'); await evaluate(`engine.setInput('w',false);engine.setInput('fire',true)`); await stopped(); await evaluate(`engine.setInput('fire',false)`); await delay(40); await screenshot('rifle-cut-short'); }
   await evaluate('engine.pause()'); await stopped();
   await evaluate('engine.inspectWeapon()'); assert.equal(await evaluate('hud.inspecting'),false);
   await evaluate('engine.start()'); await wait(`hud.phase==='playing'`);
@@ -118,7 +138,7 @@ try {
   await evaluate(`document.querySelector('.fps-inspect-button').click()`); assert.equal(await evaluate('hud.inspecting'),true,'Synthetic touch click is deduplicated');
   await evaluate('engine.reset()'); await stopped();
   assert.deepEqual(errors,[]);
-  console.log('PASS: K, repeat suppression, desktop hint/touch button, both sides and automatic return, ammo unchanged, fire/aim/reload/sprint/switch/pause/reset interruptions, reduced motion, mobile button bounds.');
+  console.log('PASS: K, Shift+K and Alt+K, repeat suppression, desktop hint/touch button, both sides and automatic return, ammo unchanged, fire/aim/reload/sprint/switch/pause/reset interruptions, reduced motion, mobile button bounds.');
 } catch(error) {
   console.log(errors); await screenshot('failure').catch(()=>{}); throw error;
 } finally {
