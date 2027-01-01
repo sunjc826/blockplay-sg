@@ -499,7 +499,7 @@ describe('the open sights on top of the SAR 21\'s scope', () => {
     expect(secondSight(edition('sar-twoeyes'))).toBe('dot'); expect(fitted('sar-twoeyes')).toEqual([false, true]);
     for (const weapon of FPS_WEAPONS.slice(1)) expect(secondSight(weapon), weapon.id).toBeNull();
   });
-  it('line the eye up through the peep with the tip of the post', async () => {
+  it('line the eye up through the notch with the tip of the post', async () => {
     const bytes = readFileSync('public/models/field-kit/sar21-inspired.glb');
     const loader = new GLTFLoader().register(() => ({ name: 'geometry-only', loadMaterial: async () => new THREE.MeshBasicMaterial() }));
     const model = (await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')).scene;
@@ -509,9 +509,11 @@ describe('the open sights on top of the SAR 21\'s scope', () => {
     const seen = (x: number, y: number) => new THREE.Raycaster(from, new THREE.Vector3(x, IRON_SIGHT.aimHeight + y, -.0188).sub(from).normalize()).intersectObject(model, true)[0]?.point.z;
     // Just over the tip there is nothing in the way at all; just under it, the post itself.
     expect(seen(0, .0004)).toBeUndefined(); expect(seen(0, -.0006)).toBeCloseTo(-.0188, 2);
-    for (const side of [-1, 1]) expect(seen(side * .004, .0004)).toBeUndefined();
-    // The plate rings the post on every side but the scope's.
-    for (const [x, y] of [[-.0128, 0], [.0128, 0], [0, .0122]]) expect(seen(x, y)).toBeCloseTo(.13, 2);
+    for (const side of [-1, 1]) {
+      // Daylight on both sides of the post, then an ear of the notch, level with the tip and with nothing joining the two above.
+      expect(seen(side * .0025, -.002)).toBeUndefined();
+      expect(seen(side * .006, -.001)).toBeCloseTo(.13, 2); expect(seen(side * .006, .0006)).toBeUndefined();
+    }
     expect(IRON_SIGHT.roll).toBe(0);
   });
 });

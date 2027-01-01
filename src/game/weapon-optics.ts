@@ -50,10 +50,10 @@ export interface WeaponSight {
 /** Where the eye goes for a sight: its height, its place off the bore line, the roll that stands it upright and how far back the eye sits. */
 export type EyePoint = Pick<WeaponSight, 'aimHeight' | 'aimX' | 'roll' | 'aimDepth'>;
 /**
- * The SAR 21's open sights, a peep and a post on top of its scope. The height is the line `IRONS` in
+ * The SAR 21's open sights, a notch and a post on top of its scope. The height is the line `IRONS` in
  * asset-pack/scripts/build_assets.py draws them on: move one and move the other.
  */
-export const IRON_SIGHT: EyePoint = { aimHeight: .314, aimX: 0, roll: 0, aimDepth: -.235 };
+export const IRON_SIGHT: EyePoint = { aimHeight: .316, aimX: 0, roll: 0, aimDepth: -.235 };
 const sights = new WeakMap<THREE.Object3D, WeaponSight>();
 // EOTECH 0-reticle: 68 MOA ring and 1 MOA centre dot. The lens works in world
 // angles (see `viewScale`), so the pattern needs no conversion of its own.

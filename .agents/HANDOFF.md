@@ -23639,8 +23639,9 @@ a crown shows through the gaps there as it does to the eye.
 
 ## 2027-01-01: The SAR 21's open sights work
 
-- The owner asked for the iron sights on top of the SAR 21's scope to be usable. The rear one was a solid block with no hole, and nothing
-  moved the eye up to it. Both were redrawn from photographs as a peep and a post, and the X key that goes to an offset dot now goes to them.
+- The owner asked for the iron sights on top of the SAR 21's scope to be usable. The rear one was a solid block, and nothing
+  moved the eye up to it. Both were redrawn, as a post and a square notch like a pistol's, and the X key that goes to an offset dot now goes to them.
+- The rear was first drawn as a ring, a misreading of the photographs that the owner corrected. The notch's width and depth are estimates.
 - The HUD's `offsetDot` is now `secondSight` (`dot`, `irons` or null). Bots do not use them.
 - The SAR 21's menu, outline and kill feed pictures were redrawn. How it fits together: `docs/ARMORY.md`, "The SAR 21's shape and hold".
 - `scripts/fps-accessories-smoke.mjs` still expects hint text the HUD stopped using some time ago, and was not run.

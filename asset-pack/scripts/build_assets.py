@@ -97,25 +97,15 @@ def loft(name,sections,shape,m):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
     return finish(o,name,m,.0016)
-def peep(name,eye,hole,half,foot,top,faces_at,m):
-    """An upright plate with a round hole at height `eye`, its top corners rounded. `faces_at(h)` gives its front and rear faces at a height."""
-    n=48; rim=[]; bore=[]
-    for i in range(n):
-        t=2*math.pi*i/n; c,s=math.cos(t),math.sin(t); bore.append((c*hole,eye+s*hole))
-        # Out from the hole's centre to the plate's edge, then in round the two top corners.
-        k=min(half/abs(c) if abs(c)>1e-6 else 9,((top-eye) if s>0 else (eye-foot))/abs(s) if abs(s)>1e-6 else 9); x,h=c*k,eye+s*k
-        r=.0030; cx,ch=half-r,top-r
-        if abs(x)>cx and h>ch:
-            # Where the ray meets the corner's arc.
-            px=cx*(1 if c>0 else -1); b=c*px+s*(ch-eye); q=px*px+(ch-eye)**2-r*r; k=b+math.sqrt(max(0,b*b-q)); x,h=c*k,eye+s*k
-        rim.append((x,h))
-    rings=[[(x,faces_at(h)[side],h) for x,h in ring] for side,ring in [(0,bore),(0,rim),(1,rim),(1,bore)]]
-    faces=[(r*n+i,r*n+(i+1)%n,((r+1)%4)*n+(i+1)%n,((r+1)%4)*n+i) for r in range(4) for i in range(n)]
-    mesh=bpy.data.meshes.new(name); mesh.from_pydata([p for ring in rings for p in ring],[],faces); mesh.update()
+def notched(name,eye,gap,floor,half,foot,faces_at,m):
+    """An upright plate with a square notch cut in its top, as on a pistol: `gap` is half the notch's width, `eye` the height of the ears. `faces_at(h)` gives its front and rear faces at a height."""
+    c=.0012; row=[(-half,foot),(-half,eye-c),(-half+c,eye),(-gap,eye),(-gap,floor),(gap,floor),(gap,eye),(half-c,eye),(half,eye-c),(half,foot)]; n=len(row)
+    faces=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+    mesh=bpy.data.meshes.new(name); mesh.from_pydata([(x,faces_at(h)[side],h) for side in (0,1) for x,h in row],[],faces); mesh.update()
     o=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(o)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
-    return finish(o,name,m,.0005)
+    return finish(o,name,m,.0003)
 def pill(name,p,size,tilt,side,m):
     """A round-ended slot on a flank that leans in at the top by `tilt` degrees, standing a hair proud of it."""
     r=size[1]/2; run=size[0]/2-r; ends=[(run*(1 if i<9 else -1)+math.sin(math.pi*(i%9)/8)*r*(1 if i<9 else -1),math.cos(math.pi*(i%9)/8)*r*(1 if i<9 else -1)) for i in range(18)]
@@ -207,13 +197,13 @@ cyl('Sight rear tube',(-.0610,0,.2890),.0174,.106,steel,'l',40)
 cyl('Sight eyepiece',(-.1288,0,.2890),.0168,.0295,rubber,'l',40)
 cyl('Optic lens',(.0683,0,.2890),.0104,.001,glass); cyl('Optic lens',(-.1436,0,.2890),.0148,.001,glass)
 cyl('Sight drum',(.0030,0,.3030),.0072,.010,steel,'z',20); cyl('Sight side drum',(.0030,-.0140,.2890),.0068,.012,steel,'w',20)
-# The open sights on top of it, for when the scope will not do. Heights and the front block are off a side photo; the rear plate is
-# closed across the top with its face cut back, so it is a peep, but no photo shows the hole: its size is an estimate.
-# `IRON_SIGHT` in src/game/weapon-optics.ts puts the eye on this line.
-IRONS=.3140
+# The open sights on top of it, for when the scope will not do: a post seen level between the ears of a square notch, as on a pistol.
+# The front block and its stepped post are off a side photo. The notch is the owner's word; its width and depth are estimates, and the
+# line is set between the post's height and the plate's as that photo gives them. `IRON_SIGHT` in src/game/weapon-optics.ts puts the eye on it.
+IRONS=.3160
 profile('Front sight block',[(.0290,.2990),(.0288,.3030),(.0268,.3064),(.0236,.3086),(.0140,.3086),(.0137,.2990)],.0076,steel,bevel=.0008)
 cyl('Front sight collar',(.0188,0,.3096),.0022,.0030,steel,'z',16); cyl('Front sight post',(.0188,0,(.3100+IRONS)/2),.0014,IRONS-.3100,rubber,'z',12)
-peep('Rear sight',IRONS,.0044,.0062,.3030,.3198,lambda h:(-.1238-(h-.3030)*.12,-.1322+(h-.3030)*.10),steel)
+notched('Rear sight',IRONS,.0015,.3120,.0062,.3030,lambda h:(-.1238-(h-.3030)*.12,-.1322+(h-.3030)*.10),steel)
 PART='magazine'
 front=lambda h:-.1246-(h-.036)*.2404+.045*max(0,h-.036)*(.150-h); rear=lambda h:front(h+.0178)-.0690
 profile('Magazine',[(front(h),h) for h in (.150,.12,.09,.06,.036)]+[(rear(h),h) for h in (.014,.04,.07,.10,.150)],.026,steel,bevel=.002)
