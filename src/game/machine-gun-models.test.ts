@@ -43,16 +43,17 @@ for (const [family, variants] of [[3, ['mag-issued', 'mag-chope', 'mag-jaga']], 
     const belt = model.getObjectByName(`${id}__feed-belt`)!;
     const magazine = model.getObjectByName(`${id}__magazine`)!;
     const control = model.getObjectByName(`${id}__charging-handle`)!;
-    const closed = latch.getWorldPosition(new THREE.Vector3()), pivot = cover.position.clone(), controlZ = control.position.z;
+    // The latch's own origin may lie on the hinge, so its shape is what is measured.
+    const middle = () => new THREE.Box3().setFromObject(latch).getCenter(new THREE.Vector3()), closed = middle(), pivot = cover.position.clone(), controlZ = control.position.z;
     handling.update(.42, false); model.updateMatrixWorld(true);
     expect(latch.parent).toBe(cover);
     expect(cover.position.equals(pivot)).toBe(true);
-    expect(latch.getWorldPosition(new THREE.Vector3()).y).toBeGreaterThan(closed.y + .1);
+    expect(middle().y).toBeGreaterThan(closed.y + .1);
     expect(belt.visible).toBe(false); expect(magazine.visible).toBe(false);
     // Held at the back of its stroke, between the rack and the release.
     handling.update(1.05 / EMPTY_RELOAD.length, true); expect(control.position.z).toBeGreaterThan(controlZ + .05);
     handling.update(null, false); model.updateMatrixWorld(true);
-    expect(latch.getWorldPosition(new THREE.Vector3()).distanceTo(closed)).toBeLessThan(.00001);
+    expect(middle().distanceTo(closed)).toBeLessThan(.00001);
     expect(belt.visible).toBe(true); expect(magazine.visible).toBe(true);
     expect(control.position.z).toBe(controlZ);
   });
