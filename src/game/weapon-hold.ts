@@ -35,6 +35,11 @@ const holds: Readonly<Record<string, OwnHold>> = {
     change: { x: .03, y: .074, z: -.155, pitch: .05, yaw: .20, roll: -.075 },
     rack: .85, ready: .85, wall: TUCKED_WALL,
   },
+  'mp5-inspired': {
+    carry: { x: .088, y: -.318, z: -.43, pitch: .043, yaw: .023, roll: 0 },
+    change: { x: .03, y: .10, z: -.155, pitch: .04, yaw: .12, roll: -.075 },
+    rack: .4, ready: .22, wall: TUCKED_WALL,
+  },
   'xm8-inspired': {
     carry: { x: .088, y: -.326, z: -.395, pitch: .043, yaw: .023, roll: 0 },
     change: { x: .03, y: .115, z: -.155, pitch: .05, yaw: .20, roll: -.075 },

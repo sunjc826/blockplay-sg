@@ -236,7 +236,7 @@ import { createRailEffects, laserShotLine, railDeviceAim, railZero } from './wea
 import { accelerateInstancedRaycasts } from './instanced-raycast';
 import { separateInstancedMaterials } from './instanced-materials';
 import { createOpticReflectionRenderer } from './weapon-reflections';
-import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, onlyLetGo, READY_BEATS, READY_SECONDS, readyMotion, reloadSoundContact, reloadStage, smoothStep, OWN_RELOAD_SOUNDS } from './fps-weapon-motion';
+import { weaponReloadMotion, handleSide, INSPECT_DURATION, inspectMotion, onlyLetGo, READY_SECONDS, readyBeats, readyMotion, reloadSoundContact, reloadStage, smoothStep, OWN_RELOAD_SOUNDS } from './fps-weapon-motion';
 import { armReloadGate, reloadInterrupt } from './fps-reload';
 import { runningWeaponMotion } from './fps-weapon-run';
 import { advanceSprintBreak, createSprintBreak, sprintDropsToggledAim, sprintStandsUp } from './fps-sprint';
@@ -3690,8 +3690,9 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       rig.visible = intro.weaponVisible; playerBody.root.visible = false;
       if (hud.phase === 'deploying' && readyProgress !== undefined) {
         // The sounds land on the motion's own beats, the release as the bolt starts forward.
-        if (readyProgress * READY_SECONDS >= READY_BEATS.pull && readySound < 1) { handlingSound('BOLT BACK'); readySound = 1; }
-        if (readyProgress * READY_SECONDS >= READY_BEATS.release && readySound < 2) { handlingSound('CHAMBER'); readySound = 2; }
+        const beats = readyBeats(specs[hud.weapon].id);
+        if (readyProgress * READY_SECONDS >= beats.pull && readySound < 1) { handlingSound('BOLT BACK'); readySound = 1; }
+        if (readyProgress * READY_SECONDS >= beats.release && readySound < 2) { handlingSound('CHAMBER'); readySound = 2; }
       }
     }
     canvas.dataset.deploymentIntro = hud.phase === 'deploying' ? intro?.stage ?? '' : '';
@@ -3707,7 +3708,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     canvas.dataset.reloadStyle = reloadStyle;
     const motion = readyProgress === undefined
       ? weaponReloadMotion(specs[hud.weapon].feed === 'belt' ? beltProgress : progress ?? 0, emptyReload[hud.weapon], specs[hud.weapon], reloadStyle)
-      : readyMotion(readyProgress, handleSide(specs[hud.weapon].id));
+      : readyMotion(readyProgress, handleSide(specs[hud.weapon].id), readyBeats(specs[hud.weapon].id));
       poseMP5Pair(weapons[hud.weapon], state.pairReverse === true);
     const energy = readyProgress === undefined
       ? reloadEnergy(specs[hud.weapon].feed === 'belt' ? beltProgress : progress ?? 0, emptyReload[hud.weapon], specs[hud.weapon], reloadStyle)

@@ -360,7 +360,7 @@ them from pictures. Widths that no photo showed head-on are estimates. Every bor
   Sources: FN's manuals for the SCAR 16S, 17S and 20S; HK's SL8 manual for the G36's action; US service training material for the M16. HK's
   XM8 leaflet does not say how its bolt is let go, so the tug is taken from the G36. How far each bolt stands back is an estimate. The liberty
   taken with the P30 applies here too: the bolt also stays back if the last round is fired with the magazine out. Other players' guns
-  have the ports, but their bolts do not move.
+  have the ports, but their bolts do not move. The MP5 has a port too, but its bolt closes on empty ("The MP5").
 - **G36** (`buildG36` in `enemy-weapon-models.ts`). The gap under the carry handle is open, and the magazine is smoked rather than
   black, with the rounds showing. Where the rounds sit is `userData.rounds` on the magazine's body.
 - **Ultimax** (`asset-pack/scripts/build_assets.py`, run with `-- --ultimax-only`, then copy the model to `public/models/field-kit`).
@@ -459,7 +459,17 @@ police theme and approved the looks from a mockup; none carries a real police cr
   magazine" asks `pistolMagazine`, not the calibre.
 - **The round leaves at the P30's speed** (650 on the table below), not a real MP5's 400,
   so that the longer gun is never slower than the pistol.
-- Its cocking handle is worked by the left hand, from the left (`handleSide`).
+- **Its shape** was redrawn on 2027-01-02 from side photographs scaled to the published lengths: 680 mm with the fixed stock, 700 and 550 mm
+  with the sliding one out and in. The gun before it was about 7 cm too long in front and its stock 4 cm too short. Widths are estimates.
+  The bore and the red dot stayed where they were; the iron sights came down about 1 cm. It is held close, like the other main guns.
+- **The port and the bolt.** `openPort` gives it a real opening, and the bolt moves with every shot while the handle stays still, as on
+  the real one. It does not lock open: a 9 mm MP5 closes on an empty chamber.
+- **The cocking handle** stands out to the left and up, and the left hand hooks its fingers over it (`HOOK_HAND` in `fps-viewmodel.ts`).
+  `userData.action.hook` says how far it turns to sit in the notch at the back of its slot.
+- **Loading it.** At the start of a life the handle is pulled back, hooked up in its notch and slapped down (`slapRack`, `SLAP_BEATS`). In
+  the reload from empty the magazine goes in first, then the handle is pulled right back and let go. Both are HK's own drills (operator's
+  manual, 1989 draft): the slap for the first loading, the pull for reloading once firing has begun. The owner chose the pull over the more
+  famous slap for the reload. No timing changed.
 
 ## How a weapon is built
 

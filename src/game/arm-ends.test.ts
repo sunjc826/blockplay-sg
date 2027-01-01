@@ -4,7 +4,7 @@ import { disposeModel } from './armory-visuals';
 import { FPS_WEAPONS, HIP_FOV } from './fps-rules';
 import { reloadEnergy, readyEnergy } from './fps-reload-energy';
 import { createWeaponHandling } from './fps-viewmodel';
-import { handleSide, readyMotion, weaponReloadMotion } from './fps-weapon-motion';
+import { handleSide, readyBeats, readyMotion, weaponReloadMotion } from './fps-weapon-motion';
 import { buildServiceWeapon } from './service-weapon-models';
 import { gunHold } from './weapon-hold';
 
@@ -14,7 +14,7 @@ for (const [index, spec] of FPS_WEAPONS.entries()) it(`${spec.id}: neither sleev
   const model = buildServiceWeapon(spec.id) ?? new THREE.Group(), handling = createWeaponHandling(model, index), rig = new THREE.Group(), end = new THREE.Vector3(), seen: string[] = []; rig.add(model);
   for (const mode of ['empty', 'loaded', 'ready'] as const) for (let i = 0; i <= 150; i++) {
     const at = i / 150, empty = mode === 'empty', ready = mode === 'ready', own = gunHold(spec.id, ready ? { ready: at } : { reload: at, empty });
-    const added = ready ? [readyMotion(at, handleSide(spec.id)), readyEnergy(at, spec)] : [weaponReloadMotion(at, empty, spec), reloadEnergy(at, empty, spec)];
+    const added = ready ? [readyMotion(at, handleSide(spec.id), readyBeats(spec.id)), readyEnergy(at, spec)] : [weaponReloadMotion(at, empty, spec), reloadEnergy(at, empty, spec)];
     const [x, y, z, pitch, yaw, roll] = (['x', 'y', 'z', 'pitch', 'yaw', 'roll'] as const).map(axis => own[axis] + added.reduce((sum, motion) => sum + motion[axis], 0));
     // The hands are posed for where the gun is in front of the eye, so it goes there first.
     rig.position.set(x, y, z); rig.rotation.set(pitch, yaw, roll); rig.updateMatrixWorld(true);

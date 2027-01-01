@@ -23693,3 +23693,10 @@ a crown shows through the gaps there as it does to the eye.
   a guess. The guard (`dropNonFinite`) now looks at the bits instead, and holds with the old bug put back.
 - To look for the next one: read the scene's float buffer after each frame and search for values that are not finite. Black frames alone
   do not show on Metal.
+
+## 2027-01-02: The MP5, redrawn, held closer and loaded as HK says
+
+- The owner approved it from pictures: a new shape from photographs for all six versions, a close hold, a real port with a bolt that moves on
+  every shot, a hand hooked over the cocking handle, and a slap on that handle at the start of each life. The reload from empty stays
+  magazine first, then pull and let go; the owner chose that over the slap. No figures or times changed. `docs/ARMORY.md`, "The MP5".
+- The five versions beyond the plain one were fitted to the new shape without pictures first: the approval covered all six.

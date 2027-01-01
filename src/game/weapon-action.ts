@@ -6,6 +6,8 @@ export interface RifleAction {
   stroke: number; lock: number;
   /** The charging handle is fixed to the bolt and goes wherever it goes. */
   handle: boolean;
+  /** A handle that hooks up into a notch at the back of its slot: how far it turns to get there, in radians. The bolt stops at `lock`, short of it. */
+  hook?: number;
   /** Where the left hand is when it strikes or presses the bolt catch, and how it is turned. */
   catch?: { at: readonly [number, number, number]; turn: readonly [number, number, number] };
 }

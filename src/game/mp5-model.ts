@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { traceKit } from './traced-parts';
+import { openPort } from './weapon-action';
 import { mergeStaticParts } from './weapon-part-merge';
 
 export const MP5_EDITIONS = ['post', 'ic', 'roadblock', 'plainclothes', 'kopi', 'crime'] as const;
@@ -19,12 +20,16 @@ const FIXED: MP5Edition[] = ['post', 'kopi'], SLIDING: MP5Edition[] = ['ic', 'ro
 const OPEN = MP5_EDITIONS.filter(e => e !== 'plainclothes'), DOT: MP5Edition[] = ['kopi', 'crime'], IRONS = MP5_EDITIONS.filter(e => !DOT.includes(e));
 const TORCH: MP5Edition[] = ['roadblock', 'crime'], STRIPED: MP5Edition[] = ['ic', 'roadblock', 'kopi', 'crime'];
 
-type Pt = readonly [number, number];
-/** The barrel's axis and the line of sight over it, in the gun's own frame: metres, muzzle towards -z. */
-const AXIS = .185, SIGHT = .2475, DOT_HEIGHT = .2525;
+/** The barrel's axis in the gun's own frame, and the red dot's: metres. The iron sights are so many millimetres over the barrel. */
+const AXIS = .185, DOT_HEIGHT = .2525, SIGHT_UP = 51.5;
+/** How far over to the left the cocking handle stands from upright, in radians. */
+const HANDLE_TILT = 1.05;
+/** The wide fore-end: millimetres from the muzzle, its foot and top from the barrel, and its half-width in metres. */
+const FORE_END = [[54, -14, 21, .0180], [72, -16, 21, .0200], [110, -20, 21, .0222], [160, -25.5, 21, .0245], [204, -32, 21, .0258], [212, -33, 21, .0255]] as const, FORE_POWER = .78;
 
 /**
- * An MP5 drawn for the game at its real size: a silhouette with the parts that move or are looked through, not a replica.
+ * An MP5 traced from side photographs and scaled to its published lengths (docs/ARMORY.md). The outline is the real gun's;
+ * nothing inside it is, beyond the bolt that shows in its port.
  * One model carries every version's parts, as the enemy guns do: a part only some versions have sits in a group tagged
  * with `userData.configs`, and `applyMP5Edition` shows the set for one of them.
  */
@@ -35,217 +40,198 @@ export function buildMP5(edition: MP5Edition = 'post') {
     const m = new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more }); m.name = name; return m;
   };
   const steel = finish('Metal anodised', dress.steel, .5, .6), furniture = finish('Polymer', dress.furniture, .78), dark = finish('Dark metal', '#15181a', .7, .2);
-  const grip = finish('Grip texture', dress.furniture, .95), bright = finish('Bright steel', '#9aa3a8', .34, .85), accent = finish('Accent', dress.accent, .42);
-  const mesh = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = root) => {
-    const part = new THREE.Mesh(geometry, material); part.name = `${id}__${name}`; part.position.set(x, y, z); parent.add(part); return part;
-  };
+  const grip = finish('Grip texture', dress.furniture, .95), accent = finish('Accent', dress.accent, .42), bright = finish('Bright steel', '#9aa3a8', .34, .85), bore = finish('Bore', '#050606', 1), shade = finish('Shade', '#07090a', .9, .2);
+  const K = traceKit(root, id, { muzzle: MUZZLE.open, bore: AXIS });
+  /** Pixels of the left-hand photograph to millimetres. */
+  const px = (list: readonly (readonly [number, number])[]) => list.map(([x, y]) => [(x - 16) * .5763, (334 - y) * .5763] as const);
   /** A group shown only on these versions. */
   const only = (editions: readonly MP5Edition[], name: string, parent: THREE.Object3D = root) => {
     const group = new THREE.Group(); group.name = `${id}__${name}`; group.userData.configs = [...editions]; parent.add(group); return group;
   };
-  const box = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material = steel, parent: THREE.Object3D = root, round = .0015) =>
-    mesh(name, new RoundedBoxGeometry(w, h, d, 2, Math.min(round, w / 3, h / 3, d / 3)), material, x, y, z, parent);
-  /** Round about the gun's length: `front` and `back` radii, its middle at z. */
-  const tube = (name: string, front: number, back: number, length: number, y: number, z: number, material: THREE.Material = steel, x = 0, parent: THREE.Object3D = root, sides = 22) => {
-    const part = mesh(name, new THREE.CylinderGeometry(back, front, length, sides), material, x, y, z, parent); part.rotation.x = Math.PI / 2; return part;
-  };
-  /** A side outline of [z, y] points, as thick as `width`, its edges rounded. */
-  const side = (name: string, points: readonly Pt[], width: number, material: THREE.Material, options: { hole?: readonly Pt[]; round?: number; smooth?: boolean; x?: number; parent?: THREE.Object3D } = {}) => {
-    const round = options.round ?? Math.min(.004, width / 5), at = points.map(([z, y]) => new THREE.Vector2(z, y));
-    const shape = options.smooth ? new THREE.Shape(new THREE.SplineCurve([...at, at[0]]).getPoints(at.length * 6)) : new THREE.Shape(at);
-    if (options.hole) shape.holes.push(new THREE.Path(options.hole.map(([z, y]) => new THREE.Vector2(z, y))));
-    const depth = width - round * 2, geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: round * .6, bevelOffset: options.hole ? 0 : -round * .6, bevelThickness: round, bevelSegments: 3, steps: 1 });
-    geometry.rotateY(-Math.PI / 2); geometry.translate(depth / 2 + (options.x ?? 0), 0, 0);
-    // Extrusions are mapped in metres; a skin's pattern is drawn for a part-sized square.
-    const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 5);
-    return mesh(name, geometry, material, 0, 0, 0, options.parent);
-  };
-  const socket = (name: string, x: number, y: number, z: number) => { const node = new THREE.Object3D(); node.name = `${id}__socket_${name}`; node.position.set(x, y, z); root.add(node); };
-
-  // The pressed-steel receiver: a keyhole in section, its narrow top running into the cocking tube.
-  const section = new THREE.Shape(), r = .0128, top = .2085;
-  section.moveTo(-.0165, .1655); section.lineTo(.0165, .1655); section.quadraticCurveTo(.0195, .1665, .0195, .171); section.lineTo(.0195, .189);
-  section.quadraticCurveTo(.019, .197, r, .2005); section.lineTo(r, top); section.absarc(0, top, r, 0, Math.PI, false); section.lineTo(-r, .2005);
-  section.quadraticCurveTo(-.019, .197, -.0195, .189); section.lineTo(-.0195, .171); section.quadraticCurveTo(-.0195, .1665, -.0165, .1655);
-  const body = new THREE.ExtrudeGeometry(section, { depth: .205, bevelEnabled: false, curveSegments: 10 }); body.translate(0, 0, -.045);
-  mesh('receiver', body, steel, 0, 0, 0);
-  // Pressed ribs along the side, the port on the right with the bolt in it, and the claw-mount lugs on top.
-  for (const x of [-1, 1]) { box('rib', .0024, .0034, .15, x * .0197, .1795, .066); box('rib', .002, .003, .10, x * .0195, .1885, .09); }
-  box('port', .0016, .0165, .05, .0191, .1865, .0, dark); box('bolt', .0022, .0125, .043, .0192, .1865, .002, bright);
-  for (const z of [.012, .078]) { box('mount-lug', .023, .0035, .014, 0, .2205, z); box('mount-lug', .007, .0065, .006, 0, .2215, z); }
-
-  // Trigger group and grip in one moulding.
-  side('grip-frame', [[-.004, .1685], [.158, .1685], [.1595, .150], [.150, .131], [.1465, .118], [.1505, .098], [.1555, .074], [.158, .050], [.152, .0375], [.122, .0345], [.1155, .040], [.1125, .058], [.1095, .072], [.110, .083], [.1035, .097], [.101, .112], [.094, .1255], [.060, .1275], [.022, .1315], [.012, .143], [-.002, .147]], .032, furniture, { round: .0062 });
-  side('grip-panel', [[.1185, .046], [.1500, .049], [.1475, .074], [.1425, .099], [.1385, .116], [.1125, .112], [.1165, .097], [.119, .078]], .0334, grip, { round: .0016 });
-  side('trigger-guard', [[.012, .134], [.0135, .108], [.022, .0955], [.036, .091], [.074, .0905], [.092, .093], [.108, .098], [.106, .1045], [.090, .0985], [.074, .0965], [.038, .097], [.027, .1005], [.020, .110], [.0195, .134]], .014, furniture, { round: .0022 });
-  side('trigger', [[.064, .130], [.073, .130], [.0735, .117], [.0705, .107], [.0635, .1005], [.0605, .1025], [.065, .110], [.0655, .119]], .008, dark, { round: .0016 });
-  const marks = only(OPEN, 'selector-marks'), markWhite = finish('Mark white', '#e8ebec', .6), markRed = finish('Mark red', '#d23a2a', .6);
-  // Safety lever, and the marks it points at, on both sides.
-  for (const x of [-1, 1]) {
-    mesh('selector', new THREE.CylinderGeometry(.0055, .0055, .003, 16), dark, x * .0172, .148, .096).rotation.z = Math.PI / 2;
-    box('selector', .0026, .0045, .022, x * .0182, .1525, .088, dark).rotation.x = .42;
-    [.151, .1425, .134].forEach((y, i) => mesh('mark', new THREE.BoxGeometry(.0006, .0032, .0032), i ? markRed : markWhite, x * .0163, y, .112 + i * .002, marks));
+  // Receiver.
+  K.bar('receiver', [[.003, 37], [.0075, 35.5], [.0105, 31], [.0115, 26], [.0142, 20.5], [.0168, 13], [.0190, 6], [.0190, -6], [.0180, -12], [.0150, -14.5]], 193, 404, steel);
+  K.bar('receiver-front', [[.0100, 18], [.0165, 14], [.0198, 6], [.0198, -7], [.0180, -14], [.0145, -17]], 193, 246, steel);
+  for (const s of [-1, 1]) {
+    K.box('groove', .0012, .0098, .142, 321, 2.2, shade, { x: s * .0188, crisp: true }); K.box('groove-rib', .0022, .0026, .142, 321, 2.2, steel, { x: s * .0188, crisp: true });
+    for (const y of [8.4, -4]) K.box('rib', .0016, .0022, .146, 321, y, steel, { x: s * .0189, crisp: true });
+    K.box('seam', .0008, .0012, .15, 325, 19.4, shade, { x: s * .0145, crisp: true });
+    for (const at of [250, 310]) K.box('claw-plate', .0016, .0085, .0165, at, 26, steel, { x: s * .0113 });
+    K.pin('receiver-pin', .0024, .0012, 207, -9.5, bore, { x: s * .0197 });
   }
-
-  // Magazine well, its catch, and the curved magazine, pivoting where it is pulled from.
-  side('well', [[-.0445, .170], [.012, .170], [.012, .136], [-.0445, .1335]], .0335, steel, { round: .003 });
-  side('magazine-catch', [[.013, .147], [.0185, .146], [.0165, .124], [.0115, .122]], .013, dark, { round: .0014 });
-  const magazine = new THREE.Group(); magazine.name = `${id}__magazine`; magazine.position.set(0, .152, -.0165); root.add(magazine);
+  for (const at of [290.5, 307.5]) K.box('mount-lug', .010, .0042, .0025, at, 38.6, dark);
+  K.box('mount-bed', .012, .0014, .019, 299, 37, dark);
+  openPort(root, id, { x: .0152, y: AXIS + .0132, z: K.z(266), length: .038, height: .0148, steel, dark }, { stroke: .058, lock: .046, handle: false, hook: .6 });
+  // Trigger group and grip.
+  K.side('grip-frame', px([[482, 355], [729, 355], [731, 398], [716, 405], [708, 424], [711, 450], [720, 466], [690, 470], [650, 478], [632, 470], [624, 440], [520, 440], [472, 438], [477, 400]]), .031, furniture, { round: .004 });
+  K.side('grip', px([[628, 440], [712, 440], [722, 466], [738, 489], [757, 520], [770, 545], [771, 552], [700, 593], [693, 595], [689, 588], [686, 567], [675, 548], [671, 530], [660, 513], [656, 498], [643, 486], [630, 478]]), .033, furniture, { round: .0095 });
+  K.side('trigger-guard', px([[496, 426], [519, 450], [530, 483], [540, 499], [552, 506], [600, 506], [622, 498], [648, 486], [640, 458], [630, 426]]), .013, furniture, { round: .0014, holes: [px([[521, 438], [530, 466], [540, 489], [552, 499], [600, 499], [615, 491], [630, 477], [619, 438]])] });
+  K.side('trigger', px([[575, 436], [598, 436], [597, 462], [588, 481], [576, 494], [573, 493], [583, 474], [584, 458]]), .008, dark, { round: .0014 });
+  K.side('magazine-catch', px([[478, 436], [485, 436], [489, 464], [485, 463]]), .012, dark, { round: .001 });
+  const markWhite = finish('Mark white', '#e8ebec', .6), markRed = finish('Mark red', '#d23a2a', .6);
+  for (const s of [-1, 1]) {
+    const x = s * .0158;
+    K.pin('selector', .0068, .0034, (609 - 16) * .5763, (334 - 396) * .5763, dark, { x }); K.box('selector-arm', .003, .006, .030, (635 - 16) * .5763, (334 - 397) * .5763, dark, { x: s * .0172 });
+    for (const [mx, my, m] of [[658, 371, markWhite], [673, 410, markRed], [646, 432, markRed]] as const) K.box('mark', .0005, .0040, .0032, (mx - 16) * .5763, (334 - my) * .5763, m, { x: s * .0157, crisp: true });
+    K.pin('frame-pin', .0042, .0014, (485 - 16) * .5763, (334 - 426) * .5763, steel, { x: s * .0157 });
+    K.side('frame-panel', px([[522, 372], [576, 372], [576, 377], [524, 400]]), .0012, furniture, { x: s * .0154, round: .0003 });
+  }
+  // Magazine well and magazine.
+  K.side('well', px([[396, 352], [482, 352], [470, 438], [409, 413], [414, 400], [413, 378], [405, 367]]), .032, steel, { round: .003 });
+  K.side('well-lip', px([[408, 407], [470, 433], [470, 440], [407, 414]]), .0335, steel, { round: .0008 });
+  const magazine = new THREE.Group(); magazine.name = `${id}__magazine`; magazine.position.set(0, .152, K.z(246)); root.add(magazine);
   const stick = (into: THREE.Object3D) => {
-    const front: Pt[] = [], back: Pt[] = [], length = .176;
-    for (let i = 0; i <= 10; i++) { const t = i / 10, lean = -.047 * t ** 1.75; front.push([-.0195 + lean, -t * length]); back.push([.0165 + lean - .001 * t, -t * length + .0035 * t]); }
-    side('magazine-body', [...front, ...back.reverse()], .0215, steel, { round: .0024, parent: into });
-    const plain = only(MP5_EDITIONS.filter(e => !STRIPED.includes(e)), 'magazine-plain', into), striped = only(STRIPED, 'magazine-stripe', into);
-    for (const s of [-1, 1]) for (const [from, w] of [[-.0065, .0042], [.0045, .0026]] as const) {
-      const rib: Pt[] = [], ribBack: Pt[] = [];
-      for (let i = 1; i <= 9; i++) { const t = i / 10, lean = -.047 * t ** 1.75; rib.push([from + lean, -t * length]); ribBack.push([from + w + lean, -t * length]); }
-      const outline = [...rib, ...ribBack.reverse()], wide = w > .004;
-      side('magazine-rib', outline, .0016, dark, { round: .0003, x: s * .0108, parent: wide ? plain : into });
-      if (wide) side('magazine-rib', outline, .0016, accent, { round: .0003, x: s * .0108, parent: striped });
-    }
-    const foot = box('magazine-foot', .0245, .007, .0405, 0, -length + .001, -.0487, dark, into, .002); foot.rotation.x = -.09;
+    // Traced where it stands in the gun, then hung from the magazine's own frame.
+    const at = (name: string, parent: THREE.Object3D, editions?: readonly MP5Edition[]) => { const group = editions ? only(editions, name, parent) : new THREE.Group(); group.name = `${id}__${name}`; if (!editions) parent.add(group); return group; };
+    const hung = at('magazine-hung', into); hung.position.copy(magazine.position).negate();
+    K.side('magazine-body', px([[414, 385], [413, 420], [401, 480], [381, 545], [353, 610], [330, 655], [373, 678], [408, 622], [435, 560], [452, 500], [463, 440], [465, 385]]), .0215, steel, { round: .0022, parent: hung });
+    const rib = (share: number, thick: number, m: THREE.Material, parent: THREE.Object3D) => K.ribs('magazine-rib', [[-46, 228.5, 257.5], [-84, 222, 251], [-122, 210.5, 241.5], [-159, 194, 226], [-184, 183.5, 211]], [share], .0232, m, { parent, thick });
+    rib(.38, 1.6, dark, hung); rib(.20, 3.2, dark, at('magazine-plain', hung, MP5_EDITIONS.filter(e => !STRIPED.includes(e)))); rib(.20, 3.2, accent, at('magazine-stripe', hung, STRIPED));
+    K.side('magazine-foot', px([[330, 651], [375, 674], [374, 682], [327, 658]]), .0242, dark, { round: .0012, parent: hung });
   };
   const first = new THREE.Group(); first.name = `${id}__magazine-first`; magazine.add(first); stick(first);
   // A second one clamped beside it: `poseMP5Pair` puts whichever is in use under the well.
   const pair = only(['crime'], 'magazine-pair', magazine), second = new THREE.Group(); second.name = `${id}__magazine-second`; pair.add(second); stick(second);
-  const clamp = new THREE.Group(); clamp.name = `${id}__magazine-clamp`; pair.add(clamp); box('clamp', .056, .022, .046, 0, -.075, -.0115, dark, clamp, .003);
+  const clamp = new THREE.Group(); clamp.name = `${id}__magazine-clamp`; pair.add(clamp); const jaws = K.box('clamp', .056, .022, .042, 0, 0, dark, { parent: clamp }); jaws.position.set(0, -.083, -.0145);
   poseMP5Pair(root, false);
 
-  // Barrel, cocking tube and what is round them.
-  tube('cocking-tube', .0112, .0112, .232, .2095, -.158);
-  tube('tube-cap', .0102, .0122, .012, .2095, -.279, dark);
-  const bore = finish('Bore', '#050606', 1);
+  // Cocking tube, barrel and front sight.
+  K.tube('cocking-tube', .0085, 50, 196, steel, { y: 28 }); K.tube('tube-collar', .0092, 54, 69, steel, { y: 28 });
+  const open = only(OPEN, 'open-barrel');
+  K.tube('barrel', .0066, 0, 60, dark, { inner: .0046, parent: open }); K.tube('bore', .0047, 1.5, 3, bore, { parent: open });
+  for (let i = 0; i < 3; i++) {
+    const a = i / 3 * Math.PI * 2 + Math.PI / 2, lug = K.box('lug', .0055, .0045, .0095, 25, 0, dark, { parent: open });
+    lug.position.x = Math.cos(a) * .0076; lug.position.y = AXIS + Math.sin(a) * .0076; lug.rotation.z = a - Math.PI / 2;
+  }
+  K.tube('barrel-collar', .0108, 36, 51, dark, { parent: open }); K.tube('tube-cap', .0112, 33, 51, dark, { y: 28 });
+  K.side('sight-web', px([[78, 268], [105, 268], [104, 345], [81, 345]]), .0125, dark, { round: .002 });
+  K.side('sight-neck', px([[76, 276], [105, 276], [104, 263], [81, 263]]), .0165, dark, { round: .003, narrow: .8 });
+  K.tube('front-sight-ring', .0131, 36, 50, dark, { inner: .0108, y: SIGHT_UP, turns: 32 });
+  K.box('front-sight', .0020, .0118, .003, 43, SIGHT_UP - 5.9, dark, { crisp: true });
+  // The wide fore-end, from the right-hand photographs.
+  K.loft('fore-end', [[52, -12, 20, .0150], ...FORE_END, [216, -31, 20, .0235]], furniture, { power: FORE_POWER, turns: 32, parent: open });
+  for (const s of [-1, 1]) { K.pin('fore-end-pin', .0044, .002, 60, 12, steel, { x: s * .0178, parent: open }); K.pin('fore-end-pin', .0020, .0022, 60, 12, bore, { x: s * .0180, parent: open }); }
   {
-    const quiet = only(['plainclothes'], 'silencer');
     // The barrel is inside the can, and the ribbed fore-end round the back of it.
-    tube('can', .0198, .0198, .285, AXIS, -.2915, steel, 0, quiet, 30); tube('can-cap', .0178, .0198, .006, AXIS, -.4365, dark, 0, quiet, 30); tube('bore', .0055, .0055, .003, AXIS, -.4396, bore, 0, quiet, 16);
-    tube('fore-end', .0262, .0262, .198, AXIS - .0025, -.1465, furniture, 0, quiet, 30);
-    for (let i = 0; i < 19; i++) tube('fore-end-rib', .0276, .0276, .0052, AXIS - .0025, -.055 - i * .0102, grip, 0, quiet, 30);
-    const open = only(OPEN, 'open-barrel');
-    tube('barrel', .0082, .0082, .075, AXIS, -.297, dark, 0, open); tube('bore', .0046, .0046, .002, AXIS, -.3344, bore, 0, open, 16);
-    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + Math.PI / 2, lug = box('lug', .006, .005, .0095, Math.cos(a) * .0096, AXIS + Math.sin(a) * .0096, -.306, dark, open); lug.rotation.z = a; }
-    // The wide fore-end: round below, cut away above for the cocking tube, swelling towards the hand.
-    const shell = new THREE.Shape(); shell.moveTo(-.0205, .205); shell.quadraticCurveTo(-.0265, .200, -.0265, .188); shell.quadraticCurveTo(-.0265, .1515, 0, .1505); shell.quadraticCurveTo(.0265, .1515, .0265, .188); shell.quadraticCurveTo(.0265, .200, .0205, .205); shell.lineTo(.0135, .2055); shell.lineTo(-.0135, .2055); shell.closePath();
-    const fore = new THREE.ExtrudeGeometry(shell, { depth: .206, steps: 8, bevelEnabled: true, bevelSize: .0022, bevelOffset: -.0022, bevelThickness: .003, bevelSegments: 2, curveSegments: 12 }), p = fore.getAttribute('position');
-    for (let i = 0; i < p.count; i++) { const t = Math.max(0, Math.min(1, p.getZ(i) / .206)), swell = .86 + .14 * Math.sin(t * Math.PI * .62 + .25); p.setX(i, p.getX(i) * swell); p.setY(i, .2055 + (p.getY(i) - .2055) * (swell * (.88 + .12 * t))); }
-    // Printed at the same size as the rest of the furniture, round the curve rather than flat on either face of it.
-    const print = fore.getAttribute('uv'); for (let i = 0; i < p.count; i++) print.setXY(i, Math.atan2(p.getX(i), .2 - p.getY(i)) * .115, (1 - p.getZ(i)) * 5);
-    fore.computeVertexNormals(); fore.translate(0, 0, -.254); mesh('fore-end', fore, furniture, 0, 0, 0, open);
-    for (const x of [-1, 1]) mesh('fore-end-pin', new THREE.CylinderGeometry(.0036, .0036, .002, 14), dark, x * .0232, .192, -.236, open).rotation.z = Math.PI / 2;
+    const quiet = only(['plainclothes'], 'silencer');
+    K.tube('can', .0198, -103, 62, steel, { parent: quiet, turns: 30 }); K.tube('can-cap', .0182, -106, -102, dark, { inner: .0058, parent: quiet, turns: 30 }); K.tube('bore', .0060, -104.6, -102, bore, { parent: quiet });
+    K.tube('fore-end', .0240, 56, 212, furniture, { y: -4, parent: quiet, turns: 30 }); for (let i = 0; i < 15; i++) K.tube('fore-end-rib', .0256, 61 + i * 10.1, 66.2 + i * 10.1, grip, { y: -4, parent: quiet, turns: 30 });
   }
-  // Cocking handle, folded forward on the left of its tube.
-  const cock = new THREE.Group(); cock.name = `${id}__charging-handle`; cock.position.set(-.0105, .2125, -.168); root.add(cock);
-  box('handle-root', .012, .009, .013, -.003, .001, 0, dark, cock, .003); const knob = mesh('handle-knob', new THREE.CapsuleGeometry(.0062, .016, 5, 12), dark, -.0135, .003, -.006, cock); knob.rotation.set(Math.PI / 2, 0, .35);
-  box('handle-slot', .0012, .0045, .082, -.0113, .2095, -.116, dark);
-
-  // The front sight's tower and ring, its post inside, and the drum behind.
-  side('sight-tower', [[-.283, .197], [-.257, .197], [-.2585, .221], [-.263, .2355], [-.277, .2355], [-.2815, .221]], .0205, dark, { round: .004 });
-  const ring = mesh('front-sight-ring', new THREE.TorusGeometry(.0133, .0021, 10, 30), dark, 0, SIGHT, -.270); ring.scale.z = 3.4;
-  box('front-sight', .0022, .0155, .0035, 0, SIGHT - .0078, -.270, dark, root, .0004);
-  box('rear-sight-base', .021, .0085, .031, 0, .2255, .118, dark, root, .002);
-  // The drum turns on a slanted pin; what is looked through is a plain ring, wide enough for the front sight's own to
-  // sit inside it with a rim of daylight. With a red dot on, it is off the gun.
+  // Cocking handle: out to the left and up, at about 45 degrees.
+  const cock = new THREE.Group(); cock.name = `${id}__charging-handle`; cock.position.set(-.0062, AXIS + .0315, K.z(121.6)); root.add(cock);
+  const arm = new THREE.Group(); arm.rotation.z = HANDLE_TILT; cock.add(arm);
+  const turn = (name: string, r: number, from: number, to: number, m: THREE.Material) => { const part = new THREE.Mesh(new THREE.CylinderGeometry(r, r, to - from, 18), m); part.name = `${id}__${name}`; part.position.y = (from + to) / 2; arm.add(part); return part; };
+  turn('handle-root', .0048, -.002, .007, dark); turn('handle-knob', .0074, .005, .0165, dark); turn('handle-end', .0080, .0100, .0155, steel);
+  for (const [name, at, long, y, x] of [['handle-slot', 147, .052, 32.6, -.0072], ['handle-notch', 181, .016, 35.4, -.0046]] as const) { const slot = K.box(name, .0012, name === 'handle-notch' ? .0085 : .0042, long, at, y, shade, { x, crisp: true }); slot.rotation.z = -Math.atan2(y - 28, -x * 1000) ; }
+  // Rear sight: a slanted drum in its housing, with the plain ring that is looked through standing on it.
+  K.box('rear-sight-bed', .0205, .0085, .0335, (679 - 16) * .5763, 37, dark); K.box('rear-sight-base', .0190, .0050, .0300, (680 - 16) * .5763, 41.5, dark);
   const irons = only(IRONS, 'drum-sight');
-  mesh('rear-sight-drum', new THREE.CylinderGeometry(.0098, .0118, .0066, 20), dark, 0, .2325, .118, irons);
-  mesh('rear-sight', new THREE.TorusGeometry(.0121, .0016, 9, 34), dark, 0, SIGHT, .118, irons);
-
-  // The stock.
-  {
-    const fixed = only(FIXED, 'fixed-stock');
-    box('end-cap', .041, .06, .014, 0, .1925, .167, furniture, fixed, .005);
-    side('stock', [[.168, .2165], [.215, .2095], [.300, .2125], [.362, .2150], [.369, .2050], [.371, .150], [.366, .0855], [.357, .0835], [.338, .0905], [.292, .1225], [.236, .1505], [.190, .1625], [.168, .1655]], .036, furniture, { round: .0085, parent: fixed });
-    side('butt-pad', [[.366, .2145], [.3765, .2125], [.379, .150], [.3745, .085], [.363, .0845], [.3685, .150]], .0365, grip, { round: .003, parent: fixed });
+  const at = (664 - 16) * .5763;
+  const drum = K.post('rear-sight-drum', .0098, at + 1, 38, 43, dark, { parent: irons }); drum.rotation.x = .30;
+  K.tube('rear-sight', .0112, at - 5, at + 5, dark, { inner: .0091, y: SIGHT_UP, turns: 34, parent: irons });
+  for (const s of [-1, 1]) K.side('rear-sight-housing', px([[668, 268], [706, 268], [705, 252], [698, 243], [688, 241], [676, 247], [668, 256]]), .0028, dark, { x: s * .0098, round: .0008, parent: irons });
+  for (const s of [-1, 1]) K.pin('rear-sight-screw', .0030, .0012, (695 - 16) * .5763, 42, steel, { x: s * .0112, parent: irons });
+  // Stock.
+  const fixed = only(FIXED, 'fixed-stock');
+  K.side('stock', px([[697, 318], [697, 352], [729, 359], [731, 401], [778, 401], [797, 396], [824, 393], [850, 397], [900, 404], [950, 421], [1000, 441], [1050, 461], [1100, 483], [1150, 507], [1166, 514], [1172, 323], [1100, 325], [950, 324], [900, 322], [880, 319], [855, 309], [830, 295], [800, 279], [778, 267], [768, 263], [740, 261], [728, 264], [721, 273], [714, 300]]), .0385, furniture, { round: .0095, parent: fixed });
+  K.side('butt-pad', px([[1171, 322], [1184, 324], [1195, 332], [1196, 340], [1188, 506], [1183, 515], [1166, 516], [1164, 502]]), .0375, grip, { round: .004, parent: fixed });
+  K.side('sling-plate', px([[974, 384], [1009, 363], [1062, 363], [1101, 385], [1102, 398], [1064, 423], [1004, 421], [972, 399]]), .002, dark, { x: -.0192, round: .0006, parent: fixed });
+  K.side('sling-well', px([[1008, 367], [1064, 367], [1064, 417], [1008, 417]]), .0012, bore, { x: -.0200, round: .0003, parent: fixed }); K.box('sling-bar', .002, .028, .003, (1046 - 16) * .5763, (334 - 392) * .5763, steel, { x: -.0204, parent: fixed });
+  for (const s of [-1, 1]) for (const [hx, hy] of [[984, 389], [1088, 395]] as const) { K.pin('stock-screw', .0046, .0012, (hx - 16) * .5763, (334 - hy) * .5763, bright, { x: s * (s < 0 ? .0203 : .0192), parent: fixed }); K.pin('stock-screw', .0026, .0016, (hx - 16) * .5763, (334 - hy) * .5763, bore, { x: s * (s < 0 ? .0204 : .0193), parent: fixed }); }
+  for (const s of [-1, 1]) { K.pin('stock-pin', .0050, .002, (748 - 16) * .5763, (334 - 376) * .5763, steel, { x: s * .0188, parent: fixed }); K.pin('stock-pin', .0022, .0026, (748 - 16) * .5763, (334 - 376) * .5763, bore, { x: s * .0188, parent: fixed }); }
+  // The other stock slides along the receiver's grooves: drawn out to its full length, or shut.
+  for (const [editions, name, back] of [[SLIDING, 'sliding-stock', 679], [CLOSED, 'closed-stock', 529]] as const) {
+    const stock = only(editions, name), from = back === 679 ? 384 : 292;
+    K.side('end-cap', [[403, 33], [413, 30], [416, 22], [416, -10], [411, -17], [396, -17], [396, -14], [403, -14]], .0410, dark, { round: .003, parent: stock });
+    for (const s of [-1, 1]) K.box('stock-rail', .0046, .0086, (back - from) / 1000, (back + from) / 2, 1.2, dark, { x: s * .0216, parent: stock });
+    K.side('butt', [[back - 12, 31], [back + 6, 34], [back + 16, 25], [back + 16.5, -17], [back + 21, -63], [back + 16.5, -77], [back + 5, -78.5], [back - 3, -68], [back - 5, -25], [back - 12, -7]], .0345, grip, { round: .006, parent: stock });
+    K.box('butt-bridge', .0480, .022, .017, back + 1, 1.5, dark, { parent: stock });
+    K.box('sling-loop', .003, .016, .010, 410, -5, steel, { x: -.0222, parent: stock });
   }
-  for (const [editions, back] of [[SLIDING, .345], [CLOSED, .195]] as const) {
-    const stock = only(editions, editions === SLIDING ? 'sliding-stock' : 'closed-stock');
-    box('end-cap', .041, .06, .014, 0, .1925, .167, dark, stock, .005);
-    for (const x of [-1, 1]) box('stock-rail', .005, .0125, back - .10, x * .0232, .1845, (back + .10) / 2, dark, stock, .0018);
-    side('butt', [[back - .012, .2205], [back + .006, .2235], [back + .016, .214], [back + .0165, .168], [back + .021, .122], [back + .0165, .108], [back + .005, .1065], [back - .003, .117], [back - .005, .160], [back - .012, .178]], .0345, grip, { round: .006, parent: stock });
-    box('butt-bridge', .0515, .024, .017, 0, .1865, back + .001, dark, stock, .004);
-  }
-  // A sling loop at the back of the receiver.
-  const loop = mesh('sling-loop', new THREE.TorusGeometry(.0068, .0014, 8, 18), dark, -.0225, .176, .163); loop.rotation.y = Math.PI / 2;
 
   // --- What sets the versions apart.
-  let trim: THREE.Object3D = root;
-  const flat = (name: string, material: THREE.Material, w: number, h: number, z: number, y: number, x = .0205) => { for (const s of [-1, 1]) mesh(name, new THREE.BoxGeometry(.0006, h, w), material, s * x, y, z, trim); };
-  /** Bands round the fore-end, following its swell. */
-  const band = (material: THREE.Material, z: number, width: number, proud = .0009) => {
-    const t = (z + .254) / .206, swell = .86 + .14 * Math.sin(t * Math.PI * .62 + .25), deep = swell * (.88 + .12 * t), shape = new THREE.Shape(), w = .0265 * swell + proud, low = .2055 - .055 * deep - proud, mid = .2055 - .0175 * deep;
-    shape.moveTo(-w * .8, .2045); shape.quadraticCurveTo(-w, .200, -w, mid); shape.quadraticCurveTo(-w, low + .001, 0, low); shape.quadraticCurveTo(w, low + .001, w, mid); shape.quadraticCurveTo(w, .200, w * .8, .2045); shape.closePath();
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 14 }); geometry.translate(0, 0, z - width / 2); mesh('band', geometry, material, 0, 0, 0, trim);
+  const white = finish('Band white', '#eef1f2', .35);
+  /** A stripe down both sides of the receiver, under its groove. */
+  const stripe = (parent: THREE.Object3D, m: THREE.Material, from: number, to: number, y: number, high: number, proud = 0) => { for (const s of [-1, 1]) K.box('stripe', .0022, high / 1000, (to - from) / 1000, (from + to) / 2, y, m, { x: s * (.0182 + proud), parent, crisp: true }); };
+  /** The fore-end's foot, top and half-width at a point along it, and its surface there: `turn` is the angle round from the top. */
+  const foreEnd = (at: number) => {
+    const i = Math.max(1, FORE_END.findIndex(([px]) => at <= px)), a = FORE_END[i - 1], b = FORE_END[i], t = (at - a[0]) / (b[0] - a[0]);
+    return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t] as const;
   };
+  const band = (parent: THREE.Object3D, m: THREE.Material, at: number, width: number, proud = .9) =>
+    K.loft('band', [at - width / 2, at, at + width / 2].map(px => { const [foot, top, half] = foreEnd(px); return [px, foot - proud, top + proud * .4, half + proud / 1000] as const; }), m, { power: FORE_POWER, turns: 32, parent });
+  const bent = (v: number) => Math.sign(v) * Math.abs(v) ** FORE_POWER;
   /** One square of a chequer on either side of the fore-end, bent to it: the lower row or the upper. */
-  const patch = (material: THREE.Material, z: number, width: number, row: number) => {
-    const at = (end: number, turn: number, s: number) => { const t = (end + .254) / .206, swell = .86 + .14 * Math.sin(t * Math.PI * .62 + .25), deep = swell * (.88 + .12 * t), low = .2055 - .055 * deep, mid = .2055 - .0175 * deep;
-      return turn > 1 ? [s * (.0265 * swell + .0012), mid + (turn - 1) * .011, end] : [s * ((2 * turn - turn * turn) * .0265 * swell + .0012), low + turn * turn * (mid - low) - .0006, end]; };
+  const square = (parent: THREE.Object3D, m: THREE.Material, from: number, to: number, row: number) => {
     for (const s of [-1, 1]) {
-      const points: number[] = [], index: number[] = [], steps = 6, from = row ? .74 : .42, to = row ? 1.35 : .74;
-      for (let i = 0; i <= steps; i++) for (const end of [z, z + width]) points.push(...at(end, from + (to - from) * i / steps, s));
-      for (let i = 0; i < steps; i++) { const k = i * 2; index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-      const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); geometry.setIndex(s > 0 ? index.map((_, i) => index[i - i % 3 + (i % 3 ? 3 - i % 3 : 0)]) : index); geometry.computeVertexNormals();
-      material.side = THREE.DoubleSide; mesh('square', geometry, material, 0, 0, 0, trim);
+      const points: number[] = [], index: number[] = [], steps = 6, start = row ? 1.28 : 1.72, end = row ? 1.72 : 2.16;
+      for (let i = 0; i <= steps; i++) for (const px of [from, to]) {
+        const a = start + (end - start) * i / steps, [foot, top, half] = foreEnd(px);
+        points.push(s * (bent(Math.sin(a)) * half + .0010), AXIS + ((foot + top) / 2 + bent(Math.cos(a)) * ((top - foot) / 2 + .8)) / 1000, K.z(px));
+      }
+      for (let i = 0; i < steps; i++) { const k = i * 2; index.push(...(s > 0 ? [k, k + 1, k + 2, k + 1, k + 3, k + 2] : [k, k + 2, k + 1, k + 1, k + 2, k + 3])); }
+      const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); geometry.setIndex(index); geometry.computeVertexNormals();
+      m.side = THREE.DoubleSide; K.mesh('square', geometry, m, parent);
     }
   };
-  const white = finish('Band white', '#eef1f2', .35);
   {
-    trim = only(['post'], 'trim-post');
     // Years of being signed in and out: bare metal where hands and doorframes have been, and tape round the stock.
-    const bare = finish('Worn steel', '#8b9296', .42, .8), tape = finish('Tape', '#cfc6a4', .95);
-    for (const x of [-1, 1]) { box('wear', .0012, .0016, .05, x * .0197, .166, .06, bare, trim); box('wear', .0012, .0014, .022, x * .0172, .1345, -.02, bare, trim); }
-    box('wear', .008, .0008, .06, 0, .2213, .045, bare, trim); box('wear', .012, .0008, .016, 0, .2212, -.03, bare, trim);
-    box('tape', .0385, .0565, .02, 0, .1860, .232, tape, trim, .006); const marker = finish('Marker', '#23303f', .9);
-    flat('tape-writing', marker, .011, .0028, .232, .196, .0194); flat('tape-writing', marker, .008, .0028, .232, .189, .0194);
+    const trim = only(['post'], 'trim-post'), tape = finish('Tape', '#cfc6a4', .95), marker = finish('Marker', '#23303f', .9), bare = finish('Worn steel', '#8b9296', .42, .8);
+    K.loft('tape', [[497, -38.5, 6.5, .0196], [497.1, -39.2, 7.4, .0200], [517, -43.5, 6.4, .0200], [517.1, -42.8, 5.6, .0196]], tape, { power: .5, parent: trim });
+    for (const s of [-1, 1]) {
+      for (const [y, w] of [[-8, .011], [-15, .008]] as const) K.box('tape-writing', .0006, .0028, w, 507, y, marker, { x: s * .0200, parent: trim, crisp: true });
+      K.box('wear', .0010, .0012, .044, 330, -6.4, bare, { x: s * .0187, parent: trim, crisp: true }); K.box('wear', .0010, .0012, .020, 236, -6.6, bare, { x: s * .0196, parent: trim, crisp: true });
+    }
   }
-  trim = only(['ic'], 'trim-ic'); band(white, -.092, .007); flat('stripe', white, .11, .0032, .072, .1737, .01985);
+  { const trim = only(['ic'], 'trim-ic'); band(trim, white, 176, 7); stripe(trim, white, 262, 372, -9, 3.2); }
   {
-    trim = only(['roadblock'], 'trim-roadblock');
+    const trim = only(['roadblock'], 'trim-roadblock');
     const orange = finish('Band orange', '#ff5a0a', .32, 0, { emissive: '#ff4a00', emissiveIntensity: .22 }), silver = finish('Band silver', '#f3f6f7', .22, .1, { emissive: '#cfd6da', emissiveIntensity: .16 });
-    [-.085, -.111, -.137, -.163, -.189].forEach((z, i) => band(i % 2 ? silver : orange, z, .026, .0011));
-    flat('stripe', orange, .11, .0036, .072, .1737, .01985);
+    for (let i = 0; i < 5; i++) band(trim, i % 2 ? silver : orange, 191 - i * 24, 24, 1.1);
+    stripe(trim, orange, 262, 372, -9, 3.6);
   }
   {
-    trim = only(['kopi'], 'trim-kopi');
-    band(accent, -.062, .004); band(accent, -.236, .004); flat('stripe', accent, .11, .0018, .072, .1737, .01985);
+    const trim = only(['kopi'], 'trim-kopi');
+    band(trim, accent, 200, 4); band(trim, accent, 66, 4); stripe(trim, accent, 262, 372, -9, 1.8);
     // Kopi, dabao: a bag on its string under the front sight, where both sides and whoever holds it can see it.
-    box('charm-ring', .012, .016, .008, 0, .168, -.262, dark, trim, .003);
-    const bag = new THREE.Group(); bag.name = `${id}__charm`; bag.position.set(0, .163, -.262); trim.add(bag);
+    K.box('charm-ring', .010, .010, .008, 43, -13, dark, { parent: trim });
+    const bag = new THREE.Group(); bag.name = `${id}__charm`; bag.position.set(0, K.up(43, -16), K.z(43)); trim.add(bag);
     const string = finish('String', '#c9302c', .8), clear = finish('Bag', '#e9eef0', .15, 0, { transparent: true, opacity: .22 }), coffee = finish('Kopi', '#2e1406', .3);
-    for (const z of [-1, 1]) { const cord = mesh('string', new THREE.CylinderGeometry(.0007, .0007, .034, 6), string, 0, -.0165, z * .0035, bag); cord.rotation.x = z * -.2; }
+    for (const z of [-1, 1]) { const cord = K.mesh('string', new THREE.CylinderGeometry(.0007, .0007, .034, 6), string, bag); cord.position.set(0, -.0165, z * .0035); cord.rotation.x = z * -.2; }
     const swell = (r: number, h: number, from: number) => new THREE.LatheGeometry([[0, 0], [r * .7, .0015], [r, h * .25], [r * .98, h * .55], [r * .55, h * .92], [r * .5, h]].map(([x, y]) => new THREE.Vector2(x, y + from)), 18);
-    mesh('kopi', swell(.0125, .026, -.074), coffee, 0, 0, 0, bag); mesh('bag', swell(.0138, .043, -.0755), clear, 0, 0, 0, bag); mesh('bag-neck', new THREE.TorusGeometry(.0062, .0011, 6, 14), string, 0, -.034, 0, bag).rotation.x = Math.PI / 2;
-    const straw = mesh('straw', new THREE.CylinderGeometry(.0013, .0013, .046, 8), finish('Straw', '#e8d44a', .5), .002, -.040, .003, bag); straw.rotation.x = .16;
+    K.mesh('kopi', swell(.0125, .026, -.074), coffee, bag); K.mesh('bag', swell(.0138, .043, -.0755), clear, bag);
+    const neck = K.mesh('bag-neck', new THREE.TorusGeometry(.0062, .0011, 6, 14), string, bag); neck.position.y = -.034; neck.rotation.x = Math.PI / 2;
+    const straw = K.mesh('straw', new THREE.CylinderGeometry(.0013, .0013, .046, 8), finish('Straw', '#e8d44a', .5), bag); straw.position.set(.002, -.040, .003); straw.rotation.x = .16;
   }
   {
-    trim = only(['crime'], 'trim-crime');
     // A patrol car's colours: blue and white squares along the side, gilt at the ends.
-    const blue = finish('Square blue', '#12357f', .35);
-    flat('stripe', blue, .148, .008, .078, .1716, .0201); flat('stripe', accent, .148, .0014, .078, .1767, .0201);
-    for (let i = 0; i < 8; i++) for (let row = 0; row < 2; row++) patch((i + row) % 2 ? blue : white, -.204 + i * .0165, .0165, row);
-    for (const z of [-.2145, -.070]) band(accent, z, .004, .0016);
+    const trim = only(['crime'], 'trim-crime'), blue = finish('Square blue', '#12357f', .35);
+    stripe(trim, blue, 254, 402, -9.2, 7, .0003); stripe(trim, accent, 254, 402, -4.9, 1.4, .0007);
+    for (let i = 0; i < 8; i++) for (let row = 0; row < 2; row++) square(trim, (i + row) % 2 ? blue : white, 88 + i * 13.5, 101.5 + i * 13.5, row);
+    for (const px of [85, 199]) band(trim, accent, px, 4, 1.6);
     const red = finish('Lamp red', '#c8130a', .2, 0, { emissive: '#ff0a00', emissiveIntensity: .75 }), lamp = finish('Lamp blue', '#0062d8', .2, 0, { emissive: '#006cff', emissiveIntensity: .8 });
-    for (const s of [-1, 1]) for (const [z, m] of [[-.2395, red], [-.2255, lamp]] as const) box('lamp', .006, .017, .0135, s * .0225, .1845, z, m, trim, .002);
+    for (const s of [-1, 1]) for (const [px, m] of [[62, red], [74, lamp]] as const) K.box('lamp', .006, .015, .0115, px, 2, m, { x: s * .0195, parent: trim });
   }
   {
     // A police fore-end: the light is part of it, under the barrel. The lens and the emitter carry the names the engine
     // drives (weapon-accessory-models), so it works as any fitted torch does.
     const torch = only(TORCH, 'torch');
-    side('torch-body', [[-.262, .166], [-.150, .166], [-.156, .146], [-.180, .139], [-.262, .139]], .029, dark, { round: .006, parent: torch });
-    tube('torch-head', .0152, .0138, .024, .1525, -.268, dark, 0, torch);
-    const lens = mesh('torch-lens', new THREE.CircleGeometry(.0128, 22), finish('Torch lens', '#d8dccf', .15, .1, { emissive: '#fff6dd', emissiveIntensity: 0 }), 0, .1525, -.2806, torch);
-    lens.rotation.y = Math.PI; lens.name = 'fps-light-lens';
-    const emitter = new THREE.Object3D(); emitter.name = 'fps-light-emitter'; emitter.position.set(0, .1525, -.283); torch.add(emitter);
+    K.side('torch-body', [[54, -8], [158, -20], [152, -37], [130, -43], [54, -43]], .028, dark, { round: .006, parent: torch });
+    K.tube('torch-head', .0148, 34, 58, dark, { y: -29, parent: torch });
+    const lens = K.mesh('torch-lens', new THREE.CircleGeometry(.0126, 22), finish('Torch lens', '#d8dccf', .15, .1, { emissive: '#fff6dd', emissiveIntensity: 0 }), torch);
+    lens.position.set(0, K.up(33, -29), K.z(33.4)); lens.rotation.y = Math.PI; lens.name = 'fps-light-lens';
+    const emitter = new THREE.Object3D(); emitter.name = 'fps-light-emitter'; emitter.position.set(0, K.up(30, -29), K.z(30)); torch.add(emitter);
   }
   {
     // A small red dot on a low mount, over the iron sights' own line. `weapon-optics` puts the glass and the dot in it.
-    const sight = only(DOT, 'red-dot');
-    box('dot-mount', .022, .009, .05, 0, .2245, .045, dark, sight, .002); box('dot-base', .026, .01, .036, 0, .2325, .045, dark, sight, .003);
+    const sight = only(DOT, 'red-dot'), high = (DOT_HEIGHT - AXIS) * 1000;
+    K.box('dot-mount', .022, .009, .05, 299, 40.5, dark, { parent: sight }); K.box('dot-base', .026, .010, .036, 299, 47.5, dark, { parent: sight });
     const tubeShape = new THREE.LatheGeometry([[.0158, -.019], [.0182, -.019], [.0186, -.016], [.0174, 0], [.0186, .016], [.0182, .019], [.0158, .019], [.0158, -.019]].map(([x, y]) => new THREE.Vector2(x, y)), 30);
-    mesh('dot-sight', tubeShape, dark, 0, DOT_HEIGHT, .045, sight).rotation.x = Math.PI / 2;
-    mesh('dot-sight-knob', new THREE.CylinderGeometry(.005, .005, .006, 14), accent, .0205, DOT_HEIGHT, .045, sight).rotation.z = Math.PI / 2;
+    const glass = K.mesh('dot-sight', tubeShape, dark, sight); glass.position.set(0, DOT_HEIGHT, K.z(299)); glass.rotation.x = Math.PI / 2;
+    K.pin('dot-sight-knob', .005, .006, 299, high, accent, { x: .0205, parent: sight });
   }
-  socket('muzzle', 0, AXIS, MUZZLE.open); socket('eject', .021, .1865, 0);
-  root.userData.weaponHands = { right: [.022, .088, .128], support: [-.03, .158, -.155], magazine: [-.022, .07, -.03] };
+  const socket = (name: string, x: number, y: number, z: number) => { const node = new THREE.Object3D(); node.name = `${id}__socket_${name}`; node.position.set(x, y, z); root.add(node); };
+  socket('muzzle', 0, AXIS, MUZZLE.open); socket('eject', .021, AXIS + .0132, K.z(266));
+  root.userData.weaponHands = { right: [.022, .088, .122], support: [-.03, .158, -.120], magazine: [-.022, .07, -.03] };
   // A plain flag: a cloned model keeps its userData only as far as JSON does, so no materials in here.
   root.userData.mp5 = true;
   mergeStaticParts(root);
@@ -253,7 +239,7 @@ export function buildMP5(edition: MP5Edition = 'post') {
   return root;
 }
 
-const MUZZLE = { open: -.336, silenced: -.442 };
+const MUZZLE = { open: -.262, silenced: -.368 };
 const editionOf = (config: string | undefined) => MP5_EDITIONS.find(e => e === config) ?? 'post';
 /** Shows one version's parts, with its muzzle and sight. Reversible, and safe on any other gun; `paintMP5` does the colours. */
 export function applyMP5Edition(root: THREE.Object3D, config: string | undefined) {

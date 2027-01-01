@@ -128,7 +128,7 @@ export const FPS_WEAPONS: readonly WeaponSpec[] = [
     traits: [{ kind: 'falloff', near: 40, far: 110, minScale: .65 }, { kind: 'precision', multiplier: 2 }] },
   // The submachine gun: the quickest gun to bring up and to walk with after the pistol, at its best inside a room. It fires
   // the pistol's round from its own long magazine, so past fifteen metres any rifle has the better of it.
-  { caliberMm: 9, magazinePattern: 'mp5', id: 'mp5-inspired', weightKg: 2.5, name: 'MP5', role: 'Submachine gun', capacity: 30, reserve: 120, interval: .075, reload: 1.7, recoil: .012, recoilRecovery: 1.3, sightHeight: .2475, damage: 26, aimFov: HIP_FOV, mobility: 1.08, ergonomics: 84, optic: 'iron', ballistics: muzzleBallistics(650),
+  { caliberMm: 9, magazinePattern: 'mp5', id: 'mp5-inspired', weightKg: 2.5, name: 'MP5', role: 'Submachine gun', capacity: 30, reserve: 120, interval: .075, reload: 1.7, recoil: .012, recoilRecovery: 1.3, sightHeight: .2365, damage: 26, aimFov: HIP_FOV, mobility: 1.08, ergonomics: 84, optic: 'iron', ballistics: muzzleBallistics(650),
     traits: [{ kind: 'falloff', near: 15, far: 45, minScale: .35 }, { kind: 'precision', multiplier: 1.5 }] },
 ];
 

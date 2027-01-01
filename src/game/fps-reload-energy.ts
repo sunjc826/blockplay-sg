@@ -1,5 +1,5 @@
 import { reloadLength, type WeaponSpec } from './fps-rules';
-import { LOCKS_OPEN, MAGAZINE_THROW, PISTOL_FLICK, READY_BEATS, READY_SECONDS, smoothStep, type ReloadStyle } from './fps-weapon-motion';
+import { LOCKS_OPEN, MAGAZINE_THROW, PISTOL_FLICK, READY_BEATS, READY_SECONDS, readyBeats, smoothStep, type ReloadStyle } from './fps-weapon-motion';
 
 /** Accelerate into contact; the endpoints stay still for a clean physical handoff. */
 export const reloadDrive = (progress: number) => {
@@ -68,8 +68,8 @@ function boltJolt(seconds: number) {
   const ring = since - attack;
   return Math.exp(-ring * 12) * Math.cos(ring * 2 * Math.PI * 5) * (1 - smoothStep((seconds - (READY_SECONDS - .2)) / .2));
 }
-const readyBeats = (progress: number) => {
-  const seconds = Math.max(0, Math.min(1, progress)) * READY_SECONDS, { pull, stop, returns } = READY_BEATS;
+const rackForce = (progress: number, weaponId: string) => {
+  const seconds = Math.max(0, Math.min(1, progress)) * READY_SECONDS, { pull, stop, returns } = readyBeats(weaponId);
   return {
     // The draw tugs the gun back a little. It stays there through the hold and
     // only eases off as the hand starts for the grip.
@@ -84,7 +84,7 @@ const readyBeats = (progress: number) => {
  * Sampled, not simulated, so a pause or slow frame cannot change it.
  */
 export function readyEnergy(progress: number, weapon: Pick<WeaponSpec, 'id' | 'weightKg'>) {
-  const { agility } = handlingWeight(weapon), { drag, jolt } = readyBeats(progress);
+  const { agility } = handlingWeight(weapon), { drag, jolt } = rackForce(progress, weapon.id);
   const turn = weapon.id === 'sar21-inspired' ? -1 : 1;
   return {
     x: 0,
@@ -97,7 +97,7 @@ export function readyEnergy(progress: number, weapon: Pick<WeaponSpec, 'id' | 'w
 }
 /** What the rack does to the view: a slight lean with the draw and a tap as the bolt lands. Reduced motion skips it. */
 export function readyViewKick(progress: number, weapon: Pick<WeaponSpec, 'id' | 'weightKg'>) {
-  const { agility } = handlingWeight(weapon), { drag, jolt } = readyBeats(progress);
+  const { agility } = handlingWeight(weapon), { drag, jolt } = rackForce(progress, weapon.id);
   return {
     pitch: agility * (.002 * drag - .005 * jolt),
     roll: agility * (weapon.id === 'sar21-inspired' ? -1 : 1) * .003 * jolt,

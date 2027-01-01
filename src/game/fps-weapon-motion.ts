@@ -210,31 +210,50 @@ export const READY_SECONDS = 1.4;
  * (DEPLOYMENT_OVERLAP after the gun starts up).
  */
 export const READY_BEATS = { raised: .32, reached: .42, pull: .50, stop: .70, release: .78, home: .83, returns: .98 } as const;
-const readyClockKeys: readonly (readonly [seconds: number, clock: number])[] = [
-  [0, .80], [READY_BEATS.reached, CHARGE.reach], [READY_BEATS.pull, .97], [READY_BEATS.stop, 1.015],
-  [READY_BEATS.release, CHARGE.release], [READY_BEATS.home, CHARGE.home], [READY_BEATS.returns, 1.24], [READY_SECONDS, EMPTY_RELOAD.length],
+export type ReadyBeats = Readonly<Record<keyof typeof READY_BEATS, number>>;
+/** The MP5's rack: its handle is hooked up into a notch and slapped down out of it, so it is back sooner to leave time for the slap. */
+export const SLAP_BEATS: ReadyBeats = { ...READY_BEATS, reached: .34, pull: .38, stop: .54 };
+export const readyBeats = (weaponId: string): ReadyBeats => weaponId === 'mp5-inspired' ? SLAP_BEATS : READY_BEATS;
+/** Where that rack has got to. All 0..1: `raise`, `strike`, `follow` and `home` each carry the hand on from where the one before left it. */
+export function slapRack(seconds: number, beats: ReadyBeats = SLAP_BEATS) {
+  const { reached, pull, stop, release, home, returns } = beats, run = Math.max(0, Math.min(1, (seconds - release) / (home - release)));
+  return {
+    reach: smoothStep((seconds - .10) / (reached - .10)),
+    travel: seconds < release ? smoothStep((seconds - pull) / (stop - .03 - pull)) : (1 - run) ** 3,
+    lift: smoothStep((seconds - stop + .05) / .05) * (1 - smoothStep((seconds - release + .012) / .02)),
+    raise: smoothStep((seconds - stop) / .13),
+    // Still gaining speed when it lands.
+    strike: Math.max(0, Math.min(1, (seconds - release + .09) / .09)) ** 2,
+    follow: 1 - (1 - Math.max(0, Math.min(1, (seconds - release) / .07))) ** 3,
+    home: smoothStep((seconds - returns) / .28),
+  };
+}
+const clockKeys = (beats: ReadyBeats): readonly (readonly [seconds: number, clock: number])[] => [
+  [0, .80], [beats.reached, CHARGE.reach], [beats.pull, .97], [beats.stop, 1.015],
+  [beats.release, CHARGE.release], [beats.home, CHARGE.home], [beats.returns, 1.24], [READY_SECONDS, EMPTY_RELOAD.length],
 ];
+const readyClockKeys = new Map([READY_BEATS, SLAP_BEATS].map(beats => [beats, clockKeys(beats)]));
 /**
  * The point on the empty reload's clock that spawn progress has reached. The
  * rack reuses that reload's poses and hand paths on tighter timing of its own.
  */
-export function readyClock(progress: number) {
-  const seconds = Math.max(0, Math.min(1, progress)) * READY_SECONDS;
-  const index = Math.max(0, readyClockKeys.findIndex(key => seconds <= key[0]) - 1), a = readyClockKeys[index], b = readyClockKeys[index + 1];
+export function readyClock(progress: number, beats: ReadyBeats = READY_BEATS) {
+  const seconds = Math.max(0, Math.min(1, progress)) * READY_SECONDS, keys = readyClockKeys.get(beats) ?? clockKeys(beats);
+  const index = Math.max(0, keys.findIndex(key => seconds <= key[0]) - 1), a = keys[index], b = keys[index + 1];
   return a[1] + (b[1] - a[1]) * (seconds - a[0]) / (b[0] - a[0]);
 }
 /** Raise, rack and shoulder the loaded weapon, without a magazine change. */
-export function readyMotion(progress: number, side: HandleSide = 'right') {
-  const p = Math.max(0, Math.min(1, progress)), seconds = p * READY_SECONDS, raise = Math.min(1, seconds / READY_BEATS.raised);
+export function readyMotion(progress: number, side: HandleSide = 'right', beats: ReadyBeats = READY_BEATS) {
+  const p = Math.max(0, Math.min(1, progress)), seconds = p * READY_SECONDS, raise = Math.min(1, seconds / beats.raised);
   const lift = smoothStep(raise);
   // Thrown up from below: it passes its mark slightly and is caught.
   const rise = 1 + 2.2 * (raise - 1) ** 3 + 1.2 * (raise - 1) ** 2;
-  const motion = reloadMotion(readyClock(p) / EMPTY_RELOAD.length, true, side);
+  const motion = reloadMotion(readyClock(p, beats) / EMPTY_RELOAD.length, true, side);
   // The hand travels with the gun, so the gun holds still until the hand has
   // jerked back and hung there, then goes straight to rest. The reload's forward
   // kick would carry the hand after the handle it has just released.
-  const pose = seconds < READY_BEATS.release ? motion : reloadMotion(CHARGE.release / EMPTY_RELOAD.length, true, side);
-  const settled = smoothStep((seconds - READY_BEATS.returns) / (READY_SECONDS - READY_BEATS.returns));
+  const pose = seconds < beats.release ? motion : reloadMotion(CHARGE.release / EMPTY_RELOAD.length, true, side);
+  const settled = smoothStep((seconds - beats.returns) / (READY_SECONDS - beats.returns));
   const held = (value: number) => value * lift - value * lift * settled;
   return { ...motion, x: held(pose.x), y: held(pose.y) - .55 * (1 - rise), z: held(pose.z),
     pitch: held(pose.pitch) - .45 * (1 - rise), yaw: held(pose.yaw), roll: held(pose.roll),
