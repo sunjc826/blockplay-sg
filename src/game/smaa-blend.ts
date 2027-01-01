@@ -25,7 +25,8 @@ export function patchSmaaBlend(pass: object) {
 }
 
 /**
- * GLSL statement that zeroes `name` (a vec4) when any channel is NaN or infinite. A comparison with NaN is
- * false, so the test is written as the failure of "is small".
+ * GLSL statement that zeroes `name` (a vec4) when any channel is NaN or infinite. It looks at the bits, where both have
+ * every exponent bit set. A comparison will not do: a shader compiler may assume there are no NaNs and turn
+ * `!(x < y)` into `x >= y`, which lets one through.
  */
-export const dropNonFinite = (name: string) => `if (!(dot(abs(${name}), vec4(1.0)) < 1.0e6)) ${name} = vec4(0.0);`;
+export const dropNonFinite = (name: string) => `if (any(equal(floatBitsToUint(${name}) & uvec4(0x7f800000u), uvec4(0x7f800000u)))) ${name} = vec4(0.0);`;

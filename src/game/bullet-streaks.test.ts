@@ -58,3 +58,8 @@ it('draws nothing and churns no air until a round flies, none with reduced effec
   calm = false; trail.update(.01); trail.reset(); expect(trail.churning).toBe(false); expect(trail.mesh.visible).toBe(false); expect(trail.streaks).toHaveLength(0);
   trail.dispose(); expect(scene.children).toHaveLength(0);
 });
+it('keeps a pixel on the path before working out its age, which past the tip of a streak would be infinite', () => {
+  const trail = createBulletStreaks(new THREE.Scene()), { fragmentShader } = trail.mesh.material as THREE.ShaderMaterial, main = fragmentShader.slice(fragmentShader.indexOf('void main'));
+  for (const name of ['vBehind', 'vAlong']) { expect(main).toContain(`clamp(${name}, 0.0, 4000.0)`); expect(main.split(name)).toHaveLength(2); }
+  trail.dispose();
+});

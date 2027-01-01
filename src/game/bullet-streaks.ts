@@ -147,25 +147,32 @@ void main() {
   vSide = length(vSide) > 1e-7 ? normalize(vSide) : vec2(1.0, 0.0); vWide = wide / deep;
   gl_Position = projectionMatrix * vec4(at + side * position.x * wide, 1.0);
 }`;
+/**
+ * Where on the path a pixel is. With MSAA a pixel the quad only clips is worked out at its middle, outside the quad, and at the
+ * far tip of a streak seen end-on that lands hundreds of metres past the head: an age so far below zero that exp(-age) is
+ * infinite, and infinity times nothing is NaN. Bloom spreads one such pixel over the whole picture, which blinks black.
+ */
+const ON_PATH = `float behind = clamp(vBehind, 0.0, 4000.0), route = clamp(vAlong, 0.0, 4000.0);`;
 const fragmentShader = `varying float vClear, vLasts; uniform float cooling; uniform vec3 mist; uniform vec2 lift; // seconds the flash takes to cool; the light on the vapour; how far each is raised, flash first
 varying vec2 vAt; varying vec3 vTint; varying vec4 vBand, vLook; varying float vBehind, vAlong;
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 float noise(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
 void main() {
+  ${ON_PATH}
   vec3 dye = vTint, white = mix(vec3(1.0, .97, .9), dye, .12), c; float a, lay;
   if (vLook.x > 1.5) {
     // A thread that wanders, frays and thins. It is lit, not lit up: darker by night, and it covers rather than adds.
-    float age = vBehind / vLook.y + vLook.z, worn = age / vLasts, x = vAt.x + (noise(vAlong * .9) - .5) * min(1.0, worn) * .9 + (noise(vAlong * 3.1 + 9.0) - .5) * min(1.0, worn) * .4;
-    float thread = exp(-x * x * mix(30.0, 7.0, min(1.0, worn))) * smoothstep(1.0, .75, abs(vAt.x)), torn = smoothstep(worn * .5 - .3, worn * .5 + .35, noise(vAlong * 1.7 + 4.0) * .65 + noise(vAlong * 5.3) * .35);
-    a = thread * torn * exp(-worn) * vLook.w * smoothstep(0.0, .5, vBehind) * smoothstep(vClear * .3, vClear, vAlong); if (a < .004) discard;
-    gl_FragColor = vec4(mist * (vBand.w > .5 && fract(vAlong / .7) > .5 ? vBand.rgb : vTint), 1.0);
+    float age = behind / vLook.y + vLook.z, worn = age / vLasts, x = vAt.x + (noise(route * .9) - .5) * min(1.0, worn) * .9 + (noise(route * 3.1 + 9.0) - .5) * min(1.0, worn) * .4;
+    float thread = exp(-x * x * mix(30.0, 7.0, min(1.0, worn))) * smoothstep(1.0, .75, abs(vAt.x)), torn = smoothstep(worn * .5 - .3, worn * .5 + .35, noise(route * 1.7 + 4.0) * .65 + noise(route * 5.3) * .35);
+    a = thread * torn * exp(-worn) * vLook.w * smoothstep(0.0, .5, behind) * smoothstep(vClear * .3, vClear, route); if (a < .004) discard;
+    gl_FragColor = vec4(mist * (vBand.w > .5 && fract(route / .7) > .5 ? vBand.rgb : vTint), 1.0);
     #include <colorspace_fragment>
     gl_FragColor = vec4(gl_FragColor.rgb * a * lift.y, a); return;
   }
   if (vLook.x < .5) {
-    vec3 own = dye; if (vBand.w > .5 && fract(vAlong / .7) > .5) own = vBand.rgb;
-    float age = vBehind / vLook.y + vLook.z, heat = exp(-age / cooling);
-    float x = abs(vAt.x), u = x / mix(.26, 1.0, heat), edge = smoothstep(1.0, .7, x), nose = smoothstep(0.0, .22, vBehind + vLook.z * vLook.y);
+    vec3 own = dye; if (vBand.w > .5 && fract(route / .7) > .5) own = vBand.rgb;
+    float age = behind / vLook.y + vLook.z, heat = exp(-age / cooling);
+    float x = abs(vAt.x), u = x / mix(.26, 1.0, heat), edge = smoothstep(1.0, .7, x), nose = smoothstep(0.0, .22, behind + vLook.z * vLook.y);
     // White only at the head; behind it the weapon's own colour, deepening as it cools.
     float core = exp(-u * u * 46.0) * pow(heat, .6), halo = exp(-u * u * 6.5) * edge * pow(heat, .75); vec3 deep = own * own * own * own, warm = mix(deep, own * own, heat);
     c = (mix(own, white, heat) * core * 1.2 + warm * halo * .9) * nose; a = (core + halo * .75) * nose; lay = .85;
@@ -187,14 +194,15 @@ varying vec2 vAt, vSide; varying float vWide, vClear, vAway, vLasts; varying vec
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 float noise(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
 void main() {
+  ${ON_PATH}
   // A wake behind a wall is not seen through it.
   if (gl_FragCoord.z > texture2D(solid, gl_FragCoord.xy * texel).r) discard;
-  float age = vBehind / vLook.y + vLook.z, worn = age / vLasts, x = vAt.x, edge = 1.0 - x * x; edge *= edge;
-  float still = exp(-worn) * smoothstep(0.0, .3, vBehind) * smoothstep(vClear * .3, vClear, vAlong) * (1.0 - smoothstep(18.0, 40.0, vAway));
+  float age = behind / vLook.y + vLook.z, worn = age / vLasts, x = vAt.x, edge = 1.0 - x * x; edge *= edge;
+  float still = exp(-worn) * smoothstep(0.0, .3, behind) * smoothstep(vClear * .3, vClear, route) * (1.0 - smoothstep(18.0, 40.0, vAway));
   // The shooter's own wake is gone before it could lie over whoever is being shot at.
-  if (vLook.w > .5) still *= 1.0 - smoothstep(settling.y, settling.y + settling.z, vAlong);
+  if (vLook.w > .5) still *= 1.0 - smoothstep(settling.y, settling.y + settling.z, route);
   // Rings, unevenly spaced, that lean back at the rim the way a wake does; and the hollow the bullet left down the middle.
-  float turn = vAlong * 5.2 + noise(vAlong * .7) * 5.0 + abs(x) * 2.8 - age * 24.0, fine = smoothstep(2.6, .7, fwidth(turn)), ring = sin(turn) * fine, hollow = sin(x * 3.14159);
+  float turn = route * 5.2 + noise(route * .7) * 5.0 + abs(x) * 2.8 - age * 24.0, fine = smoothstep(2.6, .7, fwidth(turn)), ring = sin(turn) * fine, hollow = sin(x * 3.14159);
   float across = hollow * (.75 + .55 * ring), along = cos(turn) * .7 * fine;
   vec2 way = vec2(-vSide.y, vSide.x);
   // The rim of each ring catches a little of the light it bends, so it can be seen against plain sky and road.

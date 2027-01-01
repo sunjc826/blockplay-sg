@@ -12,8 +12,11 @@ it('finds both gamma conversions in three\'s SMAA blend and keeps their bases no
   expect(finiteSmaaBlend(patched)).toBe(patched);
 });
 
-it('writes a guard that a NaN fails', () => {
-  expect(dropNonFinite('tap')).toBe('if (!(dot(abs(tap), vec4(1.0)) < 1.0e6)) tap = vec4(0.0);');
+it('tells NaN and infinity by their bits, which no compiler can simplify away', () => {
+  expect(dropNonFinite('tap')).toBe('if (any(equal(floatBitsToUint(tap) & uvec4(0x7f800000u), uvec4(0x7f800000u)))) tap = vec4(0.0);');
+  const bits = (value: number) => new Uint32Array(new Float32Array([value]).buffer)[0], dropped = (value: number) => (bits(value) & 0x7f800000) === 0x7f800000;
+  expect([NaN, Infinity, -Infinity].map(dropped)).toEqual([true, true, true]);
+  expect([0, -0, 1e-40, -1, 1.4, 65504, 3e38].some(dropped)).toBe(false);
 });
 
 it('patches the blend material under either name the pass has used', () => {

@@ -23675,3 +23675,14 @@ a crown shows through the gaps there as it does to the eye.
 - When the left hand flew off a handle on the left, the forearm pointed out to the side and its cut end showed: the MP5 in the reload from
   empty and in the rack at the start of a life, the P30 and the SCARs in that rack. It now goes back to the elbow, below the picture.
 - `arm-ends.test.ts` checks every gun for it. `gun-in-hand.html` now poses the hands again once the gun is in place, as the game does.
+
+## 2027-01-01: The screen no longer blinks black in rapid fire
+
+- The owner saw the screen blink black at random while firing. The vapour behind a bullet (`bullet-streaks.ts`, since 29 December) now and
+  then wrote a few NaN pixels at the far tip of the shooter's own trail, near the crosshair: about one frame in 130 of held fire here.
+  Bloom spreads one such pixel over the whole world. The trail's shaders now keep a pixel on the path before working out its age.
+- Bloom already had a guard against NaN, and on this Mac it held, so the blink never showed here. Written as `!(x < y)`, it can be turned
+  into `x >= y` by a shader compiler, and with that done by hand the black frames appeared. That Direct3D does this on the owner's PC is
+  a guess. The guard (`dropNonFinite`) now looks at the bits instead, and holds with the old bug put back.
+- To look for the next one: read the scene's float buffer after each frame and search for values that are not finite. Black frames alone
+  do not show on Metal.
