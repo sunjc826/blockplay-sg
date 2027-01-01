@@ -26,7 +26,7 @@ describe('proxy weapon exterior studies', () => {
     const shapes = PROXY_WEAPONS.map(study => {
       const model = buildProxyWeapon(study.id), parts = meshes(model.root), bounds = new THREE.Box3().setFromObject(model.root), size = bounds.getSize(new THREE.Vector3());
       // All are traced from photographs, each material of the body and of the magazine one draw.
-      expect(parts.length).toBeLessThanOrEqual(15);
+      expect(parts.filter(part => part.visible).length).toBeLessThanOrEqual(15);
       expect(parts.reduce((total, part) => total + part.geometry.getAttribute('position').count / 3, 0)).toBeLessThan(24000);
       expect(size.z).toBeGreaterThan(.65); expect(size.z).toBeLessThan(study.id === 'ff-intervention' ? 1.55 : 1.25); expect(size.x).toBeLessThan(study.id === 'ff-intervention' ? .27 : .16);
       expect(size.y).toBeGreaterThan(.2); expect(size.y).toBeLessThan(.55);

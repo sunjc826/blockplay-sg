@@ -42,10 +42,10 @@ export function reloadEnergy(progress: number, empty: boolean, weapon: Pick<Weap
   const seat = accent(time, seatTime, seatTime + .014, seatTime + .075);
   const rebound = accent(time, seatTime + .035, seatTime + .068, seatTime + .12);
   const cover = belt ? accent(time, .74, .752, .83) : 0;
-  // Nothing draws back an action that is already open; it only runs home.
-  const drawn = empty && !LOCKS_OPEN.has(weapon.id);
-  const rack = drawn ? accent(time, .97, 1.015, 1.16) : 0;
-  const rackStop = drawn ? accent(time, 1.015, 1.035, 1.11) : 0;
+  // Nothing draws back an action that is already open; it only runs home, some of them after a short tug.
+  const open = LOCKS_OPEN.get(weapon.id), drawn = !empty ? 0 : !open ? 1 : open === 'tug' ? .35 : 0;
+  const rack = drawn * accent(time, .97, 1.015, 1.16);
+  const rackStop = drawn * accent(time, 1.015, 1.035, 1.11);
   const release = empty ? accent(time, 1.16, 1.175, 1.27) : 0;
   const releaseRecover = empty ? accent(time, 1.19, 1.23, 1.32) : 0;
   const shoulder = accent(time, empty ? 1.30 : .84, empty ? 1.39 : .92, reloadLength(empty));

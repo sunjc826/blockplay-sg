@@ -23657,3 +23657,15 @@ a crown shows through the gaps there as it does to the eye.
   a dark panel, as the P30's was.
 - The machine guns' feed-cover test had failed since 31 December: it measured the latch's origin, which the redrawn guns have on the
   hinge. The cover was always lifting. The test now measures the latch itself.
+
+## 2027-01-01: Six rifles lock open on the last round
+
+- The owner approved this from pictures, with the tilt: M16, SCAR-L, SCAR-H, SCAR 20S, G36 and XM8. Each has a real port with its bolt behind
+  it, and its own way of letting the bolt go. Looks only: no reload takes longer or shorter. What does what, and what is estimated:
+  `docs/ARMORY.md`, "The rifles that lock open".
+- To give another gun a port, call `openPort` in its model; to make it lock open, add it to `LOCKS_OPEN`.
+- The SCAR 20S's port was in front of the magazine, half under a screwed-on plate. It is now over the magazine, as in FN's drawing.
+- The M16's dust cover now opens whenever its bolt moves, so the rack at the start of a life opens it too.
+- The cocking handles of the G36 and XM8 now move with every shot, and swing out to the hand, which used to close on air.
+- Still suggested and not agreed: the MP5's own drill, the FN MAG's handle pushed home by hand, bolts that show on the other guns, a trigger
+  finger on them, and moving bolts on other players' guns.

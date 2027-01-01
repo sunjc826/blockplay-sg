@@ -101,8 +101,18 @@ const originalTopKeys: readonly Key[] = [...magazineChange,
   [1.30, -.03, .05, -.02, -.03, .05, -.14, 0],
   [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
 ];
+/**
+ * How an action that stopped open is let go: the firing thumb on a pistol's catch, the left palm slapped on a catch, the left
+ * hand pressing one, or a short tug on the handle where no button does it (the makers' manuals; docs/ARMORY.md).
+ */
+export type OpenRelease = 'thumb' | 'slap' | 'press' | 'tug';
 /** Guns modelled to stop open on the last round. Their empty reload finds the action already back and only lets it go. */
-export const LOCKS_OPEN: ReadonlySet<string> = new Set(['p30-inspired']);
+export const LOCKS_OPEN: ReadonlyMap<string, OpenRelease> = new Map([['p30-inspired', 'thumb'], ['m16-inspired', 'slap'],
+  ['ff-scar-l', 'press'], ['ff-scar-h', 'press'], ['ff-longwatch', 'press'], ['g36-inspired', 'tug'], ['xm8-inspired', 'tug']]);
+/** Whether a reload from empty only lets the action go, with nothing drawn back first. */
+export const onlyLetGo = (weaponId: string) => LOCKS_OPEN.has(weaponId) && LOCKS_OPEN.get(weaponId) !== 'tug';
+/** What a gun's reload from empty is posed by: how its open action is let go, or the side its handle is racked from. */
+export const actionSide = (weaponId: string): HandleSide | OpenRelease => LOCKS_OPEN.get(weaponId) ?? handleSide(weaponId);
 // An open pistol: the gun comes back up level with its open port turned a little to the eye, the firing
 // thumb drops the catch, and the slide running home carries the gun forward.
 const openKeys: readonly Key[] = [...magazineChange,
@@ -112,6 +122,24 @@ const openKeys: readonly Key[] = [...magazineChange,
   [1.30, -.025, .045, -.015, -.01, -.02, .05, 0],
   [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
 ];
+// A rifle with its catch on the left: the gun comes back up level, so the left hand is seen to reach the catch, and rolls
+// over as it lands, to bring the port up to the eye while the bolt runs home and for a moment after.
+const catchKeys: readonly Key[] = [...magazineChange,
+  [.96, -.07, .12, -.02, .03, .10, -.10, 0],
+  [1.09, -.075, .12, -.01, .04, .08, -.04, 0],
+  [CHARGE.release, -.10, .13, 0, .02, -.02, .50, 0],
+  [1.21, -.13, .15, -.02, -.10, -.06, 1.02, 0],
+  [1.30, -.12, .14, -.01, -.10, -.05, .98, 0],
+  [EMPTY_RELOAD.length, 0, 0, 0, 0, 0, 0, 0],
+];
+/** The left hand at a rifle's bolt catch: how far it has come there (0..1), and how far off the gun it still is, in metres. */
+export function catchHand(time: number, release: OpenRelease) {
+  const reach = smoothStep((time - .80) / .22) * (1 - smoothStep((time - 1.23) / .22));
+  if (release === 'press') return { reach, off: .030 * (1 - smoothStep((time - .98) / .08)) - .003 * smoothStep((time - 1.10) / .06) + .030 * smoothStep((time - 1.19) / .08) };
+  // Drawn back a little further, then struck, gaining speed until it lands as the bolt goes.
+  const wind = .045 + .025 * smoothStep((time - 1.02) / .07), blow = Math.max(0, Math.min(1, (time - 1.10) / (CHARGE.release - 1.10)));
+  return { reach, off: wind * (1 - blow ** 2) + .035 * smoothStep((time - 1.17) / .07) };
+}
 /** The thumb on the catch of an open action, 0..1: laid on it, pressed at the release, then back round the grip. */
 export const catchPress = (time: number) => smoothStep((time - 1.0) / (CHARGE.release - 1.0)) * (1 - smoothStep((time - 1.20) / .12));
 /** How far the charging handle is drawn back, 0..1: racked, held, then let fly. */
@@ -129,19 +157,22 @@ function samplePose(keys: readonly Key[], t: number) {
   const a = keys[index], b = keys[index + 1], s = smoothStep((t - a[0]) / (b[0] - a[0]));
   return a.slice(1).map((value, i) => value + (b[i + 1] - value) * s);
 }
-/** `side` is where the handle is worked, or `open` for an action that stopped back on the last round and needs no working. */
-export function reloadMotion(progress: number, empty = false, side: HandleSide | 'open' = 'right', style: ReloadStyle = 'improved') {
-  const p = Math.max(0, Math.min(1, progress)), t = p * reloadLength(empty), keys = !empty ? tacticalKeys : side === 'open' ? openKeys : side === 'right' ? rightKeys : side === 'left' || style === 'original' ? originalTopKeys : topKeys;
+/** `side` is where the handle is worked, or how an action that stopped back on the last round is let go. */
+export function reloadMotion(progress: number, empty = false, side: HandleSide | OpenRelease = 'right', style: ReloadStyle = 'improved') {
+  const p = Math.max(0, Math.min(1, progress)), t = p * reloadLength(empty), open = side === 'thumb' || side === 'slap' || side === 'press' || side === 'tug',
+    keys = !empty ? tacticalKeys : side === 'thumb' ? openKeys : side === 'slap' || side === 'press' ? catchKeys : side === 'right' || side === 'tug' ? rightKeys : side === 'left' || style === 'original' ? originalTopKeys : topKeys;
   const v = samplePose(keys, t);
   return { x: v[0], y: v[1], z: v[2], pitch: v[3], yaw: v[4], roll: v[5], magazineDrop: t >= .16 && t <= .34
       ? (t < .205 ? .015 * smoothStep((t - .16) / .045) : t < .275 ? .015 + .315 * smoothStep((t - .205) / .07) : .33 - .03 * smoothStep((t - .275) / .065)) : v[6],
     magazineVisible: t < .38 || t > MAG_IN_START,
     handToMagazine: smoothStep(t / .16) * (1 - smoothStep((t - .74) / (empty ? .12 : .20))),
-    handToHandle: empty && side !== 'open' ? smoothStep((t - .80) / .14) * (1 - smoothStep((t - CHARGE.home) / .12)) : 0,
+    handToHandle: empty && (!open || side === 'tug') ? smoothStep((t - .80) / .14) * (1 - smoothStep((t - CHARGE.home) / .12)) : 0,
     // A belt lies in the feed tray (1) or hangs free from its box (0): peeled
     // out as the box comes off, laid back in before the cover closes.
     beltSeated: t < MAG_IN_START ? 1 - smoothStep((t - .16) / .12) : smoothStep((t - .58) / .12),
-    action: !empty ? 0 : side === 'open' && t < CHARGE.release ? 1 : handleTravel(t, style),
+    action: !empty ? 0 : open && t < CHARGE.release ? 1 : handleTravel(t, style),
+    /** How much of what is left of its travel an open action is pulled back by, to free it. */
+    tug: empty && side === 'tug' ? handleTravel(t, style) : 0,
   };
 }
 /** A small, steady cant exposes the feed tray while the other hand works.
@@ -161,7 +192,7 @@ export function beltWeaponMotion(progress: number, empty = false, style: ReloadS
  * the additive contact impulses remain independent of this presentation pose. */
 export function weaponReloadMotion(progress: number, empty: boolean, weapon: Pick<WeaponSpec, 'id' | 'feed'>, style: ReloadStyle = 'improved') {
   if (weapon.feed === 'belt') return beltWeaponMotion(progress, empty, style);
-  const motion = reloadMotion(progress, empty, LOCKS_OPEN.has(weapon.id) ? 'open' : handleSide(weapon.id), style);
+  const motion = reloadMotion(progress, empty, actionSide(weapon.id), style);
   const time = Math.max(0, Math.min(1, progress)) * reloadLength(empty);
   if (weapon.id === 'p30-inspired' && style === 'improved' && time < PISTOL_FLICK_POSE[PISTOL_FLICK_POSE.length - 1][0]) {
     const [x, y, z, pitch, yaw, roll] = samplePose(PISTOL_FLICK_POSE, time);
@@ -308,6 +339,6 @@ export const OWN_RELOAD_SOUNDS: ReadonlySet<string> = new Set(['m16-inspired', '
 /** Only emit a cue when the animation crosses into a new action. */
 export function reloadSoundContact(previous: number, remaining: number, empty: boolean, weaponId: string, fromPouch: boolean) {
   const insertStart = OWN_RELOAD_SOUNDS.has(weaponId) && fromPouch ? POUCH_INSERT_START : MAG_IN_START;
-  const open = LOCKS_OPEN.has(weaponId), stage = reloadStage(remaining, empty, insertStart, open);
+  const open = onlyLetGo(weaponId), stage = reloadStage(remaining, empty, insertStart, open);
   return stage === reloadStage(previous, empty, insertStart, open) ? '' : stage;
 }

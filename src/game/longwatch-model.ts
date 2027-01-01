@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ProxyWeaponModel, ProxyWeaponStudy } from './proxy-weapon-models';
 import { tracedProxy } from './traced-proxy';
+import { openPort } from './weapon-action';
 
 /**
  * Smart Power: the SCAR 20S, traced from its maker's side photo. The rail's teeth, ten millimetres apart, put it at 1,048 mm, the shorter
@@ -8,7 +9,7 @@ import { tracedProxy } from './traced-proxy';
  */
 const SIGHT = 87, EYE = 812, GLASS = .0185;
 export function buildLongwatch(study: ProxyWeaponStudy, playable: boolean): ProxyWeaponModel {
-  const { t, m, material, magazine, handle, finish } = tracedProxy(study, playable, -.752, { receiver: '#7a6950', furniture: '#6f5e44', steel: '#3d4040', feed: '#594c2f', trim: '#526f85', accent: '#e7bc68' });
+  const { root, t, m, material, magazine, handle, finish } = tracedProxy(study, playable, -.752, { receiver: '#7a6950', furniture: '#6f5e44', steel: '#3d4040', feed: '#594c2f', trim: '#526f85', accent: '#e7bc68' });
   const { receiver, furniture, dark, steel, feed, trim, accent, glass } = m;
 
   // Brake with two windows cut right through it, and a heavy barrel.
@@ -26,7 +27,7 @@ export function buildLongwatch(study: ProxyWeaponStudy, playable: boolean): Prox
     }
     t.side('sling-plate', [[228, 31], [225, 37], [205, 37.4], [194, 35], [185, 30], [191, 26.4], [205, 23.8], [223, 23.6]], .0062, dark, { x: s * .0205, round: .0015 }); for (const px of [205.5, 219]) t.pin('sling-plate-screw', .0034, .0014, px, 30.4, steel, { x: s * .0236 });
     t.side('side-plate', [[574, 4], [570, 8], [520, 8], [507, 5], [495, 0], [507, -4.6], [520, -7], [570, -7], [574, -3]], .0050, dark, { x: s * .0246, round: .0016 }); for (const px of [519.5, 531.6, 544, 556.3, 568.6]) t.pin('side-plate-screw', .0034, .0012, px, 0, steel, { x: s * .0270 });
-    for (const px of [381, 392]) t.pin('barrel-screw', .0036, .0014, px, 31, dark, { x: s * .0200 }); for (const [px, py] of [[621, 3], [694.5, 3], [772, 3], [784.6, 1], [796, 1]]) t.pin('receiver-screw', .0036, .0014, px, py, dark, { x: flank });
+    for (const px of [381, 392]) t.pin('barrel-screw', .0036, .0014, px, 31, dark, { x: s * .0200 }); for (const [px, py] of [...(s < 0 ? [[621, 3], [694.5, 3]] : []), [772, 3], [784.6, 1], [796, 1]]) t.pin('receiver-screw', .0036, .0014, px, py, dark, { x: flank });
     t.side('gas-window', [[347, 34], [324, 34], [323, 29], [304, 29], [303, 15], [346, 15]], .0014, dark, { x: high, round: .0004 }); t.box('gas-block', .0030, .0150, .014, 332, 24, steel, { x: s * .0202 });
     t.box('handle-slot', .0016, .0070, .150, 595, 28.4, dark, { x: s * .0203 });
     t.box('faction-panel', .0010, .0100, .036, 735, 3, trim, { x: flank }); t.box('faction-mark', .0012, .0100, .0060, 710, 3, accent, { x: flank });
@@ -34,8 +35,8 @@ export function buildLongwatch(study: ProxyWeaponStudy, playable: boolean): Prox
     t.side('selector', [[750, -36], [749, -39], [736, -38], [731, -40.4], [724, -38], [721, -32], [724, -26.4], [731, -24.4], [737, -27], [740, -33]], .0032, dark, { x: s * .0172, round: .0008 }); t.pin('receiver-pin', .0045, .0020, 743.6, -20.6, dark, { x: s * .0168 }); t.pin('receiver-pin', .0041, .0020, 710.4, -47, dark, { x: s * .0168 });
     t.pin('takedown-pin', .0038, .0022, 568.5, -22, dark, { x: s * .0168 }); t.side('release-frame', [[684, -26], [658, -26], [658, -32], [664, -34], [664, -46], [658, -47], [658, -52], [684, -52]], .0034, receiver, { x: s * .0178, round: .001 }); t.side('magazine-release', [[684, -39], [682, -46], [673, -47.4], [663, -43], [640, -42.6], [637, -39.4], [640, -36.4], [662, -36], [668, -33.6], [680, -35]], .0040, dark, { x: s * .0192, round: .0014 });
   }
-  t.side('port-frame', [[596, 12], [592, 15], [520, 15], [512, 10], [512, -6], [520, -10], [592, -10], [596, -7]], .0030, receiver, { x: .0232, round: .001 }); t.box('ejection-port', .0020, .0150, .078, 556, 2.4, dark, { x: .0244 }); t.tube('bolt-body', .0058, 522, 588, steel, { x: .0198, y: 2 });
-  t.side('deflector', [[614, -4], [612, 9], [600, 12], [594, 12], [594, -8], [606, -8]], .0074, dark, { x: .0246, round: .0016 }); t.box('bolt-release', .0044, .0300, .0060, 671.5, -13, dark, { x: -.0226 }); t.box('bolt-release-pad', .0058, .0110, .0088, 671.5, -3, dark, { x: -.0250 });
+  // In FN's drawing the port opens behind the side plate, over the magazine, and runs back to the deflector.
+  t.side('deflector', [[696, -4], [694, 7], [684, 10], [677, 10], [677, -7], [688, -7]], .0074, dark, { x: .0246, round: .0016 }); t.box('bolt-release', .0044, .0300, .0060, 671.5, -13, dark, { x: -.0226 }); t.box('bolt-release-pad', .0058, .0110, .0088, 671.5, -3, dark, { x: -.0250 });
 
   // Lower with its deep well, guard and trigger.
   t.side('lower', [[802, -12], [802, -44], [790, -41.4], [780, -42.4], [772, -48], [766, -56], [668, -56], [667, -86], [579, -72.4], [577, -69], [580.4, -61], [581, -52], [579, -39], [573, -32.6], [563, -31], [559, -27], [559, -12]], .0330, receiver, { round: .0026 });
@@ -71,5 +72,7 @@ export function buildLongwatch(study: ProxyWeaponStudy, playable: boolean): Prox
   t.post('scope-elevation', .0132, 699, SIGHT + 10, SIGHT + 24, dark); t.post('scope-elevation-cap', .0118, 699, SIGHT + 23, SIGHT + 38, dark); t.pin('scope-windage', .0116, .0200, 699, SIGHT, dark, { x: .0240 }); t.pin('scope-parallax', .0126, .0140, 699, SIGHT, dark, { x: -.0220 });
   t.tube('scope-power', .0160, 754, 768, dark, { ...at, taper: .0212 }); t.tube('scope-power-ring', .0217, 767, 782, dark, { y: SIGHT, turns: 22 }); t.tube('scope-eyepiece', .0214, 781, EYE, dark, { ...at, inner: GLASS + .0004 }); if (!playable) t.tube('scope-ocular', GLASS, EYE - 3, EYE - 1, glass, at);
 
-  return finish({ grip: 770, fore: 420, magazine: 625, eject: [560, 2], hands: { right: [.0230, 772, -92], support: [-.031, 430, -37], magazine: [-.027, 613, -123] }, optic: { kind: 'scope', reticle: 'tmr', up: SIGHT, lens: EYE - 4, radius: GLASS, relief: .0865 } });
+  openPort(root, study.id, { x: .0249, y: t.up(0, 2), z: t.z(625), length: .096, height: .016, steel, dark },
+    { stroke: .091, lock: .086, handle: true, catch: { at: [-.0525, t.up(0, -28), t.z(701)], turn: [-.4, -1.2, -.3] } });
+  return finish({ grip: 770, fore: 420, magazine: 625, eject: [626, 2], hands: { right: [.0230, 772, -92], support: [-.031, 430, -37], magazine: [-.027, 613, -123] }, optic: { kind: 'scope', reticle: 'tmr', up: SIGHT, lens: EYE - 4, radius: GLASS, relief: .0865 } });
 }

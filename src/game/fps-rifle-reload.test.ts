@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FPS_WEAPONS, reloadLength } from './fps-rules';
-import { LOCKS_OPEN, beltWeaponMotion, handleSide, MAGAZINE_THROW, magazineThrow, reloadMotion, weaponReloadMotion } from './fps-weapon-motion';
+import { actionSide, beltWeaponMotion, MAGAZINE_THROW, magazineThrow, reloadMotion, weaponReloadMotion } from './fps-weapon-motion';
 import { createWeaponHandling } from './fps-viewmodel';
 import { buildServiceWeapon } from './service-weapon-models';
 import { reloadEnergy } from './fps-reload-energy';
@@ -32,12 +32,13 @@ it.each(rifles)('keeps the $name stock below the eye and the muzzle up through r
 
 it('preserves mechanical timing and smooth exact endpoints for every rifle', () => {
   for (const weapon of rifles) for (const empty of [false, true]) {
-    expect(weaponReloadMotion(0, empty, weapon)).toEqual(reloadMotion(0, empty));
-    expect(weaponReloadMotion(1, empty, weapon)).toEqual(reloadMotion(0, empty));
+    // An action that locks open is already back at the start, and home by the end.
+    expect(weaponReloadMotion(0, empty, weapon)).toEqual(reloadMotion(0, empty, actionSide(weapon.id)));
+    expect(weaponReloadMotion(1, empty, weapon)).toEqual(reloadMotion(0));
     for (let step = 1; step <= 1000; step++) {
       const progress = step / 1000, pose = weaponReloadMotion(progress, empty, weapon);
       const before = weaponReloadMotion((step - 1) / 1000, empty, weapon);
-      const original = reloadMotion(progress, empty, handleSide(weapon.id));
+      const original = reloadMotion(progress, empty, actionSide(weapon.id));
       for (const axis of ['x', 'y', 'z', 'pitch', 'yaw', 'roll'] as const)
         expect(Math.abs(pose[axis] - before[axis])).toBeLessThan(.025);
       for (const key of ['action', 'magazineDrop', 'magazineVisible', 'handToMagazine', 'handToHandle', 'beltSeated'] as const)
@@ -53,7 +54,7 @@ it('retains pistol and machine-gun poses', () => {
       // The P30's own wrist pose ends where the common magazine pose picks up, at .48.
       if (weapon.id === 'p30-inspired' && progress * reloadLength(empty) < .48) continue;
       expect(weaponReloadMotion(progress, empty, weapon)).toEqual(weapon.feed === 'belt'
-        ? beltWeaponMotion(progress, empty) : reloadMotion(progress, empty, LOCKS_OPEN.has(weapon.id) ? 'open' : handleSide(weapon.id)));
+        ? beltWeaponMotion(progress, empty) : reloadMotion(progress, empty, actionSide(weapon.id)));
     }
   }
 });

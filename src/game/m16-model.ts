@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { traceKit } from './traced-parts';
+import { openPort } from './weapon-action';
 import { mergeStaticParts } from './weapon-part-merge';
 
 /**
@@ -41,7 +42,7 @@ export function buildM16() {
   t.tube('assist-fairing', .0088, 640, 712, steel, { y: 1, x: .0135, taper: .0092 }); t.tube('assist-plunger', .0062, 711, 727, bright, { y: 1, x: .0165 });
   t.box('charging-handle', .040, .0072, .012, 719, 14.5, dark); t.box('charging-handle-shaft', .011, .006, .026, 706, 14.5, dark);
   // The port, a raised lip round it, and its sprung cover: shut until the first shot throws it open, hinged along its lower edge.
-  t.box('port-lip', .0022, .036, .0034, 631, -4, steel, { x: .0136 }); t.box('ejection-port', .0016, .0165, .072, 588, -4.5, dark, { x: .0132 });
+  t.box('port-lip', .0022, .036, .0034, 631, -4, steel, { x: .0136 });
   const cover = new THREE.Group(); cover.name = `${id}__dust-cover`; cover.position.set(.0144, t.up(588, -14), t.z(588)); root.add(cover);
   const flap = (name: string, w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const part = t.mesh(name, new THREE.BoxGeometry(w, h, d), m, cover); part.position.set(x, y, z); };
   flap('cover', .0016, .0185, .076, 0, .0098, 0, steel); for (const s of [-1, 1]) flap('cover-panel', .0022, .0125, .027, 0, .0098, s * .022, grey); flap('cover-catch', .0032, .004, .012, .0004, .0125, 0, bright);
@@ -83,6 +84,8 @@ export function buildM16() {
   m.ribs('magazine-rib', rows.slice(1), [.12, .42, .66, .88], .0234, grey, { parent: magazine }); m.side('magazine-floor', [[588, -186], [583.5, -192], [527.6, -175.4], [527.4, -171]], .0238, dark, { parent: magazine, round: .0008 });
   for (const [name, x, y, z] of [['muzzle', 0, .188, -.59], ['eject', .031, t.up(588, -4), t.z(588)]] as const) { const node = new THREE.Object3D(); node.name = `${id}__socket_${name}`; node.position.set(x, y, z); root.add(node); }
   root.userData.weaponHands = { right: [.0225, .098, .118], support: [-.028, .160, -.215], magazine: [-.025, .055, -.030] };
+  // The cocking handle only hooks the bolt, which leaves it behind: it stays forward when the bolt does not.
+  openPort(root, id, { x: .0142, y: t.up(588, -4.5), z: t.z(588), length: .072, height: .0175, steel, dark }, { stroke: .075, lock: .070, handle: false, catch: { at: [-.045, .160, .060], turn: [-.15, -1.2, .3] } });
   mergeStaticParts(root);
   return root;
 }

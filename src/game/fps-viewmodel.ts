@@ -3,7 +3,8 @@ import { namedObject } from './named-object';
 import * as THREE from 'three';
 import { weaponHands } from './weapon-hands';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { boltCycleMotion, catchPress as openCatchPress, cockingHandRelease, handleSide, LOCKS_OPEN, magazineThrow, pistolMagazineFlick, readyClock, reloadMotion, readyMotion, smoothStep, type ReloadStyle } from './fps-weapon-motion';
+import type { RifleAction } from './weapon-action';
+import { actionSide, boltCycleMotion, catchHand, catchPress as openCatchPress, cockingHandRelease, handleSide, LOCKS_OPEN, magazineThrow, pistolMagazineFlick, readyClock, reloadMotion, readyMotion, smoothStep, type ReloadStyle } from './fps-weapon-motion';
 import { createPouchReload, localBounds, type PouchReloadSource } from './fps-pouch-reload';
 import { getWeaponSight } from './weapon-optics';
 import { createBipodMotion, type BipodMotionInput } from './weapon-bipod';
@@ -87,7 +88,12 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     .map(part => ({ part, z: part.position.z })) : [];
   // The pistol's barrel drops at the breech as the slide leaves it; its hammer is cocked by the slide and its trigger goes with the finger.
   const pistolBarrel = pistol ? model.getObjectByName(`${id}__barrel`) : undefined, hammer = pistol ? model.getObjectByName(`${id}__hammer`) : undefined, triggerPart = pistol ? model.getObjectByName(`${id}__trigger`) : undefined;
-  const locksOpen = LOCKS_OPEN.has(id);
+  const openRelease = LOCKS_OPEN.get(id), locksOpen = openRelease !== undefined, tugged = openRelease === 'tug';
+  // A rifle whose bolt shows in its port, and the lever that swings out to the hand where it has one.
+  const action = model.userData.action as RifleAction | undefined, bolt = model.getObjectByName(`${id}__bolt`), lever = model.getObjectByName(`${id}__charging-lever`);
+  const follower = model.getObjectByName(`${id}__follower`), portRound = model.getObjectByName(`${id}__port-round`);
+  const strokeLength = action?.stroke ?? (index === 2 ? .035 : .075), lockShare = action ? action.lock / action.stroke : .8;
+  const catchAt = new THREE.Vector3(...action?.catch?.at ?? [0, 0, 0]), catchTurn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...action?.catch?.turn ?? [0, 0, 0]));
   /** `press` is the finger on the trigger; `cocked` lasts until the gun is put away, when it is decocked. */
   let cocked = false, press = 0;
   const manualBolt = FPS_WEAPONS[index].action === 'bolt';
@@ -187,13 +193,13 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   }
   // Belt-fed guns use the right hand on their right-side handle. Other guns
   // retain their support-hand pose, including the SAR's top lever.
-  const grip = pistol ? { x: .011, y: .022, turn: 0 } : side === 'top' ? { x: -.052, y: .004, turn: 1.77 } : side === 'left' ? { x: -.036, y: -.012, turn: -1.2 } : { x: .035, y: .01, turn: -1.2 };
+  const grip = pistol ? { x: .011, y: .022, turn: 0 } : side === 'top' ? { x: -.052, y: .004, turn: 1.77 } : side === 'left' ? { x: -.036, y: -.012, turn: -1.2 } : lever ? { x: .052, y: -.004, turn: -1.2 } : { x: .035, y: .01, turn: -1.2 };
   if (index >= 3 && !authoredControl) control.position.set(index === 4 ? .095 : .063, FPS_WEAPONS[index].sightHeight - .07, .04);
   const cover = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-cover`) : undefined;
   const belt = index >= 3 ? model.getObjectByName(`${FPS_WEAPONS[index].id}__feed-belt`) : undefined;
   const controlZ = control.position.z, controlRoll = control.rotation.z;
   // A handle fixed to the bolt, or a pistol's slide, is thrown back by every shot.
-  const reciprocates = RECIPROCATING.has(FPS_WEAPONS[index].id), cycleSeconds = Math.min(.075, FPS_WEAPONS[index].interval * .8);
+  const reciprocates = RECIPROCATING.has(FPS_WEAPONS[index].id) || !!bolt, cycleSeconds = Math.min(.075, FPS_WEAPONS[index].interval * .8);
   let shotAge = Infinity, lastShot: number | undefined;
   const bipod = createBipodMotion(model, FPS_WEAPONS[index].id), looseParts = createLooseParts(model, FPS_WEAPONS[index].id);
   const pouchReload = createPouchReload(model, left, magazine, sleeve);
@@ -211,6 +217,8 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     get looseParts() { return looseParts.state; },
     /** How far back the charging handle or slide stands from its seat, in metres. */
     get actionTravel() { return control.position.z - controlZ; },
+    /** How far back the bolt stands, where it is not the handle that shows it. */
+    get boltTravel() { return bolt ? bolt.position.z : control.position.z - controlZ; },
     get bipodDeployment() { return bipod.progress; },
     resetBipod: bipod.reset,
     /** Takes the support hand off the weapon, while the left hand is busy with something else. */
@@ -219,11 +227,11 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
     get aimDepth() { return getWeaponSight(model)?.aimDepth ?? enemy?.aimDepth ?? (index === 2 ? -.52 : index === 3 ? MACHINE_GUN_LAYOUT['mag-inspired'].aimDepth : index === 4 ? MACHINE_GUN_LAYOUT['cis50-inspired'].aimDepth : -.36); },
     update(progress: number | null, empty: boolean, bipodInput?: BipodMotionInput, ready?: number, reload?: { source?: PouchReloadSource; magazineOut: boolean; pending: boolean; capacity: number; baseCapacity?: number; saved: number }, ammunition?: { rounds: number; capacity: number; cycle?: number; dt?: number; shot?: number; /** Nothing in the chamber: an action that locks open stands back. */ open?: boolean; /** The trigger is held. */ trigger?: boolean }, reloadStyle: ReloadStyle = 'improved') {
       if (ammunition) updateMagazineAmmo(model, ammunition.rounds, ammunition.capacity);
-      bipod.update(bipodInput); looseParts.update(ammunition?.dt, ammunition?.shot, bipod.progress);
+      bipod.update(bipodInput); looseParts.update(ammunition?.dt, ammunition?.shot, bipod.progress, bolt?.position.z);
       const motionProgress = progress ?? (reload?.magazineOut ? reload.saved : 0);
       // The spawn rack reuses the reload's poses, but has only the one form.
       const style = ready === undefined ? reloadStyle : 'improved', improved = style === 'improved';
-      const motion = ready === undefined ? reloadMotion(motionProgress, empty, locksOpen ? 'open' : side, style) : readyMotion(ready, side);
+      const motion = ready === undefined ? reloadMotion(motionProgress, empty, actionSide(id), style) : readyMotion(ready, side);
       // Belt boxes lift off rather than being thrown, and only a running reload throws.
       const running = improved && magazine && !beltReload && ready === undefined && progress !== null;
       const thrown = running && !pistol ? magazineThrow(motionProgress * reloadLength(empty)) : undefined;
@@ -254,19 +262,18 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       left.rotation.set(-.15 + motion.handToMagazine * .3, -.2 + leftToHandle * grip.turn, .32 - motion.handToMagazine * .35 - leftToHandle * .3);
       if (thrown?.active) { left.rotation.x -= thrown.open * .5; left.rotation.z += thrown.open * .5; }
       const cycle = manualBolt && progress === null && ready === undefined && ammunition?.cycle !== undefined ? boltCycleMotion(ammunition.cycle) : undefined;
-      const strokeLength = index === 2 ? .035 : .075;
       // Left open, the slide stands where a shot throws it, a little short of where a hand can draw it.
       const held = locksOpen && ready === undefined, standing = progress !== null ? (empty ? motion.action : 0) : ammunition?.open ? 1 : 0;
-      const stroke = (cycle?.travel ?? (held ? standing * .8 : motion.action)) * strokeLength;
+      const stroke = (cycle?.travel ?? (held ? standing * (lockShare + motion.tug * (1 - lockShare)) : motion.action)) * strokeLength;
       if (ammunition?.shot !== undefined && lastShot !== undefined && ammunition.shot > lastShot) shotAge = 0; else shotAge += ammunition?.dt ?? Infinity;
       lastShot = ammunition?.shot;
-      const thrownBack = reciprocates && progress === null && ready === undefined ? boltStroke(shotAge, cycleSeconds) * strokeLength * .8 : 0;
+      const thrownBack = reciprocates && progress === null && ready === undefined ? boltStroke(shotAge, cycleSeconds) * strokeLength * lockShare : 0;
       // The last round throws it back from home, and it stays there.
       const lastRound = held && standing > 0 && shotAge < cycleSeconds * .3, boltBack = held && standing > 0 ? (lastRound ? thrownBack - stroke : 0) : thrownBack;
-      const cockTime = ready === undefined ? (empty && progress !== null && !locksOpen ? motionProgress * reloadLength(empty) : 0)
+      const cockTime = ready === undefined ? (empty && progress !== null && (!locksOpen || tugged) ? motionProgress * reloadLength(empty) : 0)
         : readyClock(ready);
       const flick = cockingHandRelease(releaseFlick ? cockTime : 0, style), topFlick = improved && side === 'top', flung = improved ? flick.open : 0;
-      const releaseGrip = ready === undefined && empty && progress !== null && !locksOpen ? smoothStep((motionProgress * reloadLength(empty) - 1.15) / .03) : 0;
+      const releaseGrip = ready === undefined && empty && progress !== null && (!locksOpen || tugged) ? smoothStep((motionProgress * reloadLength(empty) - 1.15) / .03) : 0;
       // Let the action fly forward independently of the hand that released it.
       const handStroke = releaseGrip > 0 && !cycle ? Math.max(stroke, strokeLength * releaseGrip) : stroke;
       if (progress !== null || ready !== undefined) {
@@ -282,6 +289,12 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
           } else left.position.copy(chargeWaypoint).lerp(chargeTarget, smoothStep((leftToHandle - .68) / .32));
           left.quaternion.slerp(pistolGripRotation, smoothStep((leftToHandle - .28) / .40));
         } else left.position.lerp(chargeTarget, leftToHandle);
+      }
+      // To a catch on the left of the receiver, round the outside of the gun both ways.
+      const atCatch = action?.catch && locksOpen && empty && progress !== null && ready === undefined ? catchHand(motionProgress * reloadLength(true), openRelease!) : undefined;
+      if (atCatch && atCatch.reach > 0) {
+        left.position.lerp(chargeTarget.copy(catchAt), atCatch.reach); left.position.x -= atCatch.off * atCatch.reach + .05 * Math.sin(Math.PI * atCatch.reach);
+        left.quaternion.slerp(catchTurn, atCatch.reach);
       }
       right.position.copy(rightHome); right.quaternion.copy(rightRotation);
       const rightToHandle = cycle?.hand ?? (rightCharges && (progress !== null || ready !== undefined) ? motion.handToHandle : 0);
@@ -330,7 +343,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       // The pistol is held up on one arm for this reload, with nothing in front of the stub's cut end.
       if (pistol) stretchArm(right, improved && ready === undefined && progress !== null ? smoothStep(motion.y / .08) : 0);
       for (let finger = 0; finger < 4; finger++) namedObject(right, `grip-finger-${finger}`)!.rotation.x = rightToHandle * (1 - Math.max(releaseGrip, rightCharges ? flick.open : 0)) * 1.07 - (rightCharges ? flung * .45 : 0);
-      const rightThumb = namedObject(right, 'grip-thumb')!, catchPress = flicked?.press ?? 0, slideCatch = locksOpen && empty && progress !== null && ready === undefined ? openCatchPress(motionProgress * reloadLength(true)) : 0;
+      const rightThumb = namedObject(right, 'grip-thumb')!, catchPress = flicked?.press ?? 0, slideCatch = openRelease === 'thumb' && empty && progress !== null && ready === undefined ? openCatchPress(motionProgress * reloadLength(true)) : 0;
       rightThumb.rotation.z = .55 + rightToHandle * .35 - (rightCharges ? flick.open * .35 : 0) - catchPress * .45 - slideCatch * .10;
       // Forward from behind the slide onto the catch ahead of it.
       rightThumb.position.set(rightThumbHome.x + catchPress * .012, rightThumbHome.y + slideCatch * .015, rightThumbHome.z - slideCatch * .010);
@@ -353,7 +366,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       if (!rightCharges) closed *= 1 - flick.open;
       if (thrown?.active) closed = THREE.MathUtils.lerp(closed, .95, thrown.clamp) * (1 - thrown.open);
       // Past straight: a palm thrown open, not just a grip relaxed.
-      const splay = Math.max(rightCharges ? 0 : flung, thrown?.active ? thrown.open : 0) * .45;
+      const splay = Math.max(rightCharges ? 0 : flung, thrown?.active ? thrown.open : 0, openRelease === 'slap' ? atCatch?.reach ?? 0 : 0) * .45;
       for (let finger = 0; finger < 4; finger++) {
         const joint = namedObject(left, `grip-finger-${finger}`)!;
         joint.rotation.x = .12 + closed * .95 - splay; joint.rotation.z = (1.5 - finger) * .32 * splay;
@@ -385,10 +398,21 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       const rightHeld = holdGrip(right), leftHeld = holdGrip(left), spade = index === 4;
       if (connected && stub) pouchReload.aimWrist(stub);
       curlFingers(right, 0, spade ? 0 : rightHeld * (1 - press * .95), spade ? rightHeld : 0); curlFingers(left, clasp, 0, spade ? leftHeld : 0);
-      control.position.z = controlZ + stroke + boltBack;
+      // The bolt goes with the handle that is fixed to it, and back without one that only hooks it.
+      const handleStays = action?.handle === false && ready === undefined;
+      control.position.z = controlZ + (handleStays ? 0 : stroke + boltBack);
+      if (bolt) bolt.position.z = stroke + boltBack;
+      if (lever) lever.rotation.y = -Math.PI / 2 * (releaseFlick ? smoothStep(leftToHandle / .8) : 0);
+      if (bolt && follower && portRound) {
+        // What the open bolt uncovers: the old magazine's follower until it goes, and the new one's top round once it is in.
+        const clear = bolt.position.z > .02, seated = magazine?.visible === true && !(thrown?.active) && motion.magazineDrop < .004;
+        follower.visible = clear && seated && (progress === null ? ammunition?.rounds === 0 : time < .16);
+        portRound.visible = clear && seated && !follower.visible;
+      }
       control.rotation.z = controlRoll - (cycle?.lift ?? (manualBolt ? motion.action : 0)) * .9;
     },
     dispose() {
+      if (bolt) bolt.position.z = 0; if (lever) lever.rotation.y = 0; for (const part of [follower, portRound]) if (part) part.visible = false;
       pistolSlide.forEach(({ part, z }) => { part.position.z = z; }); for (const part of [pistolBarrel, hammer, triggerPart]) if (part) part.rotation.x = 0;
       pouchReload.dispose(); beltReload?.dispose(); looseParts.dispose(); bipod.reset(); control.position.z = controlZ; control.rotation.z = controlRoll;
       models.forEach(m => m.dispose()); additions.removeFromParent(); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); },

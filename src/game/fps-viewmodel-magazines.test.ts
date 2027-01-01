@@ -121,7 +121,8 @@ it('starts each M16 reload recording on its visible movement at both rental spee
     const item = itemById(id)!, weapon = fittedVariantSpec(item)!;
     const model = buildServiceWeapon(weapon.id)!;
     const handling = createWeaponHandling(model, item.family!);
-    const handle = model.getObjectByName(weapon.id + '__charging-handle')!;
+    // Its bolt has stopped open, so nothing is drawn back: the release is the bolt running home.
+    const handle = model.getObjectByName(weapon.id + '__bolt')!;
     const home = handle.position.z;
     const source = new THREE.Mesh(new THREE.BoxGeometry(.04, .14, .07));
     const input = { model: source, shoulder: new THREE.Vector3(), worldToView: new THREE.Matrix4() };
@@ -138,12 +139,11 @@ it('starts each M16 reload recording on its visible movement at both rental spee
       if (cue && cue !== 'READY' && cue !== 'RELOADING') cues.push(cue);
       if (cue === 'MAG IN') expect(handling.reloadReach?.phase).toBe('insert');
       if (cue === 'SEAT MAG') expect(handling.reloadReach?.phase).toBe('return');
-      if (cue === 'BOLT BACK') expect(handle.position.z).toBeGreaterThan(previousHandleZ);
       if (cue === 'CHAMBER') expect(handle.position.z).toBeLessThan(previousHandleZ);
       previousHandleZ = handle.position.z;
       previous = remaining;
     }
-    expect(cues).toEqual(empty ? ['MAG OUT', 'MAG IN', 'SEAT MAG', 'BOLT BACK', 'CHAMBER'] : ['MAG OUT', 'MAG IN', 'SEAT MAG']);
+    expect(cues).toEqual(empty ? ['MAG OUT', 'MAG IN', 'SEAT MAG', 'CHAMBER'] : ['MAG OUT', 'MAG IN', 'SEAT MAG']);
     // Resuming mid-insertion or after it should not announce an earlier contact.
     for (const t of [.69, .76]) expect(reloadSoundContact(1 - reloadShare(t, empty), 1 - reloadShare(t + .005, empty), empty, weapon.id, true)).toBe('');
     handling.dispose();

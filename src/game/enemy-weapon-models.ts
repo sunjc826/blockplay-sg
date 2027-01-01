@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeStaticParts } from './weapon-part-merge';
 import { traceKit, type Traced } from './traced-parts';
+import { openPort } from './weapon-action';
 import { ENEMY_WEAPON_LAYOUT, isEnemyWeaponId, type EnemyWeaponId } from './enemy-weapon-layout';
 
 /**
@@ -270,6 +271,12 @@ function railDot(k: Kit, parent: THREE.Object3D) {
   k.crosswise('dot-battery', .0072, .010, -outer - .004, y, centre, k.steel, parent);
 }
 
+/** A cocking lever that lies forward along the top of the gun and swings out to the hand from a pivot at its rear end, on the bolt. */
+function swingHandle(k: Kit, w: number, h: number, y: number, z: number, long: number) {
+  const handle = new THREE.Group(), lever = new THREE.Group(); handle.name = `${k.id}__charging-handle`; lever.name = `${k.id}__charging-lever`; handle.position.set(0, y, z); k.root.add(handle); handle.add(lever);
+  k.box('lever', w, h, long, 0, 0, -long / 2, k.dark, lever); k.cylinder('lever-pivot', w * .55, h * 1.2, 0, 0, 0, k.steel, lever, 14).rotation.set(0, 0, 0);
+}
+
 /** The XM8 is traced from its maker's side photo scaled to the published 838 mm, in millimetres back from the carbine's muzzle and up from the bore (docs/ARMORY.md). */
 function buildXm8(k: Kit) {
   const layout = ENEMY_WEAPON_LAYOUT['xm8-inspired'], { axisY: y } = layout;
@@ -282,13 +289,13 @@ function buildXm8(k: Kit) {
   t.side('cheek-piece', [[725, 21], [690, 23], [660, 27.5], [630, 34], [600, 42.5], [586, 46.5], [562, 46.5], [577, 9.5], [725, 9.5]], .037, k.rubber, { round: .005, narrow: .8 });
   integratedSightingModule(k, k.variant('ism', ['carbine', 'compact', 'automatic']));
   sharpshooterScope(k, k.variant('telescope', ['sharpshooter']));
-  t.box('charging-handle', .015, .0085, .158, 376, 31.5, k.dark); t.box('charging-track', .024, .003, .19, 392, 27.6, k.polymer);
+  swingHandle(k, .0135, .0085, t.up(372, 31.5), t.z(372), .066); t.box('charging-bar', .0135, .0085, .084, 413, 31.5, k.dark, { parent: k.root.getObjectByName('xm8-inspired__charging-handle')! }).position.sub(new THREE.Vector3(0, t.up(372, 31.5), t.z(372))); t.box('charging-track', .024, .003, .19, 392, 27.6, k.polymer);
   for (const s of [-1, 1]) {
     t.box('port-frame', .002, .021, .088, 418, 1.5, k.polymer, { x: s * .0220 }); t.box('shell-seam', .0014, .0022, .11, 404, -5.8, k.dark, { x: s * .0222 });
     t.side('selector', [[540, -26], [529, -25.5], [524, -18], [515, -16.5], [510, -22], [511, -30], [517, -33], [541, -32.5]], .003, k.dark, { x: s * .0228, round: .0008 });
     t.pin('stock-pin', .003, .002, 591.5, 0, k.dark, { x: s * .0222 }); t.pin('sight-bolt', .0062, .004, 524, 62.5, k.dark, { x: s * .0182 });
   }
-  t.box('ejection-port', .0026, .015, .076, 420, 1, k.dark, { x: .0222 }); t.side('deflector', [[471, 11], [463, 11], [462, -9], [469, -10]], .006, k.polymer, { x: .0232, round: .001 }); t.box('port-blank', .0026, .013, .070, 418, 1, k.dark, { x: -.0222 });
+  t.side('deflector', [[471, 11], [463, 11], [462, -9], [469, -10]], .006, k.polymer, { x: .0232, round: .001 }); t.box('port-blank', .0026, .013, .070, 418, 1, k.dark, { x: -.0222 });
   // The grip leans well back and ends in a rubber foot; the guard is one piece with the magazine catch behind it.
   t.grip('pistol-grip', [[-42, 512, 560, .0152], [-58, 514.5, 560.5, .0154], [-72, 516.5, 567, .0157], [-86, 522, 575.5, .0160], [-102, 531.5, 586, .0164], [-118, 541, 596.5, .0167], [-130, 547.5, 605, .0168]], k.polymer);
   t.grip('grip-foot', [[-119, 543, 595, .0168], [-128, 545.5, 604, .0176], [-137, 548.5, 616, .0180], [-142.5, 549.5, 619, .0180], [-149, 556, 607, .0170], [-155, 566, 587, .0140]], k.rubber);
@@ -341,6 +348,7 @@ function buildXm8(k: Kit) {
   box('magazine-30', ['carbine', 'compact'], -170); box('magazine-20', ['sharpshooter'], -120);
   k.twinDrum('drum', k.variant('twin-drum', ['automatic'], magazine));
   k.socket('muzzle', 0, y, layout.configs.carbine.muzzle); k.socket('eject', .032, t.up(418, 2), t.z(418));
+  openPort(k.root, k.id, { x: .0238, y: t.up(420, 1), z: t.z(420), length: .078, height: .0155, steel: k.steel, dark: k.dark }, { stroke: .075, lock: .068, handle: true });
 }
 
 /** The G36's points are millimetres in the maker's side photo scaled to its published 999 mm: back from the muzzle, up from the foot of the magazine (docs/ARMORY.md, "The G36's shape"). */
@@ -359,13 +367,13 @@ function buildG36(k: Kit) {
   side('magazine-well', [[509, 172], [519.5, 160.4], [527.5, 154.3], [535.5, 145.4], [540.8, 135.4], [632, 117.5], [634, 150], [637, 172]], .041);
   side('well-rim', [[539, 139.5], [540.8, 134.6], [631, 117], [631.4, 122]], .0435);
   side('grip-housing', [[633, 172], [633.6, 146.5], [664, 146.5], [690, 122], [735, 134], [733, 146], [735, 152.5], [740, 157], [744, 172]], .036);
-  box('ejection-port', .003, .017, .052, .0248, 600, 208.5); box('brass-deflector', .008, .018, .013, .0268, 634, 208.5, k.polymer);
+  box('brass-deflector', .008, .018, .013, .0268, 634, 208.5, k.polymer);
   for (const s of [-1, 1]) {
     k.crosswise('selector', .0074, .0024, s * .0262, ...(([z, up]) => [up, z] as const)(g36(684, 184)), k.dark);
     const lever = box('selector-lever', .0026, .0052, .0240, s * .0276, 693, 183, k.edge); lever.rotation.x = .1;
     pin('receiver-pin', .0040, .0535, 623, 168); pin('receiver-pin', .0036, .0535, 731, 191);
   }
-  box('charging-handle', .010, .0062, .080, 0, 494, 230.4, k.dark);
+  { const [z, up] = g36(532, 230.4); swingHandle(k, .010, .0062, up, z, .078); }
   // The grip is rounded front to back and leans well back.
   k.upright('pistol-grip', ([[136, 688, 733.5, .0145], [124, 693, 742, .0150], [112, 698, 749, .0156], [98, 704.5, 757, .0162], [84, 711, 765.5, .0166], [74, 716, 771, .0168], [66, 719, 767, .0168], [57, 722.4, 750, .0164], [48, 723.5, 731, .0140]] as const).map(([py, front, back, half]) => [g36(0, py)[1], g36(front, 0)[0], g36(back, 0)[0], half] as const));
   side('trigger-guard', [[633.5, 150], [633.5, 113.5], [645, 109.6], [674, 108.8], [690.3, 117.9], [697, 122], [692, 150]], .013, k.polymer, k.root, [[[638.6, 149], [638.2, 120.4], [647, 116], [659.4, 113.8], [674.2, 113], [682.7, 117], [690, 121.4], [683.5, 143], [679, 149]]]);
@@ -430,6 +438,7 @@ function buildG36(k: Kit) {
   k.side('magazine-rounds', own([[552, 140], [551, 132], [543, 80], [530, 28], [566, 17], [584, 70], [593, 120], [594, 140]]), .016, k.brass, boxed);
   for (const s of [-1, 1]) for (const [px, py] of [[566, 108], [556, 58]] as const) { const [z, up] = own([[px, py]])[0]; k.box('magazine-lug', .0050, .0120, .0100, s * .0135, up, z, k.smoke, boxed); }
   k.twinDrum('drum', k.variant('twin-drum', ['mg'], magazine));
+  openPort(k.root, k.id, { x: .0266, y: g36(0, 208.5)[1], z: g36(600, 0)[0], length: .056, height: .0175, steel: k.steel, dark: k.dark }, { stroke: .075, lock: .068, handle: true });
   k.socket('muzzle', 0, y, muzzle('rifle')); k.socket('eject', .032, g36(0, 222)[1], g36(600, 0)[0]);
 }
 

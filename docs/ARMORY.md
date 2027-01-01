@@ -344,6 +344,22 @@ them from pictures. Widths that no photo showed head-on are estimates. Every bor
   port while the slide is shut, and its breech drops as the slide leaves it. The slide cocks the hammer, which is down on a gun just
   drawn. The trigger moves with the finger. A red dot or scope rides the slide, and the dot sits behind the port. One liberty: the
   slide also stays back if the last round is fired with the magazine out, where a real one would close.
+- **The rifles that lock open** (`weapon-action.ts`): the M16, SCAR-L, SCAR-H, SCAR 20S, G36 and XM8. `openPort` cuts a real hole through the
+  right side of the model and puts the chamber, the bolt and the empty magazine's follower behind it. It goes before `mergeStaticParts`,
+  and the gun's steel and dark materials draw most of it, so only the bolt costs extra draws. The bolt moves with every shot, stays back
+  when the last round goes, and is let go in the reload from empty, which takes as long as before (`LOCKS_OPEN` in `fps-weapon-motion.ts`):
+
+  | Rifle | Let go by | What moves |
+  |---|---|---|
+  | M16 | a slap on the catch on the left (`slap`) | the bolt alone: its cocking handle stays forward |
+  | SCAR-L, SCAR-H, SCAR 20S | pressing the pad above the magazine catch on the left (`press`) | bolt and handle together |
+  | G36, XM8 | a short tug on the handle (`tug`) | bolt and handle together; the handle swings out to the hand |
+
+  Held normally, the port cannot be seen from the player's eye, so the M16 and SCARs roll over as the catch is worked (`catchKeys`).
+  Sources: FN's manuals for the SCAR 16S, 17S and 20S; HK's SL8 manual for the G36's action; US service training material for the M16. HK's
+  XM8 leaflet does not say how its bolt is let go, so the tug is taken from the G36. How far each bolt stands back is an estimate. The liberty
+  taken with the P30 applies here too: the bolt also stays back if the last round is fired with the magazine out. Other players' guns
+  have the ports, but their bolts do not move.
 - **G36** (`buildG36` in `enemy-weapon-models.ts`). The gap under the carry handle is open, and the magazine is smoked rather than
   black, with the rounds showing. Where the rounds sit is `userData.rounds` on the magazine's body.
 - **Ultimax** (`asset-pack/scripts/build_assets.py`, run with `-- --ultimax-only`, then copy the model to `public/models/field-kit`).

@@ -126,7 +126,7 @@ for (const id of ['ff-scar-l', 'ff-scar-h', 'p30-inspired', 'm16-inspired']) it(
   expect(f.handling.actionTravel).toBe(0);
   let back = 0, slideBack = 0; f.frame(true, step);
   for (let i = 0; i < 40; i++) { f.frame(false, step); back = Math.max(back, f.handling.actionTravel); if (slide) slideBack = Math.max(slideBack, slide.position.z - slideHome); }
-  if (moves) { expect(back).toBeGreaterThan(.02); expect(back).toBeLessThan(.07); } else expect(back).toBe(0);
+  if (moves) { expect(back).toBeGreaterThan(.02); expect(back).toBeLessThan(.09); } else expect(back).toBe(0);
   if (slide) expect(slideBack).toBeCloseTo(back, 9);
   expect(f.handling.actionTravel).toBe(0); if (slide) expect(slide.position.z).toBe(slideHome);
   f.done();

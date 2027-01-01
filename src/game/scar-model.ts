@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ProxyWeaponModel, ProxyWeaponStudy } from './proxy-weapon-models';
 import { traceKit, type Traced } from './traced-parts';
+import { openPort } from './weapon-action';
 import { mergeStaticParts } from './weapon-part-merge';
 import { buildOpenReflex, windowRadius, type SightWindow } from './weapon-sight-housings';
 
@@ -41,11 +42,13 @@ export function buildScar(study: ProxyWeaponStudy, playable: boolean): ProxyWeap
   }
   // The port is on the right, between a deflector and a long fairing.
   const right = .0225 + wide;
-  t.box('ejection-port', .0020, .0140, heavy ? .096 : .082, heavy ? 512 : 449, 1.6, dark, { x: right });
   t.side('deflector', heavy ? [[588, -3], [587, 3], [571, 9], [562, 9.6], [562, -7], [573, -7]] : [[507, -1], [505, 7], [498, 10.4], [493, 10.6], [493, -5.6], [500, -6]], .0068, dark, { x: right + .0018, round: .0015 });
   t.side('port-fairing', heavy ? [[461, 5], [458, 7.6], [430, 7.6], [417, 3.4], [410, -.6], [418, -5], [430, -7.4], [458, -7], [462, -3]] : [[405, 5], [401, 8.6], [374, 8.6], [359, 4], [353.6, .4], [360, -3.6], [374, -6.4], [401, -6.2], [405, -2]], .0060, dark, { x: right + .0012, round: .0018 });
   const release = heavy ? 560 : 485; t.side('release-frame', move([[503, -24], [492, -24], [487, -20], [479, -20], [476, -24], [469, -28], [466, -44], [471, -50], [503, -50]], release - 485), .0030, receiver, { x: heavy ? .0172 : .0158, round: .001 });
-  t.pin('magazine-release', .0060, .0036, release - 3, -38, dark, { x: heavy ? .0182 : .0168 }); t.box('bolt-release', .0032, .020, .0090, release - 8, -30, dark, { x: heavy ? -.0172 : -.0156 });
+  t.pin('magazine-release', .0060, .0036, release - 3, -38, dark, { x: heavy ? .0182 : .0168 });
+  // On the left, the bolt release: a ribbed pad standing up over the edge of the upper, on a lever down to the magazine catch.
+  t.box('bolt-release', .0050, .0140, .0110, release, -3, dark, { x: -right - .0012 }); for (let i = -2; i < 3; i++) t.box('bolt-release-rib', .0058, .0011, .0112, release, -3 + i * 2.6, steel, { x: -right - .0012, crisp: true });
+  t.box('bolt-release-lever', .0044, .0240, .0060, release, -20, dark, { x: heavy ? -.0180 : -.0164 });
 
   // Lower: the well, the guard cut through, and the tang the grip hangs from.
   t.side('lower', heavy
@@ -117,6 +120,9 @@ export function buildScar(study: ProxyWeaponStudy, playable: boolean): ProxyWeap
     root.userData.proxyHands = { right: [.0230, .133, grip + .008], support: [-.031, .186, fore], magazine: [-.027, .10, t.z(middle) - .012] };
     root.userData.proxyOptic = { kind: heavy ? 'scope' : 'reflex', height: SIGHT, lens, radius: heavy ? .0165 : windowRadius(DOT_WINDOW), window: heavy ? undefined : DOT_WINDOW, aimDepth: heavy ? -.17 : -.22 };
   }
+  const pad = [-right, t.up(0, -3), t.z(release)];
+  openPort(root, id, { x: right + .0013, y: t.up(0, 1.6), z: t.z(heavy ? 512 : 449), length: heavy ? .096 : .082, height: .015, steel, dark },
+    { stroke: heavy ? .091 : .077, lock: heavy ? .086 : .072, handle: true, catch: { at: [pad[0] - .0275, pad[1] - .025, pad[2] + .030], turn: [-.4, -1.2, -.3] } });
   mergeStaticParts(root);
   let disposed = false;
   return { root, sockets, dispose() {

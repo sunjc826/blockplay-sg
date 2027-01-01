@@ -25,14 +25,14 @@ export const LOOSE_PARTS = {
   leg: { frequency: 4.5, damping: .08, limit: .16, bounce: .55, kick: 2.6, inertia: 4 },
   /** A slack sling swings about the line between its two swivels, slowly. */
   sling: { frequency: 1.5, damping: .07, limit: .7, kick: 2, inertia: 9 },
-  /** A sprung ejection-port cover: thrown open by the first shot, then shivering against its stop. */
+  /** A sprung ejection-port cover: thrown open the first time the bolt moves, then shivering against its stop. */
   cover: { frequency: 8, damping: .2, limit: 3, bounce: .25, kick: 8, open: 2.7 },
   maxAcceleration: 140,
 } as const;
 const scatter = (i: number, n: number) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
 
 /** Guns whose charging handle (or slide) is fixed to the bolt and travels with it on every shot. */
-export const RECIPROCATING: ReadonlySet<string> = new Set(['p30-inspired', 'ff-scar-l', 'ff-scar-h', 'ff-longwatch']);
+export const RECIPROCATING: ReadonlySet<string> = new Set(['p30-inspired', 'ff-scar-l', 'ff-scar-h', 'ff-longwatch', 'g36-inspired', 'xm8-inspired']);
 /** Where the bolt is `age` seconds after a shot, 0 to 1 of its travel: thrown back fast, run home slower. */
 export function boltStroke(age: number, seconds = .07) {
   const t = age / seconds; if (!(t >= 0) || t >= 1) return 0;
@@ -109,7 +109,7 @@ export function createLooseParts(model: THREE.Object3D, id: string) {
      * `shot` is a count that rises with each round fired; `bipod` is how far the legs are deployed.
      * Run it after the bipod has been posed. Without frame time everything lies at rest.
      */
-    update(dt = 0, shot?: number, bipod = 0) {
+    update(dt = 0, shot?: number, bipod = 0, boltBack = 0) {
       findLegs(); findSling();
       const fired = shot !== undefined && lastShot !== undefined && shot > lastShot; lastShot = shot;
       if (!(dt > 0)) { rest(); return; }
@@ -142,7 +142,7 @@ export function createLooseParts(model: THREE.Object3D, id: string) {
         leg.node.rotation.x = leg.written = base + leg.hinge.angle;
       });
       if (coverNode) {
-        if (fired && !cover.open) { cover.open = true; cover.hinge.angle = LOOSE_PARTS.cover.open; cover.hinge.speed = 0; }
+        if ((fired || boltBack > .01) && !cover.open) { cover.open = true; cover.hinge.angle = LOOSE_PARTS.cover.open; cover.hinge.speed = 0; }
         else if (fired) cover.hinge.speed += LOOSE_PARTS.cover.kick * (.7 + .3 * scatter(17, shots));
         stepHinge(cover.hinge, dt, LOOSE_PARTS.cover); poseCover();
       }
