@@ -98,8 +98,9 @@ try{
  await shot('dummy-dropped');
  await wait('!rangeTargets()[3].visible',4000);
  await evaluate('damageEngine.pause();damageEngine.reset()');await wait(`damageHud.phase==='ready'`);
- // The setup screen keeps the last round's dummies until the next one starts. The field's far ones, after the lane's eight, are not drawn.
- await evaluate('stopAt=0;damageEngine.startPilot()');await wait(`damageHud.phase==='playing'&&rangeTargets()[3].alive`,10000);
- assert(await evaluate('rangeTargets().every((t,i)=>t.alive && (t.visible || i>=8) && t.tilt===0 && t.damage.total===0 && t.damage.hits===0)'));
+ // The lane's eight stand again on the setup screen, before the next round; the field's far ones are not drawn from there.
+ const whole='rangeTargets().every((t,i)=>t.alive && (t.visible || i>=8) && t.tilt===0 && t.damage.total===0 && t.damage.hits===0)';
+ await wait(whole,3000);assert.equal(await evaluate('damageHud.phase'),'ready');await shot('reset');
+ await evaluate('stopAt=0;damageEngine.startPilot()');await wait(`damageHud.phase==='playing'`);assert(await evaluate(whole));assert.equal(await evaluate('damageHud.hits'),0);
  assert.deepEqual(errors,[]);await fs.writeFile(new URL('results.json',output),JSON.stringify({results,errors,ok:true},null,2));console.log('PASS actual training: mannequin head and body hits, separate hit and armor totals, live and final DPS, pause, idle expiry, desktop and touch layouts, dummy drop/despawn, exercise reset.');
 }catch(error){await shot('failure').catch(()=>{});console.log(errors,results);throw error;}finally{await evaluate('damageEngine.dispose()').catch(()=>{});ws.close();await fetch(`${chrome}/json/close/${tab.id}`);}

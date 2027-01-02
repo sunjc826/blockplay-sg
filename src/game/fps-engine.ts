@@ -5680,6 +5680,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (expired.length) hud.fieldLoot = expedition.loot.remaining(expedition.zone);
     }
     updateArena(realDt);
+    // The host answers a reset after the call, so the setup screen stands the dummies up again when it does.
+    if (hud.phase === 'ready') updateRangeTargets();
     if (arenaRuntime) {
       vehicles.sharedStep(realDt, vehicles.active && hud.phase === 'playing' && !arenaConditionModifiers(conditions).frozen ? sharedVehicleControls() : undefined);
       arenaRuntime.presentVehicleRiders(vehicles.viewStates);

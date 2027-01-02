@@ -23724,3 +23724,8 @@ a crown shows through the gaps there as it does to the eye.
 - The owner asked for it. Under the health bar over each training dummy is a thinner blue line for the armour left, dark where it is spent
   (`range-dummy-bar.ts`). It is a share of that dummy's own armour, as the health bar is of its health. Unarmoured dummies have no line.
 - Health and armour are one mesh, so the range draws no more than it did. `range-damage-smoke.mjs` had gone stale and runs again.
+
+## 2027-01-02: Knocked-down dummies stand up again on the setup screen
+
+- After a reset, a dummy knocked down in the last round stayed missing until the next one started. The host answers a reset after the call,
+  and the dummies were only redrawn while playing. They now follow the host on the setup screen too. Hits and pay were never counted twice.
