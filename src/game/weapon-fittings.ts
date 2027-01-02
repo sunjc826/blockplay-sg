@@ -195,7 +195,7 @@ export function fitWeaponHardware(root: THREE.Object3D, weapon: EquippedWeapon) 
     restore.push(() => shown.forEach(child => { child.visible = true; }));
     const box = new THREE.Group(); box.rotation.x = -.10; box.position.set(0, .188, .034); node.add(box);
     restore.push(() => box.removeFromParent());
-    mesh(use(new RoundedBoxGeometry(.0255, .19, .062, 2, .004)), cut, 0, -.095, 0, box);
+    mesh(use(new RoundedBoxGeometry(.0255, .19, .062, 2, .004)), cut, 0, -.095, 0, box).name = `${weapon.id}__magazine-body`;
     for (const side of [-1, 1]) mesh(use(new THREE.BoxGeometry(.002, .13, .045)), steel, side * .0125, -.105, 0, box);
     mesh(use(new RoundedBoxGeometry(.029, .010, .067, 2, .003)), accent, 0, -.194, -.001, box);
   }

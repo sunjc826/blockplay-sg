@@ -13,8 +13,8 @@ import { ENEMY_WEAPON_LAYOUT, isEnemyWeaponId } from './enemy-weapon-layout';
 import { buildFinger, buildThumb, forearmGeometry, gloveArmourGeometry, palmGeometry } from './fps-viewmodel-hand';
 import { HandModel } from './hand-model';
 import { updateMagazineAmmo } from './magazine-ammo';
-import { fitMagazineLook } from './magazine-look';
-import { chamberBeats, handFacing as facing, inspectLook, magazineBeats, type HandPose, type InspectState } from './weapon-inspect';
+import { fitBoxWindow, fitMagazineLook } from './magazine-look';
+import { BOXED, chamberBeats, handFacing as facing, inspectLook, magazineBeats, type HandPose, type InspectState } from './weapon-inspect';
 import { beltPouchTime, createBeltReload } from './fps-belt-reload';
 import { boltStroke, createLooseParts, RECIPROCATING } from './loose-parts';
 
@@ -212,16 +212,28 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   const hangs = !rightCharges && releaseFlick && (pistol || side === 'left'), armDown = new THREE.Vector3(0, -1, 0), armTo = new THREE.Vector3(), armTurn = new THREE.Quaternion();
   const controlZ = control.position.z, controlRoll = control.rotation.z;
   // A handle fixed to the bolt, or a pistol's slide, is thrown back by every shot.
-  const reciprocates = RECIPROCATING.has(FPS_WEAPONS[index].id) || !!bolt, cycleSeconds = Math.min(.075, FPS_WEAPONS[index].interval * .8);
+  // A bolt worked by hand stays shut until it is, and an open bolt waits at the back while there is a round for it.
+  const waitsOpen = FPS_WEAPONS[index].bolt === 'open' && !!bolt, launcherBolt = model.getObjectByName(`${id}__launcher-bolt`), launcherBoltZ = launcherBolt?.position.z ?? 0;
+  const reciprocates = !manualBolt && (RECIPROCATING.has(FPS_WEAPONS[index].id) || !!bolt), cycleSeconds = Math.min(.075, FPS_WEAPONS[index].interval * .8);
   let shotAge = Infinity, lastShot: number | undefined;
   const bipod = createBipodMotion(model, FPS_WEAPONS[index].id), looseParts = createLooseParts(model, FPS_WEAPONS[index].id);
   const pouchReload = createPouchReload(model, left, magazine, sleeve);
   // What K shows with Shift or Alt (`weapon-inspect.ts`).
-  const magazineShown = inspectLook(id, 'magazine'), chamberShown = inspectLook(id, 'chamber'), magazineTop = magazineShown ? fitMagazineLook(model, id) : undefined;
-  const chamberRound = chamberShown && (portRound instanceof THREE.Mesh ? new THREE.Mesh(portRound.geometry, portRound.material) : mesh(model, new THREE.CylinderGeometry(.0048, .0048, .024, 18).rotateX(Math.PI / 2), material('#c99a4a', .35, .7)));
+  const magazineShown = inspectLook(id === 'ultimax-inspired' && model.getObjectByName(`${id}__magazine-body`) ? BOXED : id, 'magazine'), chamberShown = inspectLook(id, 'chamber'), magazineTop = !magazineShown || cover ? undefined : fitMagazineLook(model, id), boxWindow = magazineShown && cover ? fitBoxWindow(model, id) : undefined;
+  const magazineHand = magazineShown && boxWindow ? { ...magazineShown.hand, at: magazineShown.hand.at.clone() } : magazineShown?.hand;
+  /** The firing hand works the bolt itself. */
+  const rightDraws = manualBolt || !!launcherBolt && id.endsWith('-launcher'), hatch = model.getObjectByName(`${id}__port-hatch`);
+  const chamberRound = chamberShown && !cover && !waitsOpen && (launcherBolt && rightDraws ? mesh(model, new THREE.CapsuleGeometry(.0100, .050, 6, 20).rotateX(Math.PI / 2), material('#c99a4a', .35, .7)) : portRound instanceof THREE.Mesh ? new THREE.Mesh(portRound.geometry, portRound.material) : mesh(model, new THREE.CylinderGeometry(.0048, .0048, .024, 18).rotateX(Math.PI / 2), material('#c99a4a', .35, .7)));
   const chamberHome = new THREE.Vector3(...chamberShown?.round ?? [0, 0, 0]);
-  if (portRound) chamberHome.add(portRound.position); else chamberHome.z += model.getObjectByName(`${id}__socket_eject`)?.position.z ?? 0;
+  if (portRound) chamberHome.add(portRound.position); else if (pistol) chamberHome.z += model.getObjectByName(`${id}__socket_eject`)?.position.z ?? 0;
   if (chamberRound) { chamberRound.name = `${id}__chamber-round`; chamberRound.visible = false; chamberRound.position.copy(chamberHome); model.add(chamberRound); }
+  // The belt as it lies across the tray, under the cover.
+  const trayRounds: THREE.Object3D[] = [], latchAt = new THREE.Vector3();
+  const latch = cover?.getObjectByName(`${id}__cover-latch`), latchHome = latch ? localBounds(latch).getCenter(new THREE.Vector3()).applyMatrix4(latch.matrix) : new THREE.Vector3(0, .02, .22);
+  if (belt && chamberShown) {
+    const laid = belt.children.filter(round => round.name.endsWith('__belt-round')), last = laid[laid.length - 1], pitch = last ? last.position.distanceTo(laid[laid.length - 2].position) : 1;
+    for (let x = (last?.position.x ?? 1) + pitch; x < pitch * .6; x += pitch) { const round = last.clone(true); round.name = `${id}__tray-round`; round.position.x = x; round.position.y += chamberShown.round[1]; round.visible = false; belt.add(round); trayRounds.unshift(round); }
+  }
   const handAt = new THREE.Vector3(), handTurn = new THREE.Quaternion();
   /** The left hand, `share` of the way from wherever it is to `pose` on the thing at `at`, turned with it. */
   const leftTo = (pose: HandPose, at: THREE.Vector3, turn: THREE.Quaternion | undefined, share: number) => {
@@ -234,7 +246,7 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
   };
   const beltReload = magazine && belt && cover ? createBeltReload(model, magazine, belt, cover, left) : undefined;
   return {
-    get boltCycle() { return manualBolt ? { travel: control.position.z - controlZ, lift: controlRoll - control.rotation.z } : null; },
+    get boltCycle() { return manualBolt ? { travel: control.position.z - controlZ, lift: control.rotation.z - controlRoll } : null; },
     get reloadReach() { return pouchReload.debug; },
     get beltAmmo() { return beltReload?.ammo ?? null; },
     /** 0 at a shot, 1 once the belt has pulled the next round into the tray. */
@@ -292,7 +304,11 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       left.rotation.set(-.15 + motion.handToMagazine * .3, -.2 + leftToHandle * grip.turn, .32 - motion.handToMagazine * .35 - leftToHandle * .3);
       if (hooks !== undefined && leftToHandle > 0) left.quaternion.slerp(HOOK_HAND.turn, leftToHandle);
       if (thrown?.active) { left.rotation.x -= thrown.open * .5; left.rotation.z += thrown.open * .5; }
-      const cycle = manualBolt && progress === null && ready === undefined && ammunition?.cycle !== undefined ? boltCycleMotion(ammunition.cycle) : undefined;
+      const looking = inspect && inspect.share > 0 && !reload?.magazineOut && progress === null && ready === undefined ? inspect : undefined;
+      // Left open by the last round, or waiting open for the next, there is nothing to draw: the gun is only turned to show it.
+      const chamber = looking?.look === 'chamber' && chamberShown ? chamberBeats(looking.progress, waitsOpen ? ammunition?.rounds !== 0 : locksOpen && !!ammunition?.open) : undefined;
+      const cycle = manualBolt && progress === null && ready === undefined && ammunition?.cycle !== undefined ? boltCycleMotion(ammunition.cycle)
+        : rightDraws && chamber ? { hand: chamber.leave * looking!.share, lift: chamber.lift * looking!.share, travel: chamber.draw * looking!.share * chamberShown!.draw / strokeLength } : undefined;
       // Left open, the slide stands where a shot throws it, a little short of where a hand can draw it.
       const held = locksOpen && ready === undefined, standing = progress !== null ? (empty ? motion.action : 0) : ammunition?.open ? 1 : 0;
       const stroke = (cycle?.travel ?? slap?.travel ?? (held ? standing * (lockShare + motion.tug * (1 - lockShare)) : motion.action)) * strokeLength;
@@ -343,12 +359,16 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       const rightToHandle = cycle?.hand ?? (rightCharges && (progress !== null || ready !== undefined) ? motion.handToHandle : 0);
       if (rightToHandle > 0) {
         chargeTarget.set(control.position.x + grip.x, control.position.y + grip.y, controlZ + .01 + handStroke);
+        if (chamber && chamberShown?.knob) {
+          const [kx, ky] = chamberShown.knob, up = cycle!.lift! * .9;
+          chargeTarget.set(control.position.x + kx * Math.cos(up) - ky * Math.sin(up), control.position.y + kx * Math.sin(up) + ky * Math.cos(up), controlZ + handStroke).add(chamberShown.hand.at);
+        }
         // Clear the receiver sideways before raising the hand. Reverse the
         // same outside path on the way back to the firing grip.
         chargeWaypoint.set(chargeTarget.x + .06, rightHome.y, rightHome.z);
         if (rightToHandle < .4) right.position.lerp(chargeWaypoint, smoothStep(rightToHandle / .4));
         else right.position.copy(chargeWaypoint).lerp(chargeTarget, smoothStep((rightToHandle - .4) / .6));
-        right.quaternion.slerp(chargeRotation, rightToHandle);
+        right.quaternion.slerp(chamber && chamberShown?.knob ? chamberShown.hand.turn : chargeRotation, rightToHandle);
       }
       if (flick.active) {
         const hand = rightCharges ? right : left, home = rightCharges ? rightHome : support;
@@ -456,9 +476,16 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
       }
       curlFingers(right, 0, spade ? 0 : rightHeld * (1 - press * .95), spade ? rightHeld : 0); curlFingers(left, clasp, 0, spade ? leftHeld : 0);
       // The bolt goes with the handle that is fixed to it, and back without one that only hooks it.
-      const handleStays = action?.handle === false && ready === undefined && (hooks === undefined || progress === null);
+      const handleStays = action?.handle === false && ready === undefined && (locksOpen && hooks === undefined || progress === null);
       control.position.z = controlZ + (handleStays ? 0 : stroke + boltBack);
       if (bolt) bolt.position.z = hooks === undefined ? stroke + boltBack : Math.min(stroke + boltBack, action!.lock);
+      if (bolt && waitsOpen) {
+        // Drawn back by the handle and held there; a shot lets it run forward and throws it back, and the last one leaves it shut.
+        const racked = ready !== undefined || progress !== null && empty, back = action!.lock, shut = racked ? cockTime < 1.15 : progress === null && !reload?.magazineOut && ammunition?.rounds === 0;
+        bolt.position.z = shut ? racked ? Math.min(stroke, back) : shotAge < cycleSeconds * .3 ? back - thrownBack : 0 : Math.max(0, back - (racked ? 0 : thrownBack));
+      }
+      if (launcherBolt) launcherBolt.position.z = launcherBoltZ + (rightDraws ? stroke : 0);
+      if (hatch) hatch.rotation.z = 0;
       if (lever) lever.rotation.y = -Math.PI / 2 * (releaseFlick ? smoothStep(leftToHandle / .8) : 0);
       if (bolt && follower && portRound) {
         // What the open bolt uncovers: the old magazine's follower until it goes, and the new one's top round once it is in.
@@ -466,32 +493,42 @@ export function createWeaponHandling(model: THREE.Group, index: number) {
         follower.visible = clear && seated && (progress === null ? ammunition?.rounds === 0 : time < .16);
         portRound.visible = clear && seated && !follower.visible;
       }
-      const looking = inspect && inspect.share > 0 && !reload?.magazineOut ? inspect : undefined, checking = looking?.look === 'magazine' && magazine && magazineShown ? magazineBeats(looking.progress) : undefined;
+      const checking = looking?.look === 'magazine' && magazine && magazineShown ? magazineBeats(looking.progress) : undefined;
       if (looking && checking && magazine) {
         // Down its own well, then up to the eye in the hand that holds it by the foot.
         const lift = checking.lift * looking.share, out = checking.strip * looking.share;
-        magazine.position.addScaledVector(stripAxis, -DRAWN_CLEAR * out).lerp(magazineShown!.held, lift); magazine.quaternion.slerp(magazineShown!.turn, lift);
-        leftTo(magazineShown!.hand, magazine.position, magazine.quaternion, checking.reach * looking.share);
+        if (magazineShown!.held) { magazine.position.addScaledVector(stripAxis, -DRAWN_CLEAR * out).lerp(magazineShown!.held, lift); magazine.quaternion.slerp(magazineShown!.turn, lift); }
+        if (boxWindow) magazineHand!.at.y = boxWindow.foot * magazine.scale.y + magazineShown!.hand.at.y;
+        leftTo(magazineHand!, magazine.position, magazine.quaternion, checking.reach * looking.share);
         if (follower && portRound && out > .02) follower.visible = portRound.visible = false;
       }
+      boxWindow?.update(ammunition?.rounds ?? 0, ammunition?.capacity ?? 1);
       magazineTop?.update(ammunition?.rounds ?? 0, ammunition?.capacity ?? 1, !!checking && checking.strip * looking!.share > .02);
       if (chamberRound) chamberRound.visible = false;
-      if (looking?.look === 'chamber' && chamberShown) {
-        // Left open by the last round there is nothing to draw: the gun is only turned to show it.
-        const beats = chamberBeats(looking.progress, locksOpen && !!ammunition?.open), back = beats.draw * looking.share * chamberShown.draw, reach = beats.reach * looking.share;
-        pistolSlide.forEach(({ part }) => { part.position.z += back; }); control.position.z += back; if (bolt) bolt.position.z += back;
+      for (const round of trayRounds) round.visible = false;
+      if (looking && chamber && chamberShown && cover) {
+        // Lifted by its catch, with the hand on it all the way.
+        const lift = chamber.draw * looking.share;
+        cover.rotateX(-chamberShown.draw * lift); cover.updateMatrix(); latchAt.copy(latchHome).applyMatrix4(cover.matrix);
+        leftTo(chamberShown.hand, latchAt, cover.quaternion, chamber.leave * looking.share);
+        trayRounds.forEach((round, i) => { round.visible = lift > .03 && (ammunition?.rounds ?? 0) > i; });
+      } else if (looking && chamber && chamberShown) {
+        const beats = chamber, back = beats.draw * looking.share * chamberShown.draw, reach = beats.reach * looking.share;
+        if (hatch) hatch.rotation.z = -2.1 * smoothStep(back / .012);
+        if (!rightDraws) { pistolSlide.forEach(({ part }) => { part.position.z += back; }); control.position.z += back; if (bolt) bolt.position.z += back; }
         if (pistolBarrel && back > 0) pistolBarrel.rotation.x = .026 * smoothStep(back / (strokeLength * .28));
         if (lever) lever.rotation.y = Math.PI / 2 * smoothStep(reach / .8);
-        if (chamberRound) { chamberRound.visible = !ammunition?.open && back > .003; chamberRound.position.z = chamberHome.z + back; }
-        leftTo(chamberShown.hand, control.position, undefined, reach);
+        if (chamberRound) { chamberRound.visible = (launcherBolt && rightDraws ? ammunition?.rounds !== 0 : !ammunition?.open) && back > .003; chamberRound.position.z = chamberHome.z + (launcherBolt && rightDraws ? 0 : back); }
+        if (!rightDraws) leftTo(chamberShown.hand, control.position, undefined, reach);
       }
       if (looking && looking.look !== 'over') curlFingers(left, clasp);
-      control.rotation.z = controlRoll - (cycle?.lift ?? (manualBolt ? motion.action : 0)) * .9 - (slap?.lift ?? 0) * (hooks ?? 0);
+      // A bolt handle on the right turns up; the MP5's, on the left, up into its notch.
+      control.rotation.z = controlRoll + (cycle?.lift ?? (manualBolt ? motion.action : 0)) * .9 - (slap?.lift ?? 0) * (hooks ?? 0);
     },
     dispose() {
-      if (bolt) bolt.position.z = 0; if (lever) lever.rotation.y = 0; for (const part of [follower, portRound]) if (part) part.visible = false;
+      if (bolt) bolt.position.z = 0; if (launcherBolt) launcherBolt.position.z = launcherBoltZ; if (hatch) hatch.rotation.z = 0; trayRounds.forEach(round => round.removeFromParent()); if (lever) lever.rotation.y = 0; for (const part of [follower, portRound]) if (part) part.visible = false;
       pistolSlide.forEach(({ part, z }) => { part.position.z = z; }); for (const part of [pistolBarrel, hammer, triggerPart]) if (part) part.rotation.x = 0;
-      magazineTop?.dispose(); chamberRound?.removeFromParent(); pouchReload.dispose(); beltReload?.dispose(); looseParts.dispose(); bipod.reset(); control.position.z = controlZ; control.rotation.z = controlRoll;
+      magazineTop?.dispose(); boxWindow?.dispose(); if (chamberRound) chamberRound.removeFromParent(); pouchReload.dispose(); beltReload?.dispose(); looseParts.dispose(); bipod.reset(); control.position.z = controlZ; control.rotation.z = controlRoll;
       models.forEach(m => m.dispose()); additions.removeFromParent(); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); },
   };
 }

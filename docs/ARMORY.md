@@ -482,14 +482,25 @@ for them in place of turning the gun to show its state during a reload, after th
 - **Alt + K** turns the opening to the eye, and the hand draws the bolt or slide back a little to show brass or an empty chamber. A gun the
   last round left open is only turned. The MP5's bolt does not lock open, so its empty chamber is drawn open by hand.
 
-Shift + K and Alt + K are for the P30, M16, the three SCARs, G36, XM8 and MP5. On the other guns they do nothing yet, and a touchscreen's
-Inspect button gives only the plain look.
+Every gun has all three. A touchscreen's Inspect button gives only the plain look. Some guns do it their own way:
+
+- **Ultimax.** Its bolt waits at the back while there is a round, so Alt + K only turns it, to show the round waiting. On an empty drum the
+  bolt is shut and is drawn by hand. The drum's holes go round its back. Kongsi's rifle magazine has them down its back.
+- **FN MAG, MG4, CIS 50MG.** Shift + K turns the gun to show a window in its box, with the belt folded up inside; the box stays on. Alt + K
+  lifts the feed cover to show the belt in the tray.
+- **Foreign Intervention and Win-Win's launcher.** The firing hand turns the bolt up and draws it, then leaves it open to be seen. The launcher
+  holds one grenade under its bolt and has no magazine, so Shift + K shows the same thing as Alt + K (`lookFor`).
+- **Peace Offering's launcher.** The hatch in the stock drops open over its port.
+
+The SAR 21, Ultimax, Intervention, Peace Offering, Strong Objection, Consensus Builder and Win-Win had their ports painted on until 2027-01-02.
+They are now cut, with a bolt inside that is thrown back by each shot like the other rifles' (the Intervention's goes with its handle). The
+first two come as files, so theirs are cut as the file arrives (`openLoadedPort`). None of these bolts stays back on empty.
 
 - `weapon-inspect.ts` has each gun's poses and the timing. A gun gets both looks by being added to `LOOKS`; it needs a port cut with
   `openPort`, or a slide. `gunHold` turns the gun and `createWeaponHandling` moves the hand, the magazine and the bolt.
 - `magazine-look.ts` draws the rounds at the lips and the holes on the solid magazines. The holes are found by looking at the back of the
   magazine, so they follow its curve. **Where they are is our choice**, not measured from the real magazines. The G36's and XM8's
-  magazines are clear and show their own rounds.
+  magazines are clear and show their own rounds, as does the SAR 21's. The window in a belt gun's box is ours too: the real boxes are shut.
 - Cut short, the gun comes back over `INSPECT_CUT` rather than in one frame.
 - `scripts/fixtures/gun-in-hand.html?view=inspect&look=magazine&at=.45&rounds=18&capacity=30` shows one moment; `look=chamber&at=.5`, with
   `&open` for a gun that ran dry. `scripts/fps-inspect-smoke.mjs` presses the keys in the running game.

@@ -101,7 +101,8 @@ import { buildTutorialWorld } from './tutorial-world';
 import { TUTORIAL_DISTRICT, tutorialCheckpoint, COURSE_STEPS } from './tutorial-course';
 import { takeConfirmedImpacts } from './confirmed-impacts';
 import { createKeyboardCrouch, fpsControlKey, fpsInspectLook, fpsInteractionTarget, fpsKeyAction } from './fps-keybindings';
-import { canInspect, CHAMBER_LOOK, INSPECT_CUT, inspectLength, MAGAZINE_LOOK, type InspectLook } from './weapon-inspect';
+import { openLoadedPort } from './weapon-action';
+import { canInspect, INSPECT_CUT, inspectCues, inspectLength, lookFor, type InspectLook } from './weapon-inspect';
 import { cycleWeaponFamily, isLauncherMode, launcherOf, physicalWeaponFamilies, primaryWeaponFamily } from './weapon-modes';
 import { createWeaponDevices, fittedWeaponDevices, toggleWeaponDevice, toggleWeaponRail } from './weapon-device-state';
 import { grenadePayloads, grenadeSet, grenadeSmokeBetween, type LiveGrenade, type GrenadeEvent } from './grenade-system';
@@ -1897,7 +1898,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     inspectElapsed = inspectNext = null; hud.inspecting = false;
   }
   /** K: a cosmetic look over the gun, at its magazine or in its chamber, available whenever the infantry weapon is idle. It never touches the ammunition. */
-  function inspectWeapon(look: InspectLook = 'over') {
+  function inspectWeapon(asked: InspectLook = 'over') {
+    const look = lookFor(specs[hud.weapon].id, asked);
     if (!canInspect(specs[hud.weapon].id, look) || look === 'magazine' && loadout[hud.weapon].magazineOut) return;
     // Shift is the run as well: asked for with K, it is not one until it is pressed again.
     if (look === 'magazine' && !slide.active) { keys.delete('shift'); sprintStands = false; wasSprinting = false; }
@@ -3555,8 +3557,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       if (hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || supplyUse || grenadeHeld || loadout[hud.weapon].reloadRemaining > 0 || ads || touchAim || trigger || sprinting) stopInspect();
       else {
         inspectElapsed += dt; inspectAt = Math.min(1, inspectElapsed / inspectLength(inspecting, INSPECT_DURATION));
-        const drawn = inspecting === 'chamber' && (isChambered(loadout[hud.weapon]) || !LOCKS_OPEN.has(specs[hud.weapon].id));
-        const beats = inspecting === 'magazine' ? [[MAGAZINE_LOOK.out, 'MAG OUT'], [MAGAZINE_LOOK.in, 'MAG IN']] as const : drawn ? [[CHAMBER_LOOK.back, 'BOLT BACK'], [CHAMBER_LOOK.release, 'CHAMBER']] as const : [];
+        const beats = inspectCues(specs[hud.weapon].id, inspecting, LOCKS_OPEN.has(specs[hud.weapon].id) ? !isChambered(loadout[hud.weapon]) : specs[hud.weapon].bolt === 'open' && magazineRounds(loadout[hud.weapon], specs[hud.weapon]) > 0);
         if (inspectSounds < beats.length && inspectElapsed >= beats[inspectSounds][0]) handlingSound(beats[inspectSounds++][1]);
         if (inspectAt >= 1) stopInspect();
       }
@@ -3758,7 +3759,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const run = runningWeaponMotion(bodyMotion, specs[primaryWeaponFamily(hud.weapon)], aim, !!motionPreference?.matches);
     // A gun mode built into another gun is carried as that gun is.
     const heldId = specs[primaryWeaponFamily(hud.weapon)].id, atWork = { reload: progress, free: reloadTravel, empty: emptyReload[hud.weapon], ready: readyProgress };
-    const hold = gunHold(heldId, { ...atWork, inspect: inspectElapsed === null ? null : inspectAt, look: inspecting });
+    const hold = gunHold(heldId, { ...atWork, inspect: inspectElapsed === null ? null : inspectAt, look: inspecting, lookedAt: specs[hud.weapon].id });
     // Sliding, the gun rolls in across the chest, still pointed where the shots go.
     const slideCant = slideWeight * motionScale * (1 - aim);
     rig.position.set(THREE.MathUtils.lerp(hold.x, -eyeX, aim) + sway + run.x - slideCant * .05 + motion.x * reloadTravel + lookLagX,
@@ -6476,7 +6477,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   void Promise.all(assetIds.map(async id => {
     // Only a range has dummies.
     const model = id === 'range-target' ? onRange ? createRangeDummyModel() : new THREE.Group()
-      : (await loader.loadAsync(`${import.meta.env.BASE_URL}models/field-kit/${id}.glb`)).scene;
+      : openLoadedPort((await loader.loadAsync(`${import.meta.env.BASE_URL}models/field-kit/${id}.glb`)).scene, id);
     if (disposed) disposeAssets([model]); else templates.push(model);
     if (!disposed) options.loadScreen?.report('models', ++modelsLoaded / assetIds.length);
     return model;

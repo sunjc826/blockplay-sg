@@ -23714,7 +23714,10 @@ a crown shows through the gaps there as it does to the eye.
 - The owner disliked guns rolling over in a reload to show their state, and asked for levels of inspecting instead. Shift + K takes the
   magazine out to show how full it is; Alt + K draws the bolt or slide back to show the chamber. Approved from pictures, for the P30, M16,
   three SCARs, G36, XM8 and MP5. `docs/ARMORY.md`, "Looking a gun over".
-- Not built, and not agreed: the same for the other guns, and a way to ask for them on a touchscreen or pad.
+- The owner then asked for the same on every other gun, built the same day. What each does is in `docs/ARMORY.md`. It took real ports
+  and bolts on seven guns whose ports were painted on, so those bolts now move with each shot as well.
+- A bolt handle on the right used to turn down when it was worked. It now turns up, in the Intervention's every shot too.
+- Not built, and not agreed: a way to ask for the two closer looks on a touchscreen or pad.
 
 ## 2027-01-02: A dummy's health bar shows its armour
 

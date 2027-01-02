@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ProxyWeaponModel, ProxyWeaponStudy } from './proxy-weapon-models';
 import type { Traced } from './traced-parts';
 import { tracedProxy, type ProxyMode } from './traced-proxy';
+import { openPort } from './weapon-action';
 
 /**
  * Peace Offering: the XM29, traced from side photos of the whole gun and of its two halves apart, scaled to the published 890 mm
@@ -11,7 +12,7 @@ const K = 890 / 876, SIGHT = 148, EYE = 662, GLASS = .0200, TOP = 49.5;
 /** The photo of the whole gun runs a little short, with its bore two millimetres low. */
 const p = (points: readonly Traced[]) => points.map(([x, y]) => [x * K, (y + 2) * K] as const);
 export function buildOicw(study: ProxyWeaponStudy, playable: boolean, mode: ProxyMode): ProxyWeaponModel {
-  const { t, m, launching, magazine, handle, finish } = tracedProxy(study, playable, -.505, { receiver: '#7a6950', furniture: '#6b5b43', steel: '#3d4040', feed: '#3a3c3a', trim: '#526f85', accent: '#e7bc68' }, mode);
+  const { root, t, m, launching, magazine, handle, finish } = tracedProxy(study, playable, -.505, { receiver: '#7a6950', furniture: '#6b5b43', steel: '#3d4040', feed: '#3a3c3a', trim: '#526f85', accent: '#e7bc68' }, mode);
   const { receiver, furniture, dark, steel, feed, trim, accent, glass } = m, S = [-1, 1] as const;
 
   // Two muzzles: the 20 mm barrel with its brake over the carbine's pronged one.
@@ -20,12 +21,14 @@ export function buildOicw(study: ProxyWeaponStudy, playable: boolean, mode: Prox
 
   // The shell: launcher on top, stock behind, all one long moulding.
   t.side('shell', p([[876, 95], [676, 95], [668, 97], [642, 114], [628, 117], [300, 102], [288, 98], [246, 93], [238, 87], [180, 84], [100, 74], [92, 68], [84, 45], [88, 27], [500, 28], [505, 24], [505, -8], [556, -10], [556, -29], [700, -45], [862, -59], [872, -59], [870, 0]]), .0560, receiver, { round: .008, narrow: .86 });
+  // In the launcher's hands the right hatch is the door over its port, hinged along its foot.
+  const door = playable && launching ? new THREE.Group() : undefined; if (door) { door.name = `${study.id}__port-hatch`; door.position.set(.0258, t.up(0, 40 * K), t.z(699 * K)); root.add(door); }
   t.side('butt-pad', p([[868, 96], [878, 96], [874, 40], [872, 0], [880, -58], [878, -61], [862, -60], [864, 0]]), .0520, dark, { round: .004 });
   for (const s of S) {
     const skin = s * .0266, slot = (from: number, to: number, y: number, x = skin) => t.side('vent', p([[to, y + 2], [to - 2, y + 3.4], [from + 2, y + 3.4], [from, y + 2], [from, y - 2], [from + 2, y - 3.4], [to - 2, y - 3.4], [to, y - 2]]), .0016, dark, { x, round: .0004 });
     for (const [a, b] of [[96, 113], [124, 142], [162, 181], [190, 210], [221, 240]]) slot(a, b, 58, s * .0252); for (const [a, b] of [[96, 113], [124, 142], [165, 186]]) slot(a, b, 40, s * .0258);
     t.side('track', p([[533, 92], [290, 92], [286, 88], [286, 74], [290, 70], [533, 70]]), .0014, dark, { x: s * .0246, round: .0005 }); t.side('track-cover', p([[530, 89], [294, 89], [294, 74], [530, 74]]), .0022, furniture, { x: s * .0248, round: .0008 });
-    t.side('stock-frame', p([[764, 74], [759, 78], [638, 72], [632, 66], [632, 32], [636, 28], [646, 28], [652, 34], [745, 34], [750, 28], [762, 28]]), .0014, dark, { x: s * .0260, round: .0005 }); t.side('stock-hatch', p([[759, 70], [640, 66], [640, 38], [759, 38]]), .0026, furniture, { x: s * .0258, round: .001 });
+    t.side('stock-frame', p([[764, 74], [759, 78], [638, 72], [632, 66], [632, 32], [636, 28], [646, 28], [652, 34], [745, 34], [750, 28], [762, 28]]), .0014, dark, { x: s * .0260, round: .0005 }); const hatch = t.side('stock-hatch', p([[759, 70], [640, 66], [640, 38], [759, 38]]), .0026, furniture, { x: s * .0258, round: .001, parent: s > 0 && door ? door : root }); if (s > 0 && door) hatch.position.sub(door.position);
     t.box('stock-seam', .0014, .0018, .108, 830, 19, dark, { x: s * .0268 }); t.side('stock-line', p([[768, 16], [765, 16], [765, -52], [768, -52]]), .0012, dark, { x: s * .0276, round: .0003 });
     for (const [px, py, r] of [[604, -2, .0082], [750, -20, .0078]]) { t.pin('stock-pin', r, .0026, px * K, (py + 2) * K, dark, { x: s * .0274 }); t.pin('stock-pin-head', r * .55, .0034, px * K, (py + 2) * K, steel, { x: s * .0278 }); } t.pin('stock-pin', .0040, .0020, 822, 56, dark, { x: s * .0258 }); t.pin('front-pin', .0056, .0024, 175 * K, 40 * K, dark, { x: s * .0258 });
     t.box('faction-panel', .0010, .0110, .042, 545, 56, trim, { x: s * .0258 }); t.box('faction-mark', .0012, .0110, .0070, 517, 56, accent, { x: s * .0258 });
@@ -49,7 +52,7 @@ export function buildOicw(study: ProxyWeaponStudy, playable: boolean, mode: Prox
   // Magazines: forty rounds of 5.56 ahead of the guard, six of 20 mm in the stock. The mode in hand is the one that comes out.
   const rifle = magazine(360, !launching), grenade = magazine(698, launching), curve = [[-60, 336, 400], [-90, 336, 400], [-122, 334, 398], [-152, 328, 393], [-180, 319, 386], [-206, 309, 376]] as const;
   rifle.kit.side('magazine-body', [...curve.map(([y, , b]) => [b, y] as const), [373, -213], [308, -209], ...curve.map(([y, f]) => [f, y] as const).reverse()], .0226, feed, { parent: rifle.parent, round: .0016 }); rifle.kit.ribs('magazine-rib', curve.slice(1), [.14, .42, .72], .0238, feed, { parent: rifle.parent }); rifle.kit.side('magazine-floor', [[377, -209], [375, -217], [305, -212], [306, -204]], .0256, dark, { parent: rifle.parent, round: .0012 });
-  grenade.kit.side('launcher-box', [[750, -36], [750, -152], [647, -152], [647, -30]], .0400, feed, { parent: grenade.parent, round: .0030 }); grenade.kit.ribs('launcher-rib', [[-56, 647, 750], [-146, 647, 750]], [.34, .62], .0412, feed, { parent: grenade.parent, thick: 5 }); grenade.kit.side('launcher-floor', [[753, -148], [753, -155], [644, -155], [644, -147]], .0430, dark, { parent: grenade.parent, round: .0014 });
+  grenade.kit.side(launching ? 'magazine-body' : 'launcher-box', [[750, -36], [750, -152], [647, -152], [647, -30]], .0400, feed, { parent: grenade.parent, round: .0030 }); grenade.kit.ribs('launcher-rib', [[-56, 647, 750], [-146, 647, 750]], [.34, .62], .0412, feed, { parent: grenade.parent, thick: 5 }); grenade.kit.side('launcher-floor', [[753, -148], [753, -155], [644, -155], [644, -147]], .0430, dark, { parent: grenade.parent, round: .0014 });
   t.side('launcher-catch', p([[758, -50], [754, -62], [750, -62], [746, -49]]), .0180, dark);
 
   // Each barrel is cocked by its own knob, both in tracks on the right.
@@ -64,6 +67,11 @@ export function buildOicw(study: ProxyWeaponStudy, playable: boolean, mode: Prox
   for (const s of S) { t.side('scope-panel', p([[600, 164], [466, 157], [462, 153], [462, 126], [600, 130]]), .0020, furniture, { x: s * half, round: .0008 }); for (const [px, r] of [[475, .0082], [505, .0056], [539, .0060], [573, .0060]]) { t.pin('scope-dial', r, .0050, px * K, SIGHT - 2, dark, { x: s * (half + .0024) }); t.box('scope-dial-mark', .0056, r * 1.5, .0016, px * K, SIGHT - 2, accent, { x: s * (half + .0024) }); } t.box('scope-stripe', .0012, .0120, .070, 410, SIGHT + 2, trim, { x: s * half }); }
   t.tube('eye-tube', GLASS + .0036, 612, 648, dark, { inner: GLASS + .0004, y: SIGHT, turns: 32 }); t.tube('eye-cup', GLASS + .0036, 646, EYE, dark, { inner: GLASS + .0004, y: SIGHT, turns: 32, taper: GLASS + .0070 }); if (!playable) t.tube('eye-glass', GLASS, EYE - 4, EYE - 2, glass, { y: SIGHT });
 
+  if (playable) {
+    const action = { stroke: .075, lock: .066, handle: false };
+    if (launching) openPort(root, study.id, { x: .0272, y: t.up(0, 56 * K), z: t.z(699 * K), length: .104, height: .027, steel, dark, round: .0102 }, action);
+    else openPort(root, study.id, { x: .0224, y: t.up(0, -16.3 * K), z: t.z(358 * K), length: .058, height: .0165, steel, dark }, action);
+  }
   return finish({ grip: 508, fore: 230, magazine: 360, eject: [365, -14], hands: { right: [.0230, 512, -96], support: [-.031, 240, -40], magazine: [-.027, 352, -128] }, optic: { kind: 'scope', up: SIGHT, lens: EYE - 5, radius: GLASS, relief: .151 },
     launcher: { muzzle: [0, TOP], magazine: 698, hand: [-.033, 692, -100], eject: [610, 52] } });
 }

@@ -1,6 +1,7 @@
 import { mobilityModel } from '../game/mobility-models';
 import { buildGrenadeModel, buildGrenadeSet } from '../game/grenade-models';
 import { buildServiceWeapon } from '../game/service-weapon-models';
+import { openLoadedPort } from '../game/weapon-action';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -73,7 +74,7 @@ export default function ArmoryPreview({ item, weapon, vehicle = 'car' }: { item:
     else if (food) { const meal = buildFoodModel(item.id); if (meal) mount(meal.root); else setStatus('Preview unavailable for this item.'); }
     else if (kit) mount(buildUtilityModel(item.id)!.root);
     else if (buildServiceWeaponId(JSON.parse(signature).id)) mount(buildServiceWeapon(JSON.parse(signature).id)!);
-    else void new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/field-kit/${JSON.parse(signature).id}.glb`).then(gltf => mount(gltf.scene)).catch(() => { if (!disposed) setStatus('Preview failed to load.'); });
+    else void new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/field-kit/${JSON.parse(signature).id}.glb`).then(gltf => mount(openLoadedPort(gltf.scene, JSON.parse(signature).id))).catch(() => { if (!disposed) setStatus('Preview failed to load.'); });
     const render = () => { if (disposed) return; controls.update(); if (studio && model) reflections.render(studio, camera, camera, getWeaponSight(model)?.reflection, true, performance.now() / 1000); renderer.render(scene, camera); frame = requestAnimationFrame(render); }; render();
     return () => { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); controls.dispose(); undress?.(); if (model) disposeModel(model); studio?.dispose(); reflections.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [item.id, item.category, item.name, signature, vehicle, retry, gear, food, kit]);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ProxyWeaponModel, ProxyWeaponStudy } from './proxy-weapon-models';
 import type { Traced } from './traced-parts';
 import { curvedMagazine, tracedProxy, type ProxyMode } from './traced-proxy';
+import { openPort } from './weapon-action';
 import { buildOpenReflex, windowRadius, type SightWindow } from './weapon-sight-housings';
 
 /**
@@ -51,13 +52,14 @@ export function buildGatekeeper(study: ProxyWeaponStudy, playable: boolean): Pro
   const pull = handle(0, 338, 31), hook = t.mesh('handle-hook', new THREE.CylinderGeometry(.0050, .0062, .014, 14), dark, pull); hook.position.y = .006; const bar = t.mesh('handle-bar', new THREE.CylinderGeometry(.0036, .0036, .030, 12), steel, pull); bar.rotation.z = Math.PI / 2; bar.position.y = .011;
   const lens = t.z(DOT_AT), at = new THREE.Group(); root.add(at); t.box('reflex-base', .0220, .0060, .064, DOT_AT - 14, 73.6, dark);
   buildOpenReflex((geometry, material, x, y, z, rx = 0, ry = 0, rz = 0) => { const part = t.mesh('reflex-frame', geometry, material, at); part.position.set(x, y, z); part.rotation.set(rx, ry, rz); }, DOT, t.up(0, DOT_UP), lens, t.up(0, 75), { body: dark, dark, edge: trim }); if (!playable) t.box('reflex-pane', DOT.width, DOT.height, .001, DOT_AT - 3, DOT_UP, glass);
+  if (playable) openPort(root, study.id, { x: .0246, y: t.up(0, 17), z: t.z(539), length: .072, height: .018, steel, dark }, { stroke: .075, lock: .066, handle: false });
   return finish({ grip: 398, fore: 240, magazine: 540, eject: [540, 16], hands: { right: [.0230, 402, -62], support: [-.031, 238, -36], magazine: [-.027, 532, -88] }, optic: { kind: 'reflex', up: DOT_UP, lens: DOT_AT, radius: windowRadius(DOT), window: DOT, relief: .183 } });
 }
 
 /** Consensus Builder: the QBZ-191. */
 const NET_SIGHT = 87, NET_EYE = 682, NET_GLASS = .0180;
 export function buildNetwork(study: ProxyWeaponStudy, playable: boolean): ProxyWeaponModel {
-  const { t, m, magazine, handle, finish } = tracedProxy(study, playable, -.625, PALETTE), { receiver, furniture, dark, steel, feed, trim, accent, glass } = m;
+  const { root, t, m, magazine, handle, finish } = tracedProxy(study, playable, -.625, PALETTE), { receiver, furniture, dark, steel, feed, trim, accent, glass } = m;
   // The photo leans: the bore drops 45 mm in a metre.
   const p = (points: readonly Traced[]) => points.map(([x, y]) => [x, y - 5 + .045 * x] as const);
   t.birdcage('hider', .0122, 0, 49, 6, steel, dark, { reach: .84 }); t.tube('hider-ring', .0122, 51, 63, dark); t.tube('hider-nut', .0128, 65, 75, steel); t.tube('hider-neck', .0100, 48, 66, dark); t.tube('barrel', .0088, 74, 226, steel); t.tube('bayonet-ring', .0114, 184, 197, dark); t.side('bayonet-lug', p([[197, -10], [195, -23], [185, -23], [185, -10]]), .0070, dark);
@@ -95,6 +97,7 @@ export function buildNetwork(study: ProxyWeaponStudy, playable: boolean): ProxyW
   t.pin('scope-windage', .0088, .0120, 622, y, dark, { x: .0290 }); t.pin('scope-windage', .0088, .0080, 622, y, dark, { x: -.0270 }); t.post('scope-elevation', .0100, 610, y + 22, y + 32, dark); t.post('scope-elevation-cap', .0088, 610, y + 31, y + 39, steel); t.tube('scope-eyepiece', NET_GLASS + .0030, 660, NET_EYE, dark, { ...tunnel, inner: NET_GLASS + .0004 }); t.tube('scope-eyecup', NET_GLASS + .0046, 672, 678, dark, { ...tunnel, inner: NET_GLASS + .0010 }); if (!playable) t.tube('scope-ocular', NET_GLASS, NET_EYE - 4, NET_EYE - 2, glass, tunnel);
   // Front glass, so no daylight shows down it.
   t.tube('scope-objective', .0222, 537, 539, glass, tunnel);
+  if (playable) openPort(root, study.id, { x: .0200, y: t.up(0, 14.5), z: t.z(523), length: .078, height: .0205, steel, dark }, { stroke: .075, lock: .066, handle: false });
   return finish({ grip: 660, fore: 340, magazine: 505, eject: [522, 12], hands: { right: [.0230, 662, -82], support: [-.031, 345, -40], magazine: [-.027, 494, -118] }, optic: { kind: 'scope', up: NET_SIGHT, lens: NET_EYE - 4, radius: NET_GLASS, relief: .213 } });
 }
 
@@ -142,5 +145,6 @@ export function buildQts(study: ProxyWeaponStudy, playable: boolean, mode: Proxy
   t.tube('scope-ring', .0232, 722, 744, dark, { ...at, turns: 18, inner: .0200 }); t.tube('scope-eyepiece', .0222, 743, 790, dark, { ...at, inner: QTS_GLASS + .0004 }); t.tube('scope-eyecup', .0222, 788, QTS_EYE, dark, { ...at, inner: QTS_GLASS + .0004, taper: .0280 });
   // In launcher mode the upgraded one is aimed through the scope beside this, so this one always has its own glass.
   t.tube('scope-ocular', QTS_GLASS, QTS_EYE - 22, QTS_EYE - 20, glass, at);
+  if (playable && !launching) openPort(root, study.id, { x: .0248, y: t.up(0, 25), z: t.z(577), length: .084, height: .025, steel, dark }, { stroke: .075, lock: .066, handle: false });
   return finish({ grip: 732, fore: 330, magazine: 556, eject: [578, 25], hands: { right: [.0230, 736, -98], support: [-.031, 335, -30], magazine: [-.027, 548, -102] }, optic: { kind: 'scope', up: QTS_SIGHT, lens: QTS_EYE - 6, radius: QTS_GLASS, relief: .1566 }, launcher: { muzzle: [140, TUBE], magazine: 784, hand: [.018, 784, 66], eject: [780, 56] } });
 }

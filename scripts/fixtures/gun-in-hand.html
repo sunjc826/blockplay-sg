@@ -17,13 +17,14 @@ import { runningWeaponMotion } from '/src/game/fps-weapon-run.ts';
 import { createMovementMotion } from '/src/game/fps-movement.ts';
 import { FPS_WEAPONS } from '/src/game/fps-rules.ts';
 import { buildServiceWeapon } from '/src/game/service-weapon-models.ts';
+import { openLoadedPort } from '/src/game/weapon-action.ts';
 import { loadHandModel } from '/src/game/hand-model.ts';
 import { getWeaponSight } from '/src/game/weapon-optics.ts';
 await loadHandModel();
 const q=new URLSearchParams(location.search),view=q.get('view')??'side',held=['hip','aim','reload','run','wall','inspect','ready'].includes(view),old=q.get('old'),ids=q.has('family')?ARMORY_CATALOG.filter(i=>i.category==='weapon'&&i.family===Number(q.get('family'))).map(i=>i.id).slice(...(q.get('part')??'0,99').split(',').map(Number)):(q.get('items')??'sar-issued').split(',');
 const picks=ids.flatMap(id=>old?[[id,old],[id]]:[[id]]),cols=Number(q.get('cols')??2),W=Number(q.get('w')??900),H=Math.round(W*(held?.5625:.6)),rows=Math.ceil(picks.length/cols);
 const loader=new GLTFLoader(),V=(...p)=>new THREE.Vector3(...p);
-async function dressed(id,url){const family=itemById(id).family,spec=FPS_WEAPONS[family],gun=(url?null:buildServiceWeapon(spec.id))??(await loader.loadAsync(url??`/models/field-kit/${spec.id}.glb`)).scene,p=createProfile();
+async function dressed(id,url){const family=itemById(id).family,spec=FPS_WEAPONS[family],gun=(url?null:buildServiceWeapon(spec.id))??openLoadedPort((await loader.loadAsync(url??`/models/field-kit/${spec.id}.glb`)).scene,spec.id),p=createProfile();
   if(url&&family===0)gun.userData.weaponHands={right:[.028,-.029,.01],support:[-.033,.085,-.16],magazine:[-.033,-.05,.245]};
   if(!q.has('bare'))dressWeapon(gun,resolveLoadout(wear(p,id,family)).weapons[family]);return gun;}
 // The Bilateral Accord's launcher comes with its rifle and cannot be put on by itself.

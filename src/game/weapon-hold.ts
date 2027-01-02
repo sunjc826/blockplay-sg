@@ -121,12 +121,11 @@ const toward = (from: GunHold, to: GunHold, by: number) => {
 };
 
 /** What the hands are doing with the gun, each null when they are not: a reload's progress, the spawn rack's, an inspection's. `free` falls to 0 as the gun is rested on its legs, where it is changed as it stands. */
-export interface HandWork { reload?: number | null; empty?: boolean; ready?: number | null; inspect?: number | null; /** Which look the inspection is. */ look?: InspectLook; free?: number }
-export function gunHold(weaponId: string, { reload = null, empty = false, ready = null, inspect = null, look = 'over', free = 1 }: HandWork = {}): GunHold {
-  const own = holds[weaponId];
+export interface HandWork { reload?: number | null; empty?: boolean; ready?: number | null; inspect?: number | null; /** Which look the inspection is. */ look?: InspectLook; /** The gun being looked at, where it is a mode of this one. */ lookedAt?: string; free?: number }
+export function gunHold(weaponId: string, { reload = null, empty = false, ready = null, inspect = null, look = 'over', lookedAt = weaponId, free = 1 }: HandWork = {}): GunHold {
+  const own = holds[weaponId], shown = inspect !== null && look !== 'over' ? inspectLook(lookedAt, look) : undefined;
+  if (shown) return toward(own?.carry ?? ARMS_LENGTH, shown.gun, (look === 'magazine' ? magazineBeats : chamberBeats)(inspect!).turn);
   if (!own) return ARMS_LENGTH;
-  const shown = inspect !== null && look !== 'over' ? inspectLook(weaponId, look) : undefined;
-  if (shown) return toward(own.carry, shown.gun, (look === 'magazine' ? magazineBeats : chamberBeats)(inspect!).turn);
   // Turned over for a look, the whole gun has to fit in the picture.
   if (inspect !== null) return toward(own.carry, ARMS_LENGTH, smoothStep(inspect / .2) * (1 - smoothStep((inspect - .78) / .22)));
   if (ready !== null) {

@@ -16,10 +16,12 @@ interface Port {
   x: number; y: number; z: number; length: number; height: number;
   /** The gun's own steel and dark parts, which the chamber and the walls are drawn with. */
   steel: THREE.Material; dark: THREE.Material;
+  /** The radius of its cases, where they are not a rifle's. */
+  round?: number;
 }
 /** How deep a port is cut: past the middle of the gun, so the bolt lies inside it. */
 const DEPTH = -.006;
-const FIXED = /__(dust-cover|magazine|charging-handle|study_box|study_handle)$/;
+const FIXED = /__(dust-cover|port-hatch|magazine|charging-handle|study_box|study_handle)$/;
 
 /** `geometry` without whatever of it lies inside `box`, given in the frame `matrix` takes it to; null when none of it does. */
 export function cutAway(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, box: THREE.Box3): THREE.BufferGeometry | null {
@@ -61,7 +63,7 @@ export function cutAway(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4, b
  * the bolt (`__bolt`, which slides back), and what stands in the magazine's mouth while the bolt is off it, its empty
  * follower (`__follower`) or its top round (`__port-round`). Call it before the model's parts are merged.
  */
-export function openPort(root: THREE.Object3D, id: string, { x, y, z, length, height, steel: barrel, dark: shadow }: Port, action: RifleAction) {
+export function openPort(root: THREE.Object3D, id: string, { x, y, z, length, height, steel: barrel, dark: shadow, round = .0044 }: Port, action: RifleAction) {
   const box = new THREE.Box3(new THREE.Vector3(DEPTH, y - height / 2, z - length / 2), new THREE.Vector3(x + .02, y + height / 2, z + length / 2));
   const cut = (node: THREE.Object3D, toRoot: THREE.Matrix4) => {
     for (const child of node.children) {
@@ -93,6 +95,15 @@ export function openPort(root: THREE.Object3D, id: string, { x, y, z, length, he
   add('bolt-head', along(radius * .72, .014), bright, middle, y, front + .016, bolt); add('bolt-extractor', new THREE.BoxGeometry(.0016, .0034, .020), bright, middle + radius * .72, y + .001, front + .020, bolt);
   const floor = y - height / 2;
   add('follower', new THREE.BoxGeometry(.011, .003, length * .55), material('Magazine follower', '#3b4036', .8, .05), middle, floor + .001, z).visible = false;
-  add('port-round', along(.0044, length * .6, 14), material('Brass round', '#aa8746', .45, .65), middle, floor + .0015, z).visible = false;
+  add('port-round', along(round, length * .6, 14), material('Brass round', '#aa8746', .45, .65), middle, floor + .0015, z).visible = false;
   root.userData.action = action;
+}
+
+/** The two guns that come as files have their ports painted on: this cuts them, once, as the file arrives. Any other model is left as it is. */
+export function openLoadedPort<T extends THREE.Object3D>(root: T, id: string): T {
+  const port = id === 'sar21-inspired' ? { x: .0249, y: .2005, z: .236, length: .046, height: .020 } : id === 'ultimax-inspired' ? { x: .0214, y: .2040, z: .030, length: .060, height: .021 } : undefined;
+  if (!port || root.userData.action) return root;
+  const material = (name: string, color: string, roughness: number, metalness: number) => { const m = new THREE.MeshStandardMaterial({ color, roughness, metalness }); m.name = name; return m; };
+  openPort(root, id, { ...port, steel: material('Port steel', '#33383a', .46, .6), dark: material('Port shadow', '#15181a', .7, .3) }, { stroke: .075, lock: .066, handle: false });
+  return root;
 }

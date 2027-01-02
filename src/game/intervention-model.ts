@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ProxyWeaponModel, ProxyWeaponStudy } from './proxy-weapon-models';
 import { traceKit } from './traced-parts';
+import { openPort } from './weapon-action';
 import { mergeStaticParts } from './weapon-part-merge';
 
 /**
@@ -80,6 +81,8 @@ export function buildIntervention(study: ProxyWeaponStudy, playable: boolean): P
   t.tube('scope-bell', .0270, 642, 748, dark, { ...at, inner: .0240 }); t.tube('scope-taper', .0270, 747, 832, dark, { ...at, taper: .0152 }); t.tube('scope-tube', .0152, 831, 992, dark, at); t.tube('scope-objective', .0242, 654, 657, glass, at); t.tube('scope-ring-band', .0276, 706, 716, steel, at);
   t.post('scope-elevation', .0130, 906, up + 10, up + 27, dark); t.post('scope-elevation-cap', .0114, 906, up + 26, up + 46, dark); t.pin('scope-windage', .0114, .0200, 906, up, dark, { x: .0230 }); t.pin('scope-parallax', .0125, .0140, 906, up, dark, { x: -.0210 }); t.tube('scope-saddle', .0186, 888, 924, dark, at);
   t.tube('scope-power', .0152, 988, 1000, dark, { ...at, taper: .0212 }); t.tube('scope-power-ring', .0216, 1000, 1016, dark, { y: up, turns: 22 }); t.tube('scope-eyepiece', .0214, 1015, EYE, dark, { ...at, inner: GLASS + .0004 }); if (!playable) t.tube('scope-ocular', GLASS, EYE - 3, EYE - 1, glass, at);
+
+  if (playable) openPort(root, id, { x: .0244, y: t.up(0, -2), z: t.z(877), length: .132, height: .024, steel, dark, round: .0080 }, { stroke: .075, lock: .070, handle: true });
 
   const socket = (name: string, x: number, y: number, z: number) => { const node = new THREE.Object3D(); node.name = `${id}__${playable ? 'socket' : 'study'}_${name}`; node.position.set(x, y, z); root.add(node); return node; };
   const grip = t.z(1070), fore = t.z(500);
