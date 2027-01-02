@@ -393,7 +393,7 @@ export interface FpsHud {
   pilotStrategy: 'local' | 'llm' | 'streamer'; pilotPlan: string;
   pilotEnabled: boolean; pilotStatus: string; pilotGoal: PilotGoal | null; pilotContacts: number; pilotAimSnaps: number;
   debug: FpsDebugSettings; debugAvailable: boolean; maxHealth: number; maxArmor: number;
-  aimProgress: number; reloadEmpty: boolean; inspecting: boolean;
+  aimProgress: number; reloadEmpty: boolean; inspecting: boolean; /** Which look, while there is one. */ inspectLook?: InspectLook;
   /** Share of the held weapon's interrupted reload already done; the next reload resumes from it. */
   reloadSaved: number;
   /** A round sits in the held weapon's chamber, counted in `magazine`. */
@@ -1903,10 +1903,10 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     const look = lookFor(specs[hud.weapon].id, asked);
     if (!canInspect(specs[hud.weapon].id, look) || look === 'magazine' && loadout[hud.weapon].magazineOut) return;
     // Shift is the run as well: asked for with K, it is not one until it is pressed again.
-    if (look === 'magazine' && !slide.active) { keys.delete('shift'); sprintStands = false; wasSprinting = false; }
+    if (look === 'magazine' && !slide.active && !stickRunning) { keys.delete('shift'); sprintStands = false; wasSprinting = false; }
     if (weaponSwitch || pilotEnabled || hud.phase !== 'playing' || hud.health <= 0 || hud.arenaSelf?.alive === false || vehicles.active || supplyUse || grenadeHeld || loadout[hud.weapon].reloadRemaining > 0 || ads || touchAim || trigger || pullBuffer > 0 || wasSprinting || slide.active) return;
     if (hud.inspecting) { stopInspect(); if (look !== inspecting) inspectNext = look; }
-    else { inspectElapsed = inspectTail = inspectSounds = 0; inspecting = look; inspectNext = null; hud.inspecting = true; cantWanted = false; handsSound('world-inspect', .08); }
+    else { inspectElapsed = inspectTail = inspectSounds = 0; inspecting = look; inspectNext = null; hud.inspecting = true; hud.inspectLook = look; cantWanted = false; handsSound('world-inspect', .08); }
     canvas.focus({ preventScroll: true }); publish();
   }
   function reload() {

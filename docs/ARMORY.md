@@ -482,7 +482,7 @@ for them in place of turning the gun to show its state during a reload, after th
 - **Alt + K** turns the opening to the eye, and the hand draws the bolt or slide back a little to show brass or an empty chamber. A gun the
   last round left open is only turned. The MP5's bolt does not lock open, so its empty chamber is drawn open by hand.
 
-Every gun has all three. A touchscreen's Inspect button gives only the plain look. Some guns do it their own way:
+Every gun has all three. A touchscreen has three icons under the ammunition count, one for each look; the look under way is lit, and a second tap ends it. At a full-stick run none of them starts. Some guns do it their own way:
 
 - **Ultimax.** Its bolt waits at the back while there is a round, so Alt + K only turns it, to show the round waiting. On an empty drum the
   bolt is shut and is drawn by hand. The drum's holes go round its back. Kongsi's rifle magazine has them down its back.

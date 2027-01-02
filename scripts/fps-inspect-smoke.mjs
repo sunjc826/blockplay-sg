@@ -27,7 +27,7 @@ const carried=selectCarryWeapon(base,'extra',1),profile=rifle?selectCarryWeapon(
 // In daylight, so that the pictures show the gun.
 import {setEnvironmentSettings} from '/src/game/environment-settings.ts';setEnvironmentSettings({timeOfDay:'afternoon',weather:'sunny',celebration:'none'});
 window.consumed=[];
-window.engine=createFpsEngine(document.querySelector('#world'),hud=>{window.hud=hud;root.render(React.createElement(FpsWeaponHud,{hud,weapon:equipment.weapons[hud.weapon],canFight:hud.phase==='playing',onInspect:()=>engine.inspectWeapon(),touch:window.touchMode}));},{loadout:equipment,onConsume:id=>window.consumed.push(id)});
+window.engine=createFpsEngine(document.querySelector('#world'),hud=>{window.hud=hud;root.render(React.createElement(FpsWeaponHud,{hud,weapon:equipment.weapons[hud.weapon],canFight:hud.phase==='playing',onInspect:look=>engine.inspectWeapon(look),touch:window.touchMode}));},{loadout:equipment,onConsume:id=>window.consumed.push(id)});
 window.engine.configureDebug({regeneration:false,combatEvents:false});
 document.querySelector('#enter').onclick=()=>engine.start();
 </script>`);
@@ -131,14 +131,24 @@ try {
   await inspect(); await stopped();
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate(`window.touchMode=true;document.querySelector('.fps-game').dataset.touch='on'`); await delay(300);
-  const bounds=await evaluate(`(()=>{const r=document.querySelector('.fps-inspect-button').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()`);
-  assert(bounds.x>=0 && bounds.x+bounds.w<=390 && bounds.y>=0 && bounds.y+bounds.h<=844 && bounds.w>=36 && bounds.h>=36,JSON.stringify(bounds));
-  await evaluate(`document.querySelector('.fps-inspect-button').dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true}))`);
-  await wait('hud.inspecting'); await screenshot('touch-inspect');
-  await evaluate(`document.querySelector('.fps-inspect-button').click()`); assert.equal(await evaluate('hud.inspecting'),true,'Synthetic touch click is deduplicated');
+  // A thumb has a button for each look, big enough and on the screen, upright and on its side.
+  for (const [width,height] of [[390,844],[844,390]]) {
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true}); await delay(400);
+    const bounds=await evaluate(`[...document.querySelectorAll('.fps-inspect-button')].map(e=>{const r=e.getBoundingClientRect();return {look:e.dataset.inspectLook,x:r.x,y:r.y,w:r.width,h:r.height}})`);
+    assert.deepEqual(bounds.map(b=>b.look),['over','magazine','chamber']);
+    for (const b of bounds) assert(b.x>=0 && b.x+b.w<=width && b.y>=0 && b.y+b.h<=height && b.w>=36 && b.h>=36,JSON.stringify(bounds));
+  }
+  const thumb = name => `document.querySelector('.fps-inspect-button[data-inspect-look=${name}]')`, press = name => evaluate(`${thumb(name)}.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true}))`), before = await evaluate(rounds);
+  await press('over'); await wait('hud.inspecting'); await screenshot('touch-inspect');
+  await evaluate(`${thumb('over')}.click()`); assert.equal(await evaluate('hud.inspecting'),true,'Synthetic touch click is deduplicated');
+  for (const name of ['magazine','chamber']) {
+    await press(name); await wait(`hud.inspecting && ${look}==='${name}' && ${progress}>.38`); await screenshot('touch-'+name);
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('.fps-inspect-button[aria-pressed=true]')].map(e=>e.dataset.inspectLook)`),[name]);
+  }
+  await press('chamber'); await stopped(); assert.deepEqual(await evaluate(rounds),before);
   await evaluate('engine.reset()'); await stopped();
   assert.deepEqual(errors,[]);
-  console.log('PASS: K, Shift+K and Alt+K, repeat suppression, desktop hint/touch button, both sides and automatic return, ammo unchanged, fire/aim/reload/sprint/switch/pause/reset interruptions, reduced motion, mobile button bounds.');
+  console.log('PASS: K, Shift+K and Alt+K, repeat suppression, desktop hint and a touch button for each look, both sides and automatic return, ammo unchanged, fire/aim/reload/sprint/switch/pause/reset interruptions, reduced motion, touch button bounds upright and sideways.');
 } catch(error) {
   console.log(errors); await screenshot('failure').catch(()=>{}); throw error;
 } finally {

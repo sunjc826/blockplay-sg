@@ -39,7 +39,7 @@
   .fps-game.tutorial-game[data-touch=on] .tutorial-lesson { top: 76px; width: calc(100% - 36px); }
   .fps-game.tutorial-game[data-touch=on] .fps-combat-hud { top: auto; bottom: 220px; }
   .fps-game.tutorial-game[data-touch=on] .fps-vitals,
-  .fps-game.tutorial-game[data-touch=on] .fps-inspect-button { display: none; }
+  .fps-game.tutorial-game[data-touch=on] .fps-inspect-row { display: none; }
 }
 
 /* Portalled HUD: never occupies space in the store layout. */

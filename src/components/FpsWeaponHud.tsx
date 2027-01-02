@@ -1,7 +1,8 @@
 import { hasLauncherMode, isLauncherMode } from '../game/weapon-modes';
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { Rotate3d } from 'lucide-react';
 import { tapProps } from './touch-tap';
+import FpsInspectButtons from './FpsInspectButtons';
+import type { InspectLook } from '../game/weapon-inspect';
 import type { FpsHud } from '../game/fps-engine';
 import { FPS_WEAPONS, RELOAD_POINTS, reloadShare, type WeaponSpec } from '../game/fps-rules';
 import { itemById, tierRank } from '../game/armory-catalog';
@@ -16,7 +17,7 @@ import FpsVitals from './FpsVitals';
 import { useViewFrame } from './view-frame';
 import './fps-weapon-hud.css';
 
-export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickRecovery, onPickGrenade, onInspect, onToggleMode, onScopeZoom, touch = false, knifeOnly = false }: { /** There is a knife in hand and no gun to go back to. */ knifeOnly?: boolean; hud: FpsHud; weapon: WeaponSpec & { equipment?: { variant: string } }; canFight: boolean; onUtility?: (kind: UtilityGroup) => void; onPickRecovery?: () => void; onPickGrenade?: () => void; onInspect?: () => void; onToggleMode?: () => void; onScopeZoom?: (direction: number) => void; touch?: boolean }) {
+export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickRecovery, onPickGrenade, onInspect, onToggleMode, onScopeZoom, touch = false, knifeOnly = false }: { /** There is a knife in hand and no gun to go back to. */ knifeOnly?: boolean; hud: FpsHud; weapon: WeaponSpec & { equipment?: { variant: string } }; canFight: boolean; onUtility?: (kind: UtilityGroup) => void; onPickRecovery?: () => void; onPickGrenade?: () => void; onInspect?: (look?: InspectLook) => void; onToggleMode?: () => void; onScopeZoom?: (direction: number) => void; touch?: boolean }) {
   // A phone on its side has no height for the belt over the ammo under the weapon
   // slider, so the belt docks along the bottom between the two thumbs instead.
   const docked = useMediaQuery(SHORT_SCREEN) && touch;
@@ -104,9 +105,7 @@ export default function FpsWeaponHud({ hud, weapon, canFight, onUtility, onPickR
           </p>}
           <p className="fps-ammo-detail fps-hud-hint">{hud.carriedKg.toFixed(1)} KG CARRIED · {Math.round(hud.movementScale * 100)}% MOVEMENT</p>
           {canFight && onToggleMode && hasLauncherMode(hud.weapon) && <button type="button" className="fps-mode-select" disabled={reloading} onClick={onToggleMode} aria-label="Switch rifle and grenade launcher">{!touch && 'U · '}{isLauncherMode(hud.weapon) ? 'SELECT RIFLE' : 'SELECT LAUNCHER'}</button>}
-          {touch && onInspect && hud.vehicle === 'on-foot' && <button type="button" className="fps-inspect-button" aria-label={hud.inspecting ? 'Stop inspecting weapon' : 'Inspect weapon'} aria-pressed={hud.inspecting}
-            disabled={!canFight || hud.pilotEnabled || reloading || !!using || !!grenade || hud.aiming} title="Inspect weapon (K)"
-            {...tapProps(onInspect)}><Rotate3d size={13} /><span>{hud.inspecting ? 'Inspecting' : 'Inspect'}</span></button>}
+          {touch && onInspect && hud.vehicle === 'on-foot' && <FpsInspectButtons hud={hud} onInspect={onInspect} disabled={!canFight || hud.pilotEnabled || reloading || !!using || !!grenade || hud.aiming || knifeOnly} />}
           {/* A thumb has the rocker on its pad (TouchControls). */}
           {zoom && onScopeZoom && !touch && <div className="fps-scope-zoom" role="group" aria-label="Scope magnification" data-scope-zoom={zoom.value}>
             <button type="button" aria-label="Decrease scope magnification" disabled={zoomDisabled || zoom.value <= zoom.min} {...tapProps(() => onScopeZoom(-1))}>−</button>

@@ -18,11 +18,12 @@
 .fps-weapon-hud .fps-ammo p{font-size:8px;letter-spacing:.7px;color:var(--hud-dim)}
 .fps-weapon-hud .fps-ammo.is-empty{border-color:var(--hud-alert)}
 .fps-weapon-hud .fps-ammo.is-empty strong{color:var(--hud-alert-ink)}
-.fps-weapon-hud .fps-inspect-button{display:flex;align-items:center;gap:6px;margin:7px 0 0 auto;padding:5px 7px;border:1px solid #ffffff2b;border-radius:3px;background:#0c151bb8;color:var(--hud-dim);font:9px monospace;letter-spacing:.6px;text-transform:uppercase;pointer-events:auto;touch-action:manipulation;cursor:pointer}
-.fps-weapon-hud .fps-inspect-button:hover:not(:disabled),.fps-weapon-hud .fps-inspect-button[aria-pressed=true]{color:var(--hud-gold-soft);border-color:var(--hud-gold)}
+.fps-weapon-hud .fps-inspect-row{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}
+.fps-weapon-hud .fps-inspect-button{display:grid;place-items:center;min-width:44px;min-height:36px;padding:0;border:1px solid #ffffff2b;border-radius:3px;background:#0c151bb8;color:var(--hud-dim);pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.fps-weapon-hud .fps-inspect-button[aria-pressed=true]{color:var(--hud-gold-soft);border-color:var(--hud-gold)}
 .fps-weapon-hud .fps-inspect-button:focus-visible{outline:2px solid var(--hud-gold);outline-offset:3px}
+.fps-weapon-hud .fps-inspect-button:active:not(:disabled){background:#ffffff1f}
 .fps-weapon-hud .fps-inspect-button:disabled{opacity:.4;cursor:default}
-.fps-game[data-touch=on] .fps-inspect-button{min-height:36px;padding:8px 10px}
 /* The magazine as a bar, in the slot the reload progress takes over while a
    reload runs, so the two never sweep at once. Scaled, not widened: it
    restyles on every shot. */
@@ -168,9 +169,9 @@
 .fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-ammo strong .fps-chamber{margin:0 3px 0 1px;font-size:10px}
 .fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-magazine-bar,.fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-reload-track{height:2px;margin-top:3px}
 .fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-ammo.is-empty{border-color:var(--hud-alert)}
-/* The panel is narrow: inspecting keeps its button, as an icon. */
-.fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-inspect-button{width:100%;min-height:26px;margin-top:2px;padding:0;justify-content:center;background:none;border:0}
-.fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-inspect-button>span{display:none}
+/* The three looks share the width of the count above them. */
+.fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-inspect-row{gap:0;margin:2px -4px 0}
+.fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-inspect-button{flex:1;min-width:0;background:none;border:0}
 .fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-mode-select{width:100%;margin-top:4px;padding:6px 4px;font-size:9px}
 @media(max-width:700px){
   .fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud{--under-switcher:97px;right:12px}
@@ -183,10 +184,16 @@
 }
 /* What sat under the switcher goes under the panel; the map already marks the vehicles. */
 .fps-game[data-touch=on]:not(.tutorial-game):has(.fps-weapon-slider) .fps-vehicle-locator{display:none}
-.fps-game[data-touch=on]:not(.tutorial-game):has(.fps-weapon-slider) .expedition-route-hud{top:154px;right:12px}
-@media(max-width:520px){.fps-game[data-touch=on]:not(.tutorial-game):has(.fps-weapon-slider) .expedition-route-hud{top:234px}}
-@media(min-width:521px) and (min-height:561px){.fps-game[data-touch=on]:not(.tutorial-game):has(.fps-weapon-slider) .expedition-route-hud{top:252px}}
-
+.fps-game[data-touch=on]:not(.tutorial-game):has(.fps-weapon-slider) .expedition-route-hud{top:calc(173px + var(--mode-row,0px));right:12px}
+/* A gun with a launcher has one more row in its panel. */
+.fps-game[data-touch=on]:has(.fps-mode-select){--mode-row:42px}
+@media(max-width:520px){.fps-game[data-touch=on]:not(.tutorial-game):has(.fps-weapon-slider) .expedition-route-hud{top:calc(244px + var(--mode-row,0px))}}
+@media(min-width:521px) and (min-height:561px){.fps-game[data-touch=on]:not(.tutorial-game):has(.fps-weapon-slider) .expedition-route-hud{top:calc(262px + var(--mode-row,0px))}}
+/* No height for that row on a low screen, where the trigger would cover the looks: the launcher button stands beside the panel. */
+@media(max-height:430px){
+  .fps-game[data-touch=on]:has(.fps-mode-select){--mode-row:0px}
+  .fps-game[data-touch=on]:not(.tutorial-game) .fps-weapon-hud .fps-combat-hud .fps-mode-select{position:absolute;right:calc(100% + 6px);bottom:0;width:84px;margin:0}
+}
 .fps-weapon-hud .fps-ammo p.fps-carrier-status { display: flex; flex-direction: column; gap: 3px; max-width: 340px; font-size: 10px; line-height: 1.35; letter-spacing: 0; color: #c6d4c4; }
 .fps-carrier-status b { color: #ebdfc7; letter-spacing: .04em; }
 @media (max-height: 500px) { .fps-weapon-hud .fps-ammo p.fps-carrier-status { font-size: 8px; gap: 1px; margin: 2px 0; } }

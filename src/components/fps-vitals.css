@@ -51,7 +51,6 @@
 @media(max-height:560px) {
   .fps-game[data-touch=on] .fps-combat-hud { bottom:140px; gap:5px; }
   .fps-game[data-touch=on] .fps-vitals b { font-size:24px; }
-  .fps-game[data-touch=on] .fps-combat-hud .fps-inspect-button { display:none; }
   .fps-game[data-touch=on] .fps-vehicle-hud:not([data-personal]) { top:50px; bottom:auto; }
   .fps-game[data-touch=on] .fps-vehicle-hud:not([data-personal]) > strong { display:inline-block; font-size:14px; line-height:1.1; }
   .fps-game[data-touch=on] .fps-vehicle-hud:not([data-personal]) > b { display:inline-block; margin-left:6px; font-size:10px; }

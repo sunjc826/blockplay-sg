@@ -23717,7 +23717,7 @@ a crown shows through the gaps there as it does to the eye.
 - The owner then asked for the same on every other gun, built the same day. What each does is in `docs/ARMORY.md`. It took real ports
   and bolts on seven guns whose ports were painted on, so those bolts now move with each shot as well.
 - A bolt handle on the right used to turn down when it was worked. It now turns up, in the Intervention's every shot too.
-- Not built, and not agreed: a way to ask for the two closer looks on a touchscreen or pad.
+- Not built, and not agreed: a way to ask for the two closer looks on a gamepad. (Touch was built later the same day, below.)
 
 ## 2027-01-02: A dummy's health bar shows its armour
 
@@ -23745,3 +23745,15 @@ a crown shows through the gaps there as it does to the eye.
   time play captures the mouse. `docs/PROJECT-GUIDE.md` says what it does.
 - It is a test as much as a fix. The owner is to spin one way for a minute or two with it off, then on. If the view jumps only with it off,
   Chrome's re-centring is the cause. If not, look elsewhere. Neither the jump nor the setting has been tried on Windows here.
+
+## 2027-01-02: The three looks at a gun on a touchscreen
+
+- The owner asked for it. Three icons under the ammunition count (`FpsInspectButtons.tsx`): turn it over, magazine, chamber. They replace the
+  one Inspect button, which phones held sideways never showed at all. The Win-Win launcher has no magazine look, so it has two icons.
+- `hud.inspectLook` says which look is under way, so its icon can light up. At a full-stick run no look starts; at a walk they all do.
+- On screens up to 430 px high the cant and rail buttons moved from the top of the thumb pad to beside the others, because they would
+  have covered the chamber icon. The route line moved down a little too. There too, a rifle's launcher button stands to the
+  left of the ammunition panel, since under it the trigger covered the looks.
+- `scripts/fps-inspect-smoke.mjs` passes, touch sizes included. `hud-layout-smoke.mjs` still stops on the item card's button being 42.7 px
+  high where it wants 44. `touch-controls-smoke.mjs` stops on a button list that lacks knife and cant. Neither is about these icons, and
+  neither was fixed. Not tried on a real phone.

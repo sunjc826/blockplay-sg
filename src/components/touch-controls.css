@@ -139,6 +139,11 @@
   .touch-button{min-width:42px;min-height:38px;padding:5px 6px}
   .touch-actions{gap:5px;max-width:470px}
 }
+/* Lower still, the top of the pad meets the looks under the ammunition: the cant and the rail come down beside the rest. */
+@media(max-height:430px){
+  .fps-game:has(.fps-inspect-row) .touch-combat [data-pad-slot=edge-top]{right:calc((var(--pad-size) + var(--pad-gap)) * 3);bottom:0}
+  .fps-game:has(.fps-inspect-row) .touch-combat [data-pad-slot=beside-top]{right:calc(var(--fire-at) + var(--fire-size) + var(--pad-size) + var(--pad-gap) * 2);bottom:var(--fire-at)}
+}
 /* Portrait has the opposite problem — height to spare, no width — so the pad
    only has to stay clear of the left thumb's zone, and the districts stack
    their trigger above its stick. */
