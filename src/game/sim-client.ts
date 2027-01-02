@@ -12,6 +12,8 @@ export interface SimClient {
   setRunning(running: boolean): void;
   /** The host's own result for the `answer` call just made on `arena`. */
   lastAnswer(): Promise<unknown>;
+  /** How many of the `setInput` calls made for this player the newest state follows from. */
+  inputsTaken(id: string): number;
   stats: SimClientStats;
   /** How long the host took to build its district, when it built one. */
   buildMs?: number;
@@ -32,6 +34,7 @@ function plain(value: unknown): unknown {
  * `campaign` is the caller's own campaign object, kept equal to the host's.
  */
 export function createSimClient(port: SimPort<SimToHost, SimFromHost>, self: string, first: Extract<SimFromHost, { type: 'state' }>, navigation: ReturnType<Arena['navigationGraphStatus']>, campaign?: ProxyCampaign): SimClient {
+  let inputs = first.inputs ?? {};
   let snapshot: ArenaSnapshot = first.snapshot, respawn: PlayerRespawnView | null = first.respawn, deployments: DeploymentPoint[] = first.deployments;
   const hits: ArenaShot[] = [...first.hits], peerHits = new Map<string, ArenaShot[]>();
   const stats: SimClientStats = { states: 0, steps: 0, stepMs: 0, maxStepMs: 0, droppedMs: 0, calls: 0, errors: [] };
@@ -40,7 +43,7 @@ export function createSimClient(port: SimPort<SimToHost, SimFromHost>, self: str
   const count = (clock: SimClockReport) => { stats.steps += clock.steps; stats.stepMs += clock.stepMs; stats.maxStepMs = Math.max(stats.maxStepMs, clock.stepMs); stats.droppedMs += clock.droppedMs; };
   port.listen(message => {
     if (message.type === 'state') {
-      snapshot = message.snapshot; respawn = message.respawn; deployments = message.deployments; hits.push(...message.hits);
+      snapshot = message.snapshot; inputs = message.inputs ?? inputs; respawn = message.respawn; deployments = message.deployments; hits.push(...message.hits);
       for (const [id, landed] of Object.entries(message.peerHits ?? {})) { const held = peerHits.get(id); if (held) held.push(...landed); else peerHits.set(id, [...landed]); }
       if (campaign && message.campaign) Object.assign(campaign, message.campaign);
       stats.states++; if (message.clock) count(message.clock);
@@ -79,5 +82,5 @@ export function createSimClient(port: SimPort<SimToHost, SimFromHost>, self: str
         return provisional[method] ? (provisional[method] as (...args: unknown[]) => unknown)(...args) : true;
       };
   }
-  return { arena: arena as unknown as Arena, setRunning: running => port.post({ type: 'run', running }), lastAnswer: () => latest, stats };
+  return { arena: arena as unknown as Arena, setRunning: running => port.post({ type: 'run', running }), lastAnswer: () => latest, inputsTaken: id => inputs[id] ?? 0, stats };
 }

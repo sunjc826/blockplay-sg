@@ -1,6 +1,8 @@
 import type { ArenaPoint } from './arena-rules';
 
 interface SentInput { point: ArenaPoint; applied: ArenaPoint }
+/** Metres of disagreement past which the player is put where the host has them, not eased there. */
+export const HARD_CORRECTION = 2.5;
 const zero = (): ArenaPoint => ({ x: 0, y: 0, z: 0 });
 
 /** Compare authority with the input it actually processed, preserving subsequent
@@ -27,14 +29,22 @@ export function createInputReconciliation() {
         z: point.z - input.point.z + input.applied.z,
       };
     },
-    correct(point: ArenaPoint, dt: number): { point: ArenaPoint; hard: boolean } | null {
+    /** `onlyHard`: leave small differences alone, as the player who runs the simulation does. */
+    correct(point: ArenaPoint, dt: number, onlyHard = false): { point: ArenaPoint; hard: boolean } | null {
       const error = { x: target.x - applied.x, y: target.y - applied.y, z: target.z - applied.z };
       const distance = Math.hypot(error.x, error.y, error.z);
       if (distance < .005) return null;
-      const hard = distance > 2.5, blend = hard ? 1 : 1 - Math.exp(-12 * Math.max(0, Math.min(.25, dt)));
+      if (distance > HARD_CORRECTION) {
+        // Inputs already on their way were sent from the old place. The host may yet follow them there, and
+        // believing its answer to them would throw the player back and forth for as long as the round trip lasts.
+        sent.clear(); applied = zero(); target = zero();
+        return { point: { x: point.x + error.x, y: point.y + error.y, z: point.z + error.z }, hard: true };
+      }
+      if (onlyHard) return null;
+      const blend = 1 - Math.exp(-12 * Math.max(0, Math.min(.25, dt)));
       const shift = { x: error.x * blend, y: error.y * blend, z: error.z * blend };
       applied.x += shift.x; applied.y += shift.y; applied.z += shift.z;
-      return { point: { x: point.x + shift.x, y: point.y + shift.y, z: point.z + shift.z }, hard };
+      return { point: { x: point.x + shift.x, y: point.y + shift.y, z: point.z + shift.z }, hard: false };
     },
   };
 }

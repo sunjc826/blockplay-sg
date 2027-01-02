@@ -49,3 +49,23 @@ it('discards pending corrections and input history on lifecycle changes', () => 
   prediction.reset(); prediction.acknowledge(1, point(-100));
   expect(prediction.correct(point(10), .016)).toBeNull();
 });
+
+it('does not let inputs sent before a hard correction undo it', () => {
+  const prediction = createInputReconciliation();
+  prediction.record(1, point(20)); prediction.record(2, point(21)); prediction.record(3, point(22));
+  prediction.acknowledge(1, point(10));
+  expect(prediction.correct(point(23), .016)).toEqual({ point: point(13), hard: true });
+  // The host followed the two still on their way, so it stands where the player no longer is.
+  prediction.acknowledge(3, point(22));
+  expect(prediction.correct(point(13), .016)).toBeNull();
+  prediction.record(4, point(14)); prediction.acknowledge(4, point(14));
+  expect(prediction.correct(point(15), .016)).toBeNull();
+});
+
+it('leaves small differences alone for whoever runs the simulation', () => {
+  const prediction = createInputReconciliation();
+  prediction.record(1, point(5)); prediction.acknowledge(1, point(4));
+  expect(prediction.correct(point(6), .016, true)).toBeNull();
+  prediction.record(2, point(6)); prediction.acknowledge(2, point(3));
+  expect(prediction.correct(point(7), .016, true)?.hard).toBe(true);
+});

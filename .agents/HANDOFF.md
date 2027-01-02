@@ -23729,3 +23729,12 @@ a crown shows through the gaps there as it does to the eye.
 
 - After a reset, a dummy knocked down in the last round stayed missing until the next one started. The host answers a reset after the call,
   and the dummies were only redrawn while playing. They now follow the host on the setup screen too. Hits and pay were never counted twice.
+
+## 2027-01-02: Slow frames no longer pull the player back
+
+- The owner's friend, on a slower PC, was thrown back while moving. Two faults, both reproduced: a solo player or host was compared with an
+  old state, so one 0.3 s frame at a sprint was enough; and after a host froze for over a second, a guest was thrown to and fro without end.
+  What changed is in `docs/MULTIPLAYER-PERFORMANCE.md`, "Hitches". Neither PC was measured, so that this is all the friend saw is not proven.
+- The owner's view also turns suddenly now and then. Nothing in the game's own code was found to do it. The likely cause is the browser: on
+  Windows, Chrome moves a captured mouse back to the middle of the window near its edges, and that can come through as a large turn. Raw
+  mouse input avoids it; `requestFpsPointerLock` can ask for it, but nothing does. It changes how the mouse feels, so the owner was asked.

@@ -49,6 +49,8 @@ export type SimFromHost =
   | { type: 'state'; snapshot: ArenaSnapshot; hits: ArenaShot[];
       /** Hits landed by the other players this host was asked to add (a LAN or public match's guests), by player id. */
       peerHits?: Record<string, ArenaShot[]>; respawn: PlayerRespawnView | null; deployments: DeploymentPoint[]; clock?: SimClockReport;
+      /** How many of each player's inputs this state follows from, by player id. */
+      inputs?: Record<string, number>;
       /** The expedition's proxy campaign as the host now holds it; it outlives the district, so the caller keeps a copy. */
       campaign?: ProxyCampaign }
   | { type: 'answer'; id: number; method: SimMethod; value: unknown }

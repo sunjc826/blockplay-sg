@@ -27,6 +27,18 @@ directly. Death/respawn, rematches, boarding and seat changes discard pending
 reconciliation history. Missing history after a long outage waits for a matching
 acknowledgement instead of treating an old snapshot as a teleport instruction.
 
+### Hitches (2027-01-02)
+
+- **Whoever runs the simulation is reconciled the same way.** A solo player or host used to be compared, as they stand now, with the
+  newest state, however old. At a sprint a state 0.28 s old is already past the 2.5 m limit, so one slow frame put them back. Each input is
+  now counted (`submitInput`), and a state is held against the input it follows from. A simulation on a worker says how many it has taken
+  (`inputs` in its `state` message). Only differences over 2.5 m correct this player; smaller ones are left alone.
+- **A hard correction forgets the inputs already sent.** The host could still follow those to the old place, and the answers then threw a
+  guest back and forth several metres, ten times a second, for as long as they kept moving. It took a host frozen for over a second to start it.
+- **A guest's input is acknowledged once the simulation has it**, not when it reaches a host whose simulation runs on a worker.
+- Still so: a host frozen for more than about a second accepts only 8 m of a guest's travel at once, so the guest is put back once.
+- `arena-hitches.test.ts` covers all of these.
+
 This remains position-based reconciliation. It does not implement full
 movement-command replay, server-owned infantry acceleration or host migration.
 

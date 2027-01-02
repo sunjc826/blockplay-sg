@@ -676,7 +676,17 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
   const reconciliation = createInputReconciliation();
   /** When each set of a guest's vehicle controls was sent, and how long they take to come back in a state, in seconds. */
   const controlsSent = new Map<number, number>(); let controlDelay = 0;
-  const acknowledgements = new Map<string, { sequence: number; deaths: number; vehicle?: VehicleKind }>();
+  /** Each guest's inputs, oldest first: the last one the newest state follows from, then those it does not yet. */
+  const acknowledgements = new Map<string, { sequence: number; deaths: number; vehicle?: VehicleKind; order: number }[]>();
+  /** How many inputs the simulation has been given for each player. One on another thread answers for them later. */
+  const submitted = new Map<string, number>();
+  function submitInput(id: string, input: ArenaInput) {
+    const order = (submitted.get(id) ?? 0) + 1;
+    submitted.set(id, order); simulation!.setInput(id, input);
+    if (id === session.id) reconciliation.record(order, input);
+    return order;
+  }
+  const inputsTaken = (id: string) => remote ? remote.inputsTaken(id) : submitted.get(id) ?? 0;
   const retiredMatches = new Set<string>();
   const newMatchId = () => `${session.id}:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
   let matchId = authority ? newMatchId() : '', inputSequence = 0;
@@ -721,13 +731,21 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (seenBarks.size > 300) { seenBarks.clear(); for (const said of next.barks ?? []) seenBarks.add(said.id); }
   }
   // A hosted simulation hands back the same state until its next one arrives; accepting it twice would stall the figures.
-  const refresh = () => { if (!simulation) return; const next = simulation.snapshot(); if (!remote || next !== snapshot) accept(next); };
+  const refresh = () => {
+    if (!simulation) return;
+    const next = simulation.snapshot(); if (remote && next === snapshot) return;
+    accept(next);
+    // A state is always a little old. It is held against the input it follows from, not against where the player has got to since.
+    if (previousSelf?.alive && !previousSelf.vehicle && !spawnPending) reconciliation.acknowledge(inputsTaken(session.id), previousSelf);
+  };
   const publish = () => {
     refresh();
     if (session.role !== 'host' || !snapshot) return;
     const acknowledgedInputs: Record<string, number> = {};
     for (const actor of snapshot.actors) {
-      const ack = acknowledgements.get(actor.id);
+      const acks = acknowledgements.get(actor.id), taken = inputsTaken(actor.id);
+      while (acks && acks.length > 1 && acks[1].order <= taken) acks.shift();
+      const ack = acks && acks[0].order <= taken ? acks[0] : undefined;
       if (ack && ack.deaths === actor.deaths && ack.vehicle === actor.vehicle) acknowledgedInputs[actor.id] = ack.sequence;
     }
     session.send({ type: 'arena-state', snapshot, started, matchId, acknowledgedInputs });
@@ -773,10 +791,12 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
         if (payload.sequence !== undefined) {
           if (!Number.isSafeInteger(payload.sequence) || (payload.sequence as number) <= 0 || payload.matchId !== matchId ||
             !actor?.alive || payload.deaths !== actor.deaths || payload.vehicle !== actor.vehicle ||
-            (payload.sequence as number) <= (acknowledgements.get(from)?.sequence ?? 0)) return;
-          simulation.setInput(from, payload.input);
-          acknowledgements.set(from, { sequence: payload.sequence as number, deaths: actor.deaths, vehicle: actor.vehicle });
-        } else { simulation.setInput(from, payload.input); acknowledgements.delete(from); }
+            (payload.sequence as number) <= (acknowledgements.get(from)?.at(-1)?.sequence ?? 0)) return;
+          const order = submitInput(from, payload.input), acks = acknowledgements.get(from) ?? [];
+          acks.push({ sequence: payload.sequence as number, deaths: actor.deaths, vehicle: actor.vehicle, order });
+          if (acks.length > 256) acks.shift();
+          acknowledgements.set(from, acks);
+        } else { submitInput(from, payload.input); acknowledgements.delete(from); }
       }
       else if (registered.has(from) && started && payload.type === 'arena-pickup' && typeof payload.id === 'string' && payload.id.length <= 40) { if (simulation.pickupWeapon(from, payload.id)) publish(); }
       else if (registered.has(from) && started && payload.type === 'arena-shutter' && Number.isInteger(payload.i)) simulation.pullShutter(from, payload.i as number);
@@ -1036,7 +1056,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (simulation && input.playing && !started) { started = true; lastTime = performance.now(); remote?.setRunning(true); publish(); }
     // Never overwrite an authoritative spawn with the renderer's previous position.
     if (localAdopted && !spawnPending && validArenaInput(input)) {
-      if (simulation) simulation.setInput(session.id, input);
+      if (simulation) submitInput(session.id, input);
       else if (self && connected && inputTime >= 1 / 20) { inputTime %= 1 / 20; sendInput(input); }
     }
     const activeIds = new Set<string>(); frameParity ^= 1;
@@ -1105,11 +1125,9 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     }
     for (const [id, spare] of spares) if (!snapshot?.actors.some(actor => actor.id === id)) { spares.delete(id); discard(spare); }
     const correction = self?.alive && !self.vehicle && localAdopted && !spawnPending
-      ? authority
-        ? Math.hypot(self.x - input.x, self.y - input.y, self.z - input.z) > 2.5 ? { point: self, hard: true } : null
-        : reconciliation.correct(input, dt)
+      ? reconciliation.correct(input, dt, authority)
       : null;
-    const frame = { snapshot, self, connected, started, hit: pendingHit, feed: pendingFeed, spawn: spawnPending, correction: correction?.point, hardCorrection: correction?.hard, vehicleNotice, barks: pendingBarks };
+    const frame = { snapshot, self, connected, started, hit: pendingHit, feed: pendingFeed, spawn: spawnPending, correction: correction && authority ? self! : correction?.point, hardCorrection: correction?.hard, vehicleNotice, barks: pendingBarks };
     vehicleNotice = '';
     pendingHit = null; pendingFeed = []; pendingBarks = []; if (spawnPending) localAdopted = true; spawnPending = false;
     return frame;
@@ -1174,7 +1192,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     // reloading this frame (an interrupted reload) and refuse the round.
     const freshInput = lastInput ? { ...lastInput, prone, weapon, reloading: false, x: origin.x, y: origin.y, z: origin.z } : null;
     if (simulation) {
-      if (freshInput && validArenaInput(freshInput)) simulation.setInput(session.id, freshInput);
+      if (freshInput && validArenaInput(freshInput)) submitInput(session.id, freshInput);
       const shot = simulation.shoot(session.id, origin, direction, weapon, maxDistance); if (shot.hitId) pendingHit = shot;
       if (remote) void remote.lastAnswer().then(landed => { const hit = mergeHits([...(pendingHit ? [pendingHit] : []), landed as ArenaShot]); if (hit && !disposed) pendingHit = hit; });
       refresh();
@@ -1188,27 +1206,27 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (disposed || !started || !localAdopted) return;
     const freshInput = lastInput ? { ...lastInput, reloading: false, x: origin.x, y: origin.y, z: origin.z } : null;
     if (simulation) {
-      if (freshInput && validArenaInput(freshInput)) simulation.setInput(session.id, freshInput);
+      if (freshInput && validArenaInput(freshInput)) submitInput(session.id, freshInput);
       settle(simulation.stab(session.id, origin, direction), hit => { const merged = mergeHits([...(pendingHit ? [pendingHit] : []), hit]); if (merged) pendingHit = merged; });
       refresh();
     } else { if (freshInput && validArenaInput(freshInput)) sendInput(freshInput); session.send({ type: 'arena-stab', origin, direction }, hostId); }
   }
   function pickupArmor(id: string) {
     if (disposed || !started || !localAdopted || options.environment?.endless) return;
-    if (lastInput) { if (simulation) simulation.setInput(session.id, lastInput); else sendInput(lastInput); }
+    if (lastInput) { if (simulation) submitInput(session.id, lastInput); else sendInput(lastInput); }
     if (simulation) { if (simulation.pickupArmor(session.id, id)) publish(); }
     else session.send({ type: 'arena-armor-pickup', id }, hostId);
   }
   /** Pulls down or lifts the shutter at `i` in the match's list of props. */
   function pullShutter(i: number) {
     if (disposed || !started || !localAdopted) return;
-    if (lastInput) { if (simulation) simulation.setInput(session.id, lastInput); else sendInput(lastInput); }
+    if (lastInput) { if (simulation) submitInput(session.id, lastInput); else sendInput(lastInput); }
     if (simulation) simulation.pullShutter(session.id, i); else session.send({ type: 'arena-shutter', i }, hostId);
   }
   function pickupWeapon(id: string) {
     if (disposed || !started || !localAdopted || options.environment?.endless) return;
     // Submit the latest legal movement before the reach check.
-    if (lastInput) { if (simulation) simulation.setInput(session.id, lastInput); else sendInput(lastInput); }
+    if (lastInput) { if (simulation) submitInput(session.id, lastInput); else sendInput(lastInput); }
     if (simulation) { if (simulation.pickupWeapon(session.id, id)) publish(); }
     else session.send({ type: 'arena-pickup', id }, hostId);
   }
@@ -1216,7 +1234,7 @@ export function createArenaRuntime(options: ArenaRuntimeOptions) {
     if (disposed || !localAdopted) return;
     const freshInput = lastInput ? { ...lastInput, weapon, reloading: true } : null;
     if (simulation) {
-      if (freshInput && validArenaInput(freshInput)) simulation.setInput(session.id, freshInput);
+      if (freshInput && validArenaInput(freshInput)) submitInput(session.id, freshInput);
       simulation.reloadPlayer(session.id, weapon, capacity);
     } else {
       if (freshInput && validArenaInput(freshInput)) sendInput(freshInput);
