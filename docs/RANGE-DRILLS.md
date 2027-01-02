@@ -79,6 +79,11 @@ cumulative hits, last-hit and total health damage, average health DPS, and
 separate armor damage. DPS holds at its final value while the dummy is down.
 The stats reset after eight active-play seconds without a hit.
 
+The bar under the label is the dummy's health, with a thinner blue line below it for
+the armor left, as on the player's own HUD. The line is a share of that dummy's own
+armor, so a light and a heavy one both start full; what is spent is dark. A dummy
+without armor has no such line.
+
 The HUD shows cumulative clears and either elapsed time or time remaining. Every
 elimination retains the existing 20 CR / 25 XP reward. Classic and a fully
 finished timed challenge with at least one elimination also pay the completion

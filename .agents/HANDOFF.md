@@ -23707,3 +23707,9 @@ a crown shows through the gaps there as it does to the eye.
   magazine out to show how full it is; Alt + K draws the bolt or slide back to show the chamber. Approved from pictures, for the P30, M16,
   three SCARs, G36, XM8 and MP5. `docs/ARMORY.md`, "Looking a gun over".
 - Not built, and not agreed: the same for the other guns, and a way to ask for them on a touchscreen or pad.
+
+## 2027-01-02: A dummy's health bar shows its armour
+
+- The owner asked for it. Under the health bar over each training dummy is a thinner blue line for the armour left, dark where it is spent
+  (`range-dummy-bar.ts`). It is a share of that dummy's own armour, as the health bar is of its health. Unarmoured dummies have no line.
+- Health and armour are one mesh, so the range draws no more than it did. `range-damage-smoke.mjs` had gone stale and runs again.

@@ -46,6 +46,7 @@ import { arenaMatchIn } from './match-sides';
 import { ffaArea, matchStory, tdmArea, type ArenaMatch } from './arena-match';
 import { rangeDamageDps, createRangeDamageMeter, type RangeArmorTier, type RangeDamageMeter } from './range-damage';
 import { createRangeDamageLabel } from './range-damage-label';
+import { createRangeDummyBar } from './range-dummy-bar';
 import { cloneRangeDummy, createRangeDummyModel, RANGE_DUMMY_BASE_DEPTH, RANGE_DUMMY_HIPS } from './range-dummy';
 import { effectsOutput } from '../lib/effects-volume';
 import { namedObject } from './named-object';
@@ -863,7 +864,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   const bloom = specs.map(() => createWeaponBloom());
   let spreadAngle = .005;
   const shotRight = new THREE.Vector3(), shotUp = new THREE.Vector3();
-  const targets: { tier: RangeArmorTier; armor: number; meter: RangeDamageMeter; label?: ReturnType<typeof createRangeDamageLabel>; root: THREE.Group; hinge: THREE.Group; /** The mannequin, where the target is one: its arms and legs are limbs. */ dummy?: THREE.Object3D; hitZone: THREE.Mesh; headZone: THREE.Mesh; alive: boolean; activation: number; /** Height of the ground it stands on. */ floor: number; collider: { minX: number; maxX: number; minZ: number; maxZ: number; minY?: number; maxY: number }; health: number; maxHealth: number; bar: THREE.Mesh }[] = [];
+  const targets: { tier: RangeArmorTier; armor: number; meter: RangeDamageMeter; label?: ReturnType<typeof createRangeDamageLabel>; root: THREE.Group; hinge: THREE.Group; /** The mannequin, where the target is one: its arms and legs are limbs. */ dummy?: THREE.Object3D; hitZone: THREE.Mesh; headZone: THREE.Mesh; alive: boolean; activation: number; /** Height of the ground it stands on. */ floor: number; collider: { minX: number; maxX: number; minZ: number; maxZ: number; minY?: number; maxY: number }; health: number; maxHealth: number; bar: ReturnType<typeof createRangeDummyBar> }[] = [];
   const decorations = new THREE.Group(); world.scene.add(decorations);
   const propBoxes: Obstacle[] = [];
   /** Your section and some onlookers at a practice range: friendlies and neutrals for an IFF reader. */
@@ -1009,7 +1010,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   }
   /** What a spark or a fragment at height `y` comes down on: terrain, decks, roofs and prop tops, and nothing over open water. */
   const particleFloor = (x: number, z: number, y: number) => footMovement.supportHeight(x, z, y, .01, .02);
-  const healthGeometry = new THREE.PlaneGeometry(.54, .055), healthMaterial = new THREE.MeshBasicMaterial({ color: "#e1a74e", side: THREE.DoubleSide });
+  const healthMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   let disposed = false, loadout = createPooledLoadout(specs, equipment.carriedFamilies, rangeTravel?.checkpoint), position = { x: spawn.x, z: spawn.z };
   /** The condition a trainee crosses a border in, and the weapon in their hands. */
   function carryCondition(carried: FpsCheckpoint) {
@@ -2023,7 +2024,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     vertical = velocityY = hitTime = 0; resetWeaponRecoil(); carry.set(0, 0, 0); clearInput();
     rounds.length = 0; effects.reset();
     aimProgress = 0; bloom.forEach(state => { state.amount = 0; state.delay = 0; });
-    targets.forEach(t => { t.health = t.maxHealth; t.armor = t.tier.armor; Object.assign(t.meter, createRangeDamageMeter()); t.bar.scale.x = 1; t.activation = 0; });
+    targets.forEach(t => { t.health = t.maxHealth; t.armor = t.tier.armor; Object.assign(t.meter, createRangeDamageMeter()); t.bar.update(1, 1); t.activation = 0; });
     updateRangeTargets();
     updateCameras(0, false, false); publish();
   }
@@ -4308,7 +4309,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     if (!view) return;
     targets.forEach((target, i) => {
       const dummy = view.dummies[i]; if (!dummy) return;
-      target.health = dummy.health; target.armor = dummy.armor; target.meter = dummy.meter; target.activation = dummy.activation; target.bar.scale.x = dummy.health / target.maxHealth; target.root.rotation.y = dummy.yaw;
+      target.health = dummy.health; target.armor = dummy.armor; target.meter = dummy.meter; target.activation = dummy.activation; target.bar.update(dummy.health / target.maxHealth, target.tier.armor ? dummy.armor / target.tier.armor : 0); target.root.rotation.y = dummy.yaw;
       target.alive = dummy.phase === 'active' && !view.finished;
       const rise = rangeTargetRise(dummy, now), drop = rangeTargetDrop(dummy, now);
       // A field target a long way off is not drawn: there are dozens, and each is several draws.
@@ -4316,7 +4317,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       target.root.position.y = target.floor + (drop !== null ? .13 : .13 - (1 - rise) * 2.3);
       target.hinge.rotation.x = drop === null ? 0 : -Math.PI / 2 * (motionPreference?.matches ? 1 : drop);
       target.root.userData.fpsEffect = drop !== null;
-      target.bar.visible = drop === null;
+      target.bar.mesh.visible = drop === null;
       target.collider.maxY = target.floor + rangeTargetHeight(dummy, hud.elapsed);
     });
   }
@@ -6523,7 +6524,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       hinge.add(model); root.add(hinge);
       const tier = rangeDummyTier(i, options.tutorial), maxHealth = tier.health, meter = createRangeDamageMeter();
       const label = createRangeDamageLabel(i + 1, tier); label.sprite.position.y = 2; root.add(label.sprite);
-      const bar = new THREE.Mesh(healthGeometry, healthMaterial); bar.position.set(0, 1.91, .04); root.add(bar);
+      const bar = createRangeDummyBar(healthMaterial, tier.armor > 0); bar.mesh.position.set(0, 1.92, .04); root.add(bar.mesh);
       const collider = { minX: p.x - .42, maxX: p.x + .42, minZ: p.z - .42, maxZ: p.z + .42, ...(floor ? { minY: floor } : {}), maxY: floor + 2.08 };
       world.scene.add(root); targets.push({ tier, armor: tier.armor, meter, label, root, hinge, dummy: model, hitZone: dummy.chest, headZone: dummy.head, alive: true, activation: 0, floor, health: maxHealth, maxHealth, bar, collider });
       yield 'range target';
@@ -6780,7 +6781,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
       void audio?.close().catch(() => {}); void preparedAudio?.close().catch(() => {}); arenaRuntime?.dispose(); figureGuns.dispose(); othersShots.dispose(); yield 'put away'; if (onScreen) reportSimulationThread(undefined); expeditionSession?.close(); markers?.dispose(); vehicles.dispose(); yield 'put away'; undress.forEach(fn => fn()); handling.forEach(model => model.dispose()); disposeAssets(templates); yield 'put away'; nightLights.dispose(); yield 'put away'; atmosphere.dispose(); yield 'put away'; playerBody.dispose(); yield 'put away'; world.dispose(); yield 'put away';
       proxyVisuals.dispose();
       stageView?.dispose();
-      healthGeometry.dispose(); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); tyreSound.dispose(); railEffects.dispose(); gunshots.dispose(); festiveShots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); carAlarms.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
+      targets.forEach(t => t.bar.dispose()); healthMaterial.dispose(); streakVisuals.dispose(); yield 'put away'; combatVisuals.dispose(); yield 'put away'; combatAudio.dispose(); tyreSound.dispose(); railEffects.dispose(); gunshots.dispose(); festiveShots.dispose(); gunshotSpaces.clear(); emptyFireAudio.dispose(); impactAudio.dispose(); casingAudio.dispose(); bulletFlybys.dispose(); earRing.dispose(); slideScrape.dispose(); worldLoops.dispose(); carAlarms.dispose(); reloadAudio.dispose(); sfx.dispose(); ambientSky.dispose(); hitOverlay.dispose();
       disposeCombatOutput(audio);
       targets.forEach(target => target.label?.dispose());
       effects.dispose(); yield 'put away';

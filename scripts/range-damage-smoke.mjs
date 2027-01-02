@@ -8,8 +8,8 @@ const output = new URL('../.cache/range-damage/', import.meta.url); await fs.mkd
 let source = await fs.readFile(new URL('../src/components/FpsGame.tsx', import.meta.url), 'utf8');
 source = source.replace(/(['"])(\.\.?\/[^'"]+)\1/g, (_, q, p) => q + new URL(p, 'file:///src/components/source.tsx').pathname + q);
 source = source.replace('useState(initialFpsHud), [epoch, setEpoch] = useState(0);', 'useState(initialFpsHud), [epoch, setEpoch] = useState(0); window.damageHud = hud;');
-source = source.replace('rangeDrill: drill, loadScreen,', 'rangeDrill: drill, loadScreen, playerPilot: window.damagePilot,');
-source = source.replace('encik: () => speaking.current });', 'encik: () => speaking.current }); window.damageEngine = engine.current;');
+source = source.replace('...engineOptions(scene), loadScreen,', '...engineOptions(scene), loadScreen, playerPilot: window.damagePilot,');
+source = source.replace('engine.current = createFpsEngine(', 'window.damageEngine = engine.current = createFpsEngine(');
 await fs.writeFile(new URL('FpsGame.tsx', output), source);
 let html = await fs.readFile(new URL('fixtures/range-drills-ui.html', import.meta.url), 'utf8');
 html = html.replace("'/src/components/FpsGame.tsx'", "'./FpsGame.tsx'");
@@ -35,7 +35,10 @@ window.damagePilot={reset(){},decide(o){
  const aimY=window.aimHead?t.headY:t.y;
  const dx=t.x-o.position.x,dz=t.z-o.position.z,yaw=Math.atan2(-dx,-dz),pitch=Math.atan2(aimY-1.75,Math.hypot(dx,dz));
  const ex=Math.atan2(Math.sin(yaw-o.yaw),Math.cos(yaw-o.yaw)),ey=pitch-o.pitch;
- return {goal:'engage',status:'Dummy check',action:{lookX:-ex/.0023*.8,lookY:-ey/.0023*.8,aim:true,fire:window.damageHud.landed<window.stopAt&&Math.abs(ex)<.008&&Math.abs(ey)<.008,reload:!o.magazine&&o.reserve>0}};
+ // One round at a time when counting: held down, a second leaves before the first is known to have landed.
+ const fire=window.damageHud.landed<window.stopAt&&Math.abs(ex)<.008&&Math.abs(ey)<.008&&(window.stopAt===Infinity||performance.now()>(window.nextRound||0));
+ if(fire)window.nextRound=performance.now()+350;
+ return {goal:'engage',status:'Dummy check',action:{lookX:-ex/.0023*.8,lookY:-ey/.0023*.8,aim:true,fire,reload:!o.magazine&&o.reserve>0}};
 }};
 function App()`);
 await fs.writeFile(new URL('fixture.html', output), html);
@@ -61,7 +64,7 @@ try{
  assert.match(title,/Dummy 3 · Tier 2/);assert.match(health,/Last .+ Total .+ DPS /);assert.match(details,/^Hits 2 · Armor .+ last \/ .+ total$/);
  assert.equal(await evaluate("document.querySelector('.range-damage-panel')"),null);
  const dpsBefore=await evaluate(`${meter(2)}.dps`);await wait(`${meter(2)}.dps<${dpsBefore}`,5000);
- await evaluate('damageEngine.pause()');const pausedDps=await evaluate(`${meter(2)}.dps`);await delay(500);assert.equal(await evaluate(`${meter(2)}.dps`),pausedDps);await evaluate('damageEngine.startPilot()');
+ await evaluate('damageEngine.pause()');await delay(300);const pausedDps=await evaluate(`${meter(2)}.dps`);await delay(500);assert.equal(await evaluate(`${meter(2)}.dps`),pausedDps);await evaluate('damageEngine.startPilot()');
  await fireAt(0);assert.equal(results.at(-1).lastArmor,0);assert.equal(results.at(-1).last,results.at(-1).total);assert.equal(results.at(-1).hits,1);
  const bodyDamage=results.at(-1).last;
  assert.equal(await evaluate('damageHud.headshot'),false);
@@ -69,7 +72,7 @@ try{
  await wait(`${meter(0)}.total===0 && damageLabels[1].length===1`,20000);assert.equal(await evaluate(`${meter(0)}.dps`),0);assert.equal(await evaluate(`${meter(0)}.hits`),0);await shot('idle-reset');
  await fireAt(0,true);assert.equal(await evaluate('damageHud.headshot'),true);
  assert(results.at(-1).last>bodyDamage);
- await fireAt(3);assert(results.at(-1).lastArmor>0);
+ await fireAt(3);assert(results.at(-1).lastArmor>0);await shot('armor-left');
  for(const [name,width,height] of [['phone',390,844],['landscape',844,390]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});await send('Emulation.setTouchEmulationEnabled',{enabled:true});await delay(300);
   if(name==='phone'){
@@ -95,6 +98,8 @@ try{
  await shot('dummy-dropped');
  await wait('!rangeTargets()[3].visible',4000);
  await evaluate('damageEngine.pause();damageEngine.reset()');await wait(`damageHud.phase==='ready'`);
- assert(await evaluate('rangeTargets().every(t=>t.alive && t.visible && t.tilt===0 && t.damage.total===0 && t.damage.hits===0)'));
+ // The setup screen keeps the last round's dummies until the next one starts. The field's far ones, after the lane's eight, are not drawn.
+ await evaluate('stopAt=0;damageEngine.startPilot()');await wait(`damageHud.phase==='playing'&&rangeTargets()[3].alive`,10000);
+ assert(await evaluate('rangeTargets().every((t,i)=>t.alive && (t.visible || i>=8) && t.tilt===0 && t.damage.total===0 && t.damage.hits===0)'));
  assert.deepEqual(errors,[]);await fs.writeFile(new URL('results.json',output),JSON.stringify({results,errors,ok:true},null,2));console.log('PASS actual training: mannequin head and body hits, separate hit and armor totals, live and final DPS, pause, idle expiry, desktop and touch layouts, dummy drop/despawn, exercise reset.');
-}catch(error){await shot('failure').catch(()=>{});console.log(errors);throw error;}finally{await evaluate('damageEngine.dispose()').catch(()=>{});ws.close();await fetch(`${chrome}/json/close/${tab.id}`);}
+}catch(error){await shot('failure').catch(()=>{});console.log(errors,results);throw error;}finally{await evaluate('damageEngine.dispose()').catch(()=>{});ws.close();await fetch(`${chrome}/json/close/${tab.id}`);}
