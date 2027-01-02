@@ -14,6 +14,7 @@ import GraphicsSettings from './GraphicsSettings';
 import AimAssistToggle from './AimAssistToggle';
 import PerfOverlaySettings from './PerfOverlaySettings';
 import SimThreadSettings from './SimThreadSettings';
+import RawMouseSettings from './RawMouseSettings';
 import { MENU_DESIGNS, setMenuDesign, useMenuDesign } from '../lib/menu-design';
 import { RELOAD_STYLES, setReloadStyle, useReloadStyle } from '../game/reload-style-setting';
 import { progression } from '../game/progression';
@@ -97,6 +98,7 @@ export default function ArmorySettings({ store, tab: initialTab }: { store: Pick
         <div className="armory-settings-group">
           <h2>Advanced</h2><p>Experimental options. They are off unless you turn them on, and the game runs the usual way if one cannot work on this device.</p>
         </div>
+        <RawMouseSettings />
         <SimThreadSettings />
         <div className="armory-settings-group">
           <h2>Console</h2><p>A command line for settings, districts and solo cheats, as PC games used to have, with the game laid out as files to read and write. On a keyboard, press the ` key (under Esc) on any screen, then type “help”.</p>

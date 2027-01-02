@@ -168,7 +168,8 @@ it('sorts settings into gameplay, video, audio and profile tabs', () => {
   expect(panel('video')).toContain('<h2>Graphics</h2>');
   // Experimental switches stay out of the everyday tabs.
   expect(panel('video')).not.toContain('Background simulation');
-  expect(panel('advanced')).toContain('<h2>Background simulation</h2>');
+  for (const heading of ['Raw mouse input', 'Background simulation']) expect(panel('advanced')).toContain(`<h2>${heading}</h2>`);
+  expect(panel('advanced')).toContain('data-raw-mouse="off" aria-pressed="true"');
   const audio = panel('audio');
   for (const heading of ['Sound effects', 'Voice']) expect(audio).toContain(heading);
   expect(audio).not.toContain('Rank insignia');

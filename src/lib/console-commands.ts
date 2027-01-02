@@ -17,6 +17,7 @@ import { DEBUG_EVENTS, DEFAULT_FPS_DEBUG, readFpsDebug, saveFpsDebug, type FpsDe
 import { FRAME_CAPS, GRAPHICS_PRESETS, getGraphicsSettings, matchingPreset, RENDER_SCALES, setGraphicsSettings, type FrameCap, type GraphicsSettings, type RenderScale } from '../game/graphics-settings';
 import { getHaptics, setHaptics } from '../game/haptics-setting';
 import { getHudHints, setHudHints } from '../game/hud-hints-setting';
+import { getRawMouse, setRawMouse } from '../game/raw-mouse-setting';
 import { getPerfOverlay, PERF_OVERLAY_MODES, setPerfOverlay, type PerfOverlayMode } from '../game/perf-overlay';
 import { CELEBRATIONS, WEATHER } from '../game/world-events';
 import { TIMES_OF_DAY } from '../game/world-lighting';
@@ -286,6 +287,7 @@ function buildCommands(): ConsoleCommand[] {
 
     toggle('aimassist', 'Aim assist for touch and controllers.', 'Controls', getAimAssist, setAimAssist),
     toggle('vibration', 'Controller and phone vibration.', 'Controls', getHaptics, setHaptics),
+    toggle('m_rawinput', 'Raw mouse input, from the next time the mouse is captured.', 'Controls', getRawMouse, setRawMouse),
     toggle('hud_hints', 'HUD instructions and key reminders.', 'Controls', getHudHints, setHudHints),
   ];
 

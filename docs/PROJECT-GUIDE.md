@@ -157,6 +157,13 @@ phone in a controller grip, and the aim assist a thumb gets (Settings → Gamepl
 → Aim assist). A mouse click on the scene pauses it, and resuming with the mouse
 hands the round back to the mouse.
 
+**Raw mouse input** (Settings → Advanced, off by default) asks the browser for
+the mouse's own movement (`unadjustedMovement`) each time play captures it, and
+falls back to the usual capture where that is unsupported. It is there for views
+that turn suddenly by themselves in Chrome on Windows, which keeps a captured
+cursor inside the window by moving it back to the middle; raw input skips that.
+It also skips the system's pointer speed and acceleration, so aim can feel different.
+
 **Vibration** (Settings → Gameplay → Controller and vibration, on by default)
 follows the console-shooter habit: every round kicks, harder and longer for a
 heavier weapon, and in the trigger itself on a pad with trigger motors; a hit
@@ -199,7 +206,7 @@ this browser); `;` chains commands, as in `time night; weather squall`.
 | World | `weather`, `time`, `celebration`, `bot_skill` |
 | Video | `showfps`, `r_preset`, `r_scale`, `r_maxfps`, `r_shadows`, `r_godrays`, `r_ao`, `r_bloom`, `r_dof`, `r_lens`, `r_smaa` |
 | Sound | `s_music`, `s_effects`, `s_voice` (0 to 100) |
-| Controls | `aimassist`, `vibration`, `hud_hints` |
+| Controls | `aimassist`, `vibration`, `m_rawinput`, `hud_hints` |
 | Cheats | `cheats`, `god`, `hp`, `regen`, `heal`, `event <kind>`, `events`, `levolution [event]` |
 
 A setting typed alone prints its value and what it accepts. The settings are

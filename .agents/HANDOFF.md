@@ -23738,3 +23738,10 @@ a crown shows through the gaps there as it does to the eye.
 - The owner's view also turns suddenly now and then. Nothing in the game's own code was found to do it. The likely cause is the browser: on
   Windows, Chrome moves a captured mouse back to the middle of the window near its edges, and that can come through as a large turn. Raw
   mouse input avoids it; `requestFpsPointerLock` can ask for it, but nothing does. It changes how the mouse feels, so the owner was asked.
+
+## 2027-01-02: A raw mouse input setting, to find out why the view jumps
+
+- The owner asked for it: Settings → Advanced → Raw mouse input, or `m_rawinput` in the console. Off by default. It takes effect the next
+  time play captures the mouse. `docs/PROJECT-GUIDE.md` says what it does.
+- It is a test as much as a fix. The owner is to spin one way for a minute or two with it off, then on. If the view jumps only with it off,
+  Chrome's re-centring is the cause. If not, look elsewhere. Neither the jump nor the setting has been tried on Windows here.

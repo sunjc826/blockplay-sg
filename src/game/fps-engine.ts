@@ -178,6 +178,7 @@ import { assistCone, assistLook, assistTrack, nearestOnFigure, ASSIST_RANGE } fr
 import { getAimAssist } from './aim-assist-setting';
 import { getHitmarkerSound } from './hitmarker-sound-setting';
 import { getReloadStyle } from './reload-style-setting';
+import { getRawMouse } from './raw-mouse-setting';
 import { advanceRecoil, compensateRecoil, createRecoil, recoilPose, recoilView, recordRecoilShot, resetRecoil, takeAimPush } from './fps-recoil';
 import { ISSUED_STYLE, effectStyleForWeapon, resolveEffectStyle, type EffectStyle } from './fps-effect-styles';
 import type { ImpactProfile } from './fps-impact-profile';
@@ -1843,7 +1844,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.phase = 'deploying';
     arenaRuntime?.holdSpawnShield(DEPLOYMENT_SECONDS + SPAWN_SHIELD_SECONDS);
     // The death handler released the mouse itself, so browsers let it back without a click. A refusal falls back to Resume on landing.
-    if (!pilotEnabled && strategyMode !== 'streamer' && inputMode === 'mouse' && document.pointerLockElement !== canvas) void requestFpsPointerLock(canvas, () => !disposed).catch(() => {});
+    if (!pilotEnabled && strategyMode !== 'streamer' && inputMode === 'mouse' && document.pointerLockElement !== canvas) void requestFpsPointerLock(canvas, () => !disposed, getRawMouse()).catch(() => {});
   }
   function enterPlay() {
     if (disposed || !['ready', 'paused'].includes(hud.phase)) return;
@@ -1889,7 +1890,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     // Called directly by the user's Enter/Resume click. Gameplay waits for pointerlockchange.
     try {
       capturePromisePending = true;
-      void requestFpsPointerLock(canvas, () => capturePending && !disposed)
+      void requestFpsPointerLock(canvas, () => capturePending && !disposed, getRawMouse())
         .catch(captureFailed).finally(() => { capturePromisePending = false; });
     } catch { captureFailed(); }
   }
@@ -2667,7 +2668,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
   function recaptureAfterMap(posture: { prone: boolean; crouch: boolean }) {
     mapReturnStance = posture; mapCaptureUntil = performance.now() + MAP_CAPTURE_GRACE_MS;
     capturePromisePending = true;
-    void requestFpsPointerLock(canvas).catch(() => {
+    void requestFpsPointerLock(canvas, () => !disposed, getRawMouse()).catch(() => {
       if (!mapCaptureUntil) return;
       pause(); captureFailed();
     }).finally(() => { capturePromisePending = false; });
