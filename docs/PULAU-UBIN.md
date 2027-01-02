@@ -15,7 +15,7 @@ houses), the heights in `pulau-ubin-ground.ts`, the building in
 
 ## Travel in the game
 
-In Open World, travel to Changi and follow the Pulau Ubin route marker to the
+In Open World or Training, travel to Changi and follow the Pulau Ubin route marker to the
 Changi Point landing at **X -14, Z -216**, the end of the ferry terminal's jetty. Approach on foot. The HUD shows
 **T · Board bumboat to Pulau Ubin** within four metres. Press T, or tap the
 boarding prompt on touch, to cross. The existing living-player, on-foot,

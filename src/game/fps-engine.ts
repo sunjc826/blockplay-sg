@@ -330,7 +330,7 @@ export interface FpsCheckpoint { secondWind?: SecondWind; horse?: HorseLocation;
   /** Seconds until each used utility is full again, by catalogue id. */
   utilityCooldowns?: UtilityTimers;
   fieldSupplies?: Record<string, number> }
-/** Training crosses physical borders without adopting expedition combat rules. */
+/** Training crosses borders and takes the bumboat without adopting expedition combat rules. */
 export interface FpsRangeTravelOptions {
   spawn?: ZoneSpawn;
   checkpoint?: FpsCheckpoint;
@@ -1439,8 +1439,8 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     updateRackFocus();
     hud.rangeSupplyPrompt = !focusedRack && canResupply() ? 'E · Resupply ammo, grenades & utilities' : '';
     if (rangeTravel) {
-      const gateway = !vehicles.active && hud.health > 0 ? findWorldGateway(region, position) : null;
-      hud.travelPrompt = gateway?.border ? worldGatewayAction(gateway) : '';
+      const gateway = !vehicles.active && hud.health > 0 && onTheGround() ? findWorldGateway(region, position) : null;
+      hud.travelPrompt = gatewayPrompt(gateway);
     }
     if (practiceRange) {
       canvas.dataset.rangeDrill = drillMode; canvas.dataset.rangeActive = String(hud.rangeDrill?.active ?? 0);
@@ -1468,7 +1468,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
           label:`${i+1}. ${site.name} · ${hud.arena!.hardpoint!.active===site.id?(hud.arena!.hardpoint!.contested?'Contested':'Active'):hud.arena!.hardpoint!.next===site.id?'Next':'Inactive'}`})):[]),
         ...(stockTake && hud.arena?.stockTake ? [...(['alpha', 'bravo'] as const).map((team): MinimapMarker => ({ id: `stock-${team}`, ...stockRooms(stockTake.area)![team], kind: 'control', active: true, side: team === hud.arenaSelf?.team ? 'ally' : 'enemy', label: team === hud.arenaSelf?.team ? 'Our stores' : 'Their stores' })),
           ...hud.arena.stockTake.items.filter(i => i.at === 'down' || i.at === 'carried' && i.side === hud.arenaSelf?.team).map((i): MinimapMarker => ({ id: i.id, x: i.x, z: i.z, kind: 'checkpoint', active: true, side: i.side === hud.arenaSelf?.team ? 'enemy' : 'ally', label: i.side === hud.arenaSelf?.team ? 'Ours, on its way out' : 'Theirs, for the taking' }))] : []),
-        ...(rangeTravel ? WORLD_GATEWAYS.filter(g => g.from === region && g.border).map(g => ({ id: g.id, ...g.position, kind: 'checkpoint' as const, label: g.name })) : []),
+        ...(rangeTravel ? WORLD_GATEWAYS.filter(g => g.from === region).map(g => ({ id: g.id, ...g.position, kind: 'checkpoint' as const, label: g.name })) : []),
         ...(targets.length ? targetPositions : []).flatMap((point, index): MinimapMarker[] => targets[index]?.alive ? [{ ...point, id: `target-${index}-${targets[index].activation}`, kind: 'target', label: `Target ${index + 1}` }] : []),
         ...(rangeArmory ? [{ id: 'range-armory', x: rangeArmory.plot.x, z: rangeArmory.plot.z, kind: 'loot' as const, lootType: 'weapon' as const, label: 'Gallery wall · try issued, captured and bought weapons' }] : []),
         ...(rangeField?.pools ?? []).map((pool): MinimapMarker => ({ id: `motor-pool-${pool.id}`, x: pool.x, z: pool.z, kind: 'landmark', label: `${pool.name} · vehicle parking` })),
@@ -2206,7 +2206,7 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     hud.lootPrompt = hud.lootCard ? `E · ${hud.lootCard.action} ${hud.lootCard.tier} ${hud.lootCard.name}${hud.lootCard.blocked ? ` · ${hud.lootCard.blocked}` : ''}` : '';
     markers?.focus(focusedLoot?.id ?? null);
     hud.npcPrompt = npc && !focusedLoot ? `E · ${npcInteractionPrompt(npc)}` : '';
-    hud.travelPrompt = gateway ? `${gateway.border ? '' : 'T · '}${worldGatewayAction(gateway)}` : '';
+    hud.travelPrompt = gatewayPrompt(gateway);
     if (npc && !greetedNpcs.has(npc.id) && hud.phase === 'playing') {
       greetedNpcs.add(npc.id);
       comms.add('system', npc.name, npc.interaction.kind === 'vendor'
@@ -2448,11 +2448,13 @@ function* setUpFpsEngine(host: HTMLDivElement, onHud: (hud: FpsHud) => void, opt
     comms.add('system', npc.name, result.message);
     updateExpeditionPrompts(); canvas.focus({ preventScroll: true }); publish();
   }
+  /** What a way out says to someone standing at it. Only one that waits for T names the key. */
+  function gatewayPrompt(gateway: ReturnType<typeof findWorldGateway>) { return gateway ? `${gateway.border ? '' : 'T · '}${worldGatewayAction(gateway)}` : ''; }
   function travelZone() {
-    if (!expedition || travelPending || hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || !atStreetLevel()) return;
-    const gateway = findWorldGateway(expedition.zone, position); if (!gateway) return;
+    if (!(expedition || rangeTravel) || travelPending || hud.phase !== 'playing' || !hud.arenaSelf?.alive || vehicles.active || !atStreetLevel()) return;
+    const gateway = findWorldGateway(region, position); if (!gateway) return;
     if (gateway.border) return; // Walk through the boundary; T cannot shortcut it.
-    const transition = resolveWorldTransition(expedition.zone, gateway.id, position); if (!transition) return;
+    const transition = resolveWorldTransition(region, gateway.id, position); if (!transition) return;
     commitTravel(transition, false, gateway.kind === 'ferry');
   }
   /** A vehicle crossing waiting on a hosted simulation's answer about its crew. */

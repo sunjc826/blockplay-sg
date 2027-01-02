@@ -111,9 +111,9 @@ over without refilling. Practice still uses session-only supplies: it does not
 spend saved Armory inventory or carry its free resupplies into Open world.
 The equipment box stays at the destination's normal range start. The district
 selector follows the crossing; choosing a district manually starts a new session.
-This crossing is available between HarbourFront and Sentosa and, along the road
-of [PASSAGES.md](PASSAGES.md), between Bukit Timah and Toa Payoh; other range
-borders, multiplayer and the tutorial are unchanged.
+Every road of [PASSAGES.md](PASSAGES.md) is crossed this way. The bumboat between Changi and Pulau Ubin runs in training
+too: walk to the end of the jetty and press T, or tap the prompt. It carries the same things over, but shows the loading
+screen and waits at the range's start panel on the far jetty. Multiplayer, the tutorial and passive bots have no way out.
 
 `node scripts/training-crossing-smoke.mjs` checks the actual GameMenu and FpsGame
 with declared entry poses and observation-only HUD/engine exposure. Use Vite on

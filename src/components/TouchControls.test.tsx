@@ -50,6 +50,9 @@ it('offers the expedition its checkpoints, and the range its vehicles', () => {
   expect(range).toContain('data-touch-action="vehicle"');
   expect(range).toContain('>Drive Utility 01<');
   expect(range).not.toContain('data-touch-action="travel"');
+  // Training takes the bumboat as well; a road is walked through, and has nothing to press.
+  expect(layer(playing({ travelPrompt: 'T · Board bumboat to Changi' }))).toContain('>Board bumboat to Changi<');
+  expect(layer(playing({ travelPrompt: 'Follow the road to Changi' }))).not.toContain('data-touch-action="travel"');
 
   // No nearby vehicle means no entry prompt even in a shared arena.
   const arena = layer(playing({ arenaSelf: { id: 'self', name: 'You', role: 'player', faction: 'armed-forces', bot: false, alive: true, kills: 0, deaths: 0, health: 100, armor: 0, respawnIn: 0, x: 0, y: 1.75, z: 0, yaw: 0, pitch: 0, weapon: 0, shots: 0 } }), 'arena');

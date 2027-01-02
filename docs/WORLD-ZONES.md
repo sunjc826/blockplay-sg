@@ -30,7 +30,7 @@ load releases mouse capture and offers the existing retry/menu path.
 The boundary is directional: standing near it does nothing, continuing into the
 destination does not bounce back, and deliberately walking back crosses again.
 Cars and helicopters cross with whoever is in them; enemies and squads on foot do
-not follow. The ferry keeps its T interaction. Public transport as
+not follow. The ferry keeps its T interaction, in training as in the open world. Public transport as
 a general fast-travel system is undecided and is not introduced by this pilot.
 
 Training keeps its selected drill and Practice/Counter-fire setting and starts

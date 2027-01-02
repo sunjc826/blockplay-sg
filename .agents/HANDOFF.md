@@ -1,5 +1,13 @@
 # Blockplay: portable agent handoff
 
+## The bumboat runs in training (2027-01-02)
+
+- Training now takes the Pulau Ubin bumboat both ways, with T or a tap, as the open world does. Before, only roads worked there, so
+  Ubin could not be reached or left. What one carries comes along; the far jetty shows the range's start panel. Passive bots, the
+  tutorial and matches still have no way out.
+- The names of the ways out no longer print twice, one over the other, on training's map.
+- Ridden both ways in the real game here, by keyboard and by touch. Not checked: the owner's PC.
+
 ## The last five guns, rebuilt and held closer (2026-12-31)
 
 - SCAR 20S, XM29, QBZ-95-1, QBZ-191 and QTS-11, redrawn from photographs and approved by the owner from pictures. What sits where, and
